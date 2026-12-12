@@ -13531,6 +13531,75 @@ static void test_smartscan(void)
 }
 #endif
 
+#if CONFIG_P25_DISCOVERY && CONFIG_ACARS && CONFIG_POCSAG && CONFIG_WATERFALL && CONFIG_SMARTSCAN
+static void test_tools_from_p25_trunk(void)
+{
+	const unsigned previous_loads = trunk_loads;
+	setup_codeplug_p25();
+	add(3, "P25T sys", TS_CC1, RADIO_MODE_DMR, true, 2);
+	chans[3].kind = CODEPLUG_KIND_P25_TRUNK;
+	chans[3].system = 0;
+	memset(&stored_trunk, 0, sizeof stored_trunk);
+	stored_trunk.sys = (p25_tsys_t){ .wacn = TS_WACN, .sysid = TS_SYSID, .cc_nac = TS_NAC };
+	stored_trunk.ctl_count = 1;
+	stored_trunk.ctl[0] = (p25_ctl_t){ .chan = 0x1001, .rx_hz = TS_CC1 };
+	stored_trunk.talk_group = 201;
+	memset(&site, 0, sizeof site);
+	site.cc_hz = TS_CC1;
+	site.on = true;
+	fake_radio.rx_am = fake_rx_am;
+	start();
+	aud.feed = true;
+	req(RREQ_ZONE_POS, 2);
+	run(1500);
+	CHECK(radio_p25_trunked() && sm.view.p25.trunk == RADIO_P25_TRUNK_CONTROL && hw.rx_hz == TS_CC1);
+	const int txs = hw.tx_calls;
+
+	req(RREQ_ACARS, ACARS_DEFAULT_HZ);
+	CHECK(sm.acars_held && fake_acars_listening && !radio_p25_running() && hw.rx_hz == ACARS_DEFAULT_HZ);
+	req(RREQ_PTT, 1);
+	req(RREQ_ACARS, 0);
+	CHECK(sm.acars_held && !radio_p25_running());
+	req(RREQ_PTT, 0);
+	CHECK(!sm.acars_held && radio_p25_trunked() && hw.rx_hz == TS_CC1);
+
+	radio_req_t tool = { .type = RREQ_P25_DISCOVERY, .arg = TS_CC1, .arg2 = TS_CC1 };
+	radio_sm_request(&sm, &tool, now);
+	run(100);
+	CHECK(sm.discovery_held && sm.discovery_open && !radio_p25_running());
+	req(RREQ_P25_DISCOVERY, 0);
+	CHECK(!sm.discovery_held && radio_p25_trunked() && hw.rx_hz == TS_CC1);
+
+	tool = (radio_req_t){ .type = RREQ_WATERFALL, .arg = 446100000, .arg2 = WATERFALL_STEP_DEFAULT };
+	radio_sm_request(&sm, &tool, now);
+	CHECK(sm.waterfall_held && !radio_p25_running());
+	req(RREQ_WATERFALL, 0);
+	CHECK(!sm.waterfall_held && radio_p25_trunked() && hw.rx_hz == TS_CC1);
+
+	tool = (radio_req_t){ .type = RREQ_PAGER, .arg = PAGER_DEFAULT_HZ, .arg2 = 1200 };
+	radio_sm_request(&sm, &tool, now);
+	CHECK(sm.pager_held && fake_tap_active && !radio_p25_running());
+	req(RREQ_PTT, 1);
+	req(RREQ_PAGER, 0);
+	CHECK(sm.pager_held && !fake_tap_active && !radio_p25_running());
+	req(RREQ_PTT, 0);
+	run(400);
+	CHECK(!sm.pager_held && radio_p25_trunked() && hw.rx_hz == TS_CC1);
+
+	tool = (radio_req_t){ .type = RREQ_SMARTSCAN, .smartscan = { .zones = {1} } };
+	radio_sm_request(&sm, &tool, now);
+	CHECK(sm.view.scan == SCAN_SMART && !radio_p25_running());
+	req(RREQ_SCAN, RSCAN_CANCEL);
+	run(1500);
+	CHECK(sm.view.scan == SCAN_OFF && sm.view.channel_number == 3 && radio_p25_trunked() &&
+	      sm.view.p25.trunk == RADIO_P25_TRUNK_CONTROL && hw.rx_hz == TS_CC1 && hw.tx_calls == txs);
+	req(RREQ_ZONE_POS, 0);
+	trunk_loads = previous_loads;
+	fake_radio.rx_am = NULL;
+	site.on = false;
+}
+#endif
+
 int main(void)
 {
 #if FAKE_MODEM_VOICE
@@ -13553,6 +13622,9 @@ int main(void)
 	test_p25_no_codec();
 	printf("# radioCoreTestP25NoCodec: %d checks, %s\n", checks, failures ? "FAILED" : "PASSED");
 	return failures != 0;
+#endif
+#if CONFIG_P25_DISCOVERY && CONFIG_ACARS && CONFIG_POCSAG && CONFIG_WATERFALL && CONFIG_SMARTSCAN
+	test_tools_from_p25_trunk();
 #endif
 #if CONFIG_SMARTSCAN
 	test_smartscan();

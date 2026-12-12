@@ -5550,8 +5550,7 @@ static void scan_start(radio_sm_t *sm, uint8_t kind, uint32_t lo_hz, uint32_t hi
 #if CONFIG_SMARTSCAN
 static void smart_start(radio_sm_t *sm, const smartscan_cfg_t *cfg, uint32_t now_ms)
 {
-	if (sm->view.vfo || !sm->have_channels || !codeplug_zone_count() || scan_on(&sm->scan) ||
-	    codeplug_kind_trunked(sm->view.ch.kind) || sm->power_off_req
+	if (sm->view.vfo || !sm->have_channels || !codeplug_zone_count() || scan_on(&sm->scan) || sm->power_off_req
 #if CONFIG_SFR
 	    || sm->sfr_rpt
 #endif
@@ -8005,7 +8004,7 @@ static void hotspot_leave(radio_sm_t *sm, uint32_t now_ms)
 }
 #endif
 
-#if CONFIG_AIR_RAW || CONFIG_POCSAG || CONFIG_P25_DISCOVERY || CONFIG_WATERFALL || CONFIG_ACARS
+#if CONFIG_AIR_RAW || CONFIG_POCSAG || CONFIG_P25_DISCOVERY || CONFIG_WATERFALL || CONFIG_ACARS || CONFIG_SMARTSCAN
 static bool tools_tx_busy(const radio_sm_t *sm)
 {
 	if (sm->ptt || sm->view.state == RS_TX)
@@ -10119,6 +10118,13 @@ static void bench_request(radio_sm_t *sm, const radio_req_t *req, uint32_t now_m
 static void passive_receive(radio_sm_t *sm, radio_mode_t mode, uint32_t now_ms)
 {
 	aprs_rf_abort(sm, now_ms);
+#if CONFIG_DMR_TRUNK
+	if (sm->t3_on) {
+		// Resume by hunting for the control channel, since any held grant can expire while away.
+		t3_leave(sm);
+		sm->t3_pending = true;
+	}
+#endif
 	roam_cancel(sm, now_ms);
 	end_reception(sm, now_ms);
 #if CONFIG_APRS_RX
@@ -10169,7 +10175,6 @@ static void discovery_leave(radio_sm_t *sm, uint32_t now)
 static void discovery_enter(radio_sm_t *sm, uint32_t start, uint32_t end, uint32_t now)
 {
 	if (sm->discovery_held || sm->hotspot || BENCH_HELD(sm) || tools_tx_busy(sm) ||
-	    codeplug_kind_trunked(sm->view.ch.kind) ||
 #if CONFIG_POCSAG
 	    sm->pager_held ||
 #endif
@@ -10220,12 +10225,14 @@ static void pager_leave(radio_sm_t *sm, uint32_t now_ms)
 	if (!sm->pager_held)
 		return;
 	pager_stop();
+	if (sm->ptt
 #if CONFIG_BEEP
-	if (permit_busy()) {
+	    || permit_busy()
+#endif
+	) {
 		sm->pager_stopping = true;
 		return;
 	}
-#endif
 	sm->pager_stopping = false;
 	sm->pager_held = false;
 	tune(sm, now_ms);
@@ -10303,7 +10310,7 @@ static void waterfall_enter(radio_sm_t *sm, uint32_t center, uint32_t step, uint
 	if (sm->waterfall_held)
 		return;
 	if (sm->hotspot || BENCH_HELD(sm) || tools_tx_busy(sm) ||
-	    !board.radio->status || codeplug_kind_trunked(sm->view.ch.kind) || sm->view.scan ||
+	    !board.radio->status || sm->view.scan ||
 #if CONFIG_POCSAG
 	    sm->pager_held ||
 #endif
@@ -10403,7 +10410,7 @@ static void acars_enter(radio_sm_t *sm, uint32_t hz, uint32_t now_ms)
 {
 	if (!radio_acars_available() || !radio_am_band(hz) || !board_in_band(hz, false) ||
 	    sm->hotspot || BENCH_HELD(sm) || tools_tx_busy(sm) ||
-	    codeplug_kind_trunked(sm->view.ch.kind) || sm->view.scan ||
+	    sm->view.scan ||
 #if CONFIG_POCSAG
 	    sm->pager_held ||
 #endif
@@ -10726,7 +10733,7 @@ void radio_sm_request(radio_sm_t *sm, const radio_req_t *req, uint32_t now_ms)
 	case RREQ_SCAN: scan_request(sm, req, now_ms); break;
 #if CONFIG_SMARTSCAN
 	case RREQ_SMARTSCAN:
-		if (!busy && !sm->ptt)
+		if (!busy && !tools_tx_busy(sm))
 			smart_start(sm, &req->smartscan, now_ms);
 		else {
 			sm->view.smartscan_failed = true;

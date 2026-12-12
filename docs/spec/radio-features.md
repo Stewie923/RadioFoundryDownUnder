@@ -188,7 +188,7 @@ second one has its channel: the dual watch screens then show a call on each pane
 `CONFIG_SMARTSCAN=y` adds **Custom Tools → 7 SmartScan**. It uses the regular scan engine's
 settle, dwell, signal qualification, and resume behavior. The normal sweep visits the selected
 zones in codeplug order, once per channel number per sweep. Unreadable, skipped, and trunked
-channels are excluded. Mixed-mode candidates on one frequency are checked within the current zone.
+channels are excluded from the sweep. A trunked starting channel is restored on an explicit cancel. Mixed-mode candidates on one frequency are checked within the current zone.
 
 A signal that holds the scan marks its channel hot. Continued or renewed reception refreshes its
 last-heard time. After the configured number of normal stops, SmartScan inserts one eligible hot

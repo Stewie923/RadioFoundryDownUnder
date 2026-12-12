@@ -220,14 +220,13 @@ page. **Transmitted** means the modem finished the burst. There is no delivery a
 
 ## Receiver handoff
 
-Pager RX, P25 Site Finder, Waterfall, and ACARS RX can start from a conventional digital channel. They pause its
-reception and restore it when you exit. An idle DMR repeater role resumes when the tool releases the receiver.
+Pager RX, P25 Site Finder, Waterfall, and ACARS RX can start from a digital channel, including P25 and DMR trunking.
+They pause reception and restore the selected channel on exit. Trunked channels reacquire their control channel. An idle DMR repeater role resumes when the tool releases the receiver.
 Wait for an active transmission to end before starting a tool.
 
 ## P25 Site Finder
 
-On builds with the optional P25 discovery feature, open **Custom Tools > P25 Site Finder** from a normal FM, DMR or
-conventional P25 channel. Stop other receiver services first. Set the start and end frequencies (default 400–430 MHz,
+On builds with the optional P25 discovery feature, open **Custom Tools > P25 Site Finder** from an FM or digital channel. Stop other receiver services first. Set the start and end frequencies (default 400–430 MHz,
 6.25 kHz step), then select **RX-only scan**. A sweep can take 20 minutes or more. Confirmed control channels appear
 below the counters; select a result to view the NAC, WACN, system, RFSS, site, signal level, received and advertised
 frequency, and any decoded channel plans, neighbors and secondary control channels. Neighbor advertisements are

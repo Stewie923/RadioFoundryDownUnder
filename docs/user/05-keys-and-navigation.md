@@ -162,7 +162,7 @@ by default. **Hot timeout (min)** defaults to **5**. **Hot check interval** defa
 inserts a hot-channel check after four normal stops. Press **OK** on either setting to cycle its values.
 
 Select **Scanning** to start. The green **SmartScan** indicator at the top of Home shows when the scan is running.
-Select **Scanning** again in SmartScan to stop and return to your starting channel. Recently heard channels
+Select **Scanning** again in SmartScan to stop and return to your starting channel, including a trunked channel. Recently heard channels
 get extra checks until the timeout expires. Every selected zone continues to get normal checks.
 See [scan behavior](../spec/radio-features.md#smartscan) for how traffic is qualified.
 
