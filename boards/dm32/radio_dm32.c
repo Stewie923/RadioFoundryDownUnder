@@ -521,12 +521,12 @@ static bool rx_tune(uint32_t hz, radio_bw_t bw, const subtone_t *tone, bool am, 
 		fd6818_set_state(&fd, FD6818_STATE_RX);
 	} else {
 		fd6818_set_freq(&fd, synth_hz(hz));
+		uint16_t filter = fm_bw_reg(bw);
 #if CONFIG_AM_RX
-		fd6818_set_bandwidth(&fd, am ? FD6818_BW_AM : fm_bw_reg(bw));
-#else
-		(void)am;
-		fd6818_set_bandwidth(&fd, fm_bw_reg(bw));
+		if (am)
+			filter = bw == RADIO_BW_25K ? FD6818_BW_AM_WIDE : FD6818_BW_AM;
 #endif
+		fd6818_set_bandwidth(&fd, filter);
 		fd6818_set_state(&fd, FD6818_STATE_RX);
 		hrc_dac_b_power(false);
 		hrc7000_fm_rx(&modem, bw == RADIO_BW_25K);
@@ -556,7 +556,7 @@ static bool rx(uint32_t hz, radio_bw_t bw, const subtone_t *tone)
 
 #if CONFIG_AM_RX
 // Air band AM (docs/spec/airband-and-broadcast.md 3.3, hardware-dm32.md 8.7): FM receive with the FD6818's AM set-up
-// (its narrowest filter, the AF output on the AM demodulator, the gain loop). The speaker plays that output straight,
+// (the AM filters, AF output, and gain loop). The speaker plays that output straight,
 // as in FM receive (speaker_source); no sub-audio. The 108-136 MHz signal comes in through the VHF LNA
 static bool rx_am(uint32_t hz, radio_bw_t bw)
 {

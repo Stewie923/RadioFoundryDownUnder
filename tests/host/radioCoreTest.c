@@ -13442,7 +13442,8 @@ static void test_acars_receiver(void)
 	fake_acars_reads = 0;
 	req(RREQ_ACARS, ACARS_DEFAULT_HZ);
 	CHECK(!sm.dmr_running && hw_mode == RADIO_MODE_FM);
-	CHECK(sm.acars_held && fake_acars_listening && hw.rx_hz == ACARS_DEFAULT_HZ && hw_mode == RADIO_MODE_FM);
+	CHECK(sm.acars_held && fake_acars_listening && hw.rx_hz == ACARS_DEFAULT_HZ &&
+	      hw_mode == RADIO_MODE_FM && hw.rx_bw == RADIO_BW_25K);
 	sm.view.squelch = 9;
 	hw.st.noise = 120;	// speaker squelch closed
 	run(400);

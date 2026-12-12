@@ -118,6 +118,8 @@ typedef struct {
 #define FD6818_BW_DMR		0x4048u
 // AM: the narrowest receive filter (firlpf_bw 14:12 = 0, about 1.7 kHz; weak-signal bandwidth 0; narrow, bit 5 = 0)
 #define FD6818_BW_AM		0x0048u
+// 3 kHz in both receive filter fields (14:12 and 11:9), including on weak signals.
+#define FD6818_BW_AM_WIDE	0x3648u
 
 // 0x47 AF output words. Bits 11:8 pick the demodulator whose audio the output carries, as on the BK4819 class of chips
 // (docs/spec/airband-and-broadcast.md 3.3): type 1 is FM, type 7 is AM. FD6818_AF_FM is the word the FM and DMR tables

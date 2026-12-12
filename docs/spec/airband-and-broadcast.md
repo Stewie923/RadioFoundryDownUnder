@@ -81,7 +81,7 @@ On an FD6818 (`fd6818_set_am`, `fd6818_am_status`, `fd6818_am_noise`):
 
 | Part | AM | FM |
 |---|---|---|
-| 0x43 receive filter | `FD6818_BW_AM` = 0x0048, the narrowest (about 1.7 kHz) | 0x3028 / 0x4008 or the board's |
+| 0x43 receive filter | `FD6818_BW_AM` = 0x0048, about 1.7 kHz, or a wider filter on boards that honor the wide channel setting | 0x3028 / 0x4008 or the board's |
 | 0x47 AF output | 0x6740, type 7 (AM) | 0x0140, type 1 (FM) |
 | 0x13 receiver gain | a gain loop: 0x03FF (full gain) at each tune, then stepped through a 42-entry table to keep a signal's 0x67 reading just under 142 (down one step at 1-9 dB over, down at once by the excess less 8 dB at 10 dB or more; up one step per reading after 30 readings without a cut or a reading within 6 dB) | the board's FM word, written back when AM ends |
 | 0x4A | 0x5450 | its value before AM, written back |

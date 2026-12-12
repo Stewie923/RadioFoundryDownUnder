@@ -1114,7 +1114,8 @@ So with the gain loop the RSSI half of the chip's squelch always passes (0x67 is
 decides; the factory rows can't be compared with 0x67 as it reads here.
 
 What RadioFoundry does: `rx_am` in `boards/dm32/radio_dm32.c` is the FM receive path (VHF LNA, speaker source to the
-FD6818, A2) with that set-up: 0x43 = 0x0048, 0x47 = 0x6740, 0x13 = 0x03FF and its gain loop at every status poll, 0x4A
+FD6818, A2) with that set-up: 0x43 = 0x0048 for narrow channels or 0x3648 for wide channels, 0x47 = 0x6740,
+0x13 = 0x03FF and its gain loop at every status poll, 0x4A
 = 0x5450, each AM tune (`fd6818_set_am`, `fd6818_am_status`). Leaving AM writes 0x13 = 0x037E, 0x47 = 0x0140 and 0x4A as
 it read before. The gain loop (`fd6818_agc_step`) runs at each status poll, so its hold counts polls; it starts from
 full gain at each AM tune and writes 0x13 only when the gain changes. The squelch works on noise_sq plus 17 (`fd6818_am_noise`): level 1 opens under 47, as the chip's own
@@ -1122,6 +1123,11 @@ squelch does, and each level is 3 dB tighter; the factory rows are not read. The
 off back. The RDA5807M runs through the shared HR_C7000 glue (`platform/hrc7000/bcast_hrc.c`)
 on PTA25 / PTA26 with no enable pin; its audio path turns the amplifier on and leaves the speaker source alone (B4).
 The air band is an RX-only band of 108-136 MHz and the broadcast range 65-108 MHz in `boards/dm32/board.c`.
+
+The wide profile sets both receive filter fields to 3 kHz, including the weak-signal field. ACARS requests
+this profile to pass the 2.4 kHz tone. Compare the wider profile with 1.7 kHz on the same AM signal and
+antenna. The wider filter can admit more noise and adjacent-channel energy. Its effect on weak-signal
+decoding is unmeasured on hardware.
 
 The same receiver audio route used by APRS can feed AM audio to the HR_C7000 PCM copy when the RF chip is in AM.
 `CAP_AM_AUDIO` exposes that route to [ACARS RX](acars.md). This use of the route is untested on hardware.

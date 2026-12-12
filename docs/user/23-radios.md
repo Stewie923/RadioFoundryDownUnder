@@ -489,6 +489,12 @@ The volume control works on the audio amplifier directly. RadioFoundry doesn't r
 
 A 240 x 320 color screen. RadioFoundry uses its full resolution, with smooth (anti-aliased) bold text one size larger than on other 240 x 320 radios.
 
+### DM-32UV airband AM bandwidth
+
+For airband channels with AM reception, the **12.5 kHz** channel setting selects the 1.7 kHz receive filter.
+The **25 kHz** setting selects a 3 kHz receive filter. ACARS RX requests the wider profile to preserve its
+2.4 kHz tone. The wider profile may also admit more noise, so compare both settings on weak voice signals.
+
 ### What the DM-32UV lacks
 
 - On the newer RF section (the diagnostics line ends in `rf B`), no air band AM receive yet: an AM channel plays as FM.
