@@ -161,8 +161,10 @@ Open **Zones**, then press **OK** on any zone to include or exclude it. The curr
 by default. **Hot timeout (min)** defaults to **5**. **Hot check interval** defaults to **4**, which
 inserts a hot-channel check after four normal stops. Press **OK** on either setting to cycle its values.
 
-Select **Scanning** to start. This interrupts an active channel transmission. The green **SmartScan** indicator at the top of Home shows when the scan is running.
-Select **Scanning** again in SmartScan to stop and return to your starting channel, including a trunked channel. Recently heard channels
+Select **Scanning** to start from a memory channel or VFO. This interrupts an active channel transmission.
+If the menu shows **No scannable channels**, select a zone with conventional channels that are included in scans.
+The green **SmartScan** indicator at the top of Home shows when the scan is running.
+Select **Scanning** again in SmartScan to stop and return to your starting channel or VFO. Recently heard channels
 get extra checks until the timeout expires. Every selected zone continues to get normal checks.
 See [scan behavior](../spec/radio-features.md#smartscan) for how traffic is qualified.
 

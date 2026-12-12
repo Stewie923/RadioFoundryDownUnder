@@ -4208,14 +4208,19 @@ msgid "Hot check interval"
 msgstr "Intervalle de priorité"
 
 #: core/ui/ui_menus.c
-msgctxt "SMARTSCAN_TOAST_ZONES"
-msgid "Select at least one zone"
-msgstr "Choisir au moins une zone"
+msgctxt "SMARTSCAN_NO_CHANNELS"
+msgid "No scannable channels"
+msgstr "Aucun canal à balayer"
 
 #: core/ui/ui_menus.c
 msgctxt "SMARTSCAN_TOAST_BUSY"
 msgid "Radio busy"
 msgstr "Radio occupée"
+
+#: core/ui/ui_menus.c
+msgctxt "SMARTSCAN_TOAST_ZONES"
+msgid "Select at least one zone"
+msgstr "Choisir au moins une zone"
 
 #: core/ui/ui_menus.c
 msgctxt "CUSTOM_TOOLS_HINT"

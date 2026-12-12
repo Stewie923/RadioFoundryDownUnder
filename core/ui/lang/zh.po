@@ -4210,14 +4210,19 @@ msgid "Hot check interval"
 msgstr "Hot 间隔"
 
 #: core/ui/ui_menus.c
-msgctxt "SMARTSCAN_TOAST_ZONES"
-msgid "Select at least one zone"
-msgstr "至少选择一个区域"
+msgctxt "SMARTSCAN_NO_CHANNELS"
+msgid "No scannable channels"
+msgstr "无可扫描信道"
 
 #: core/ui/ui_menus.c
 msgctxt "SMARTSCAN_TOAST_BUSY"
 msgid "Radio busy"
 msgstr "电台忙"
+
+#: core/ui/ui_menus.c
+msgctxt "SMARTSCAN_TOAST_ZONES"
+msgid "Select at least one zone"
+msgstr "至少选择一个区域"
 
 #: core/ui/ui_menus.c
 msgctxt "CUSTOM_TOOLS_HINT"

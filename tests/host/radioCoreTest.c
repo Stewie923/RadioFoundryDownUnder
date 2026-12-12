@@ -13527,7 +13527,7 @@ static void test_smartscan(void)
 
 	r.smartscan.zones[0] = 0;
 	radio_sm_request(&sm, &r, now);
-	CHECK(sm.view.smartscan_failed && sm.view.scan == SCAN_OFF);
+	CHECK(sm.view.smartscan_failed == SMARTSCAN_START_NO_CHANNELS && sm.view.scan == SCAN_OFF);
 
 	req(RREQ_PTT, 1);
 	CHECK(hw.keyed && sm.view.state == RS_TX);
@@ -13539,6 +13539,15 @@ static void test_smartscan(void)
 	req(RREQ_PTT, 0);
 	req(RREQ_SCAN, RSCAN_CANCEL);
 	CHECK(!hw.keyed && sm.view.scan == SCAN_OFF && sm.view.channel_number == 1);
+
+	req(RREQ_ZONE, 1);
+	req(RREQ_VFO, 1);
+	req(RREQ_VFO_SET, 446125000);
+	CHECK(sm.view.vfo && hw.rx_hz == 446125000);
+	radio_sm_request(&sm, &r, now);
+	CHECK(sm.view.scan == SCAN_SMART && !sm.view.vfo && sm.view.zone_index == 0);
+	req(RREQ_SCAN, RSCAN_CANCEL);
+	CHECK(sm.view.vfo && sm.view.zone_index == 1 && hw.rx_hz == 446125000);
 }
 #endif
 
@@ -13550,6 +13559,7 @@ static void test_tools_from_p25_trunk(void)
 	add(3, "P25T sys", TS_CC1, RADIO_MODE_DMR, true, 2);
 	chans[3].kind = CODEPLUG_KIND_P25_TRUNK;
 	chans[3].system = 0;
+	zones[1].channels[0] = 3;	// This zone contains only the trunked channel.
 	memset(&stored_trunk, 0, sizeof stored_trunk);
 	stored_trunk.sys = (p25_tsys_t){ .wacn = TS_WACN, .sysid = TS_SYSID, .cc_nac = TS_NAC };
 	stored_trunk.ctl_count = 1;
@@ -13597,7 +13607,11 @@ static void test_tools_from_p25_trunk(void)
 	run(400);
 	CHECK(!sm.pager_held && radio_p25_trunked() && hw.rx_hz == TS_CC1);
 
-	tool = (radio_req_t){ .type = RREQ_SMARTSCAN, .smartscan = { .zones = {1} } };
+	tool = (radio_req_t){ .type = RREQ_SMARTSCAN, .smartscan = { .zones = {2} } };
+	radio_sm_request(&sm, &tool, now);
+	CHECK(sm.view.scan == SCAN_OFF && sm.view.smartscan_failed == SMARTSCAN_START_NO_CHANNELS &&
+	      radio_p25_trunked() && hw.rx_hz == TS_CC1);
+	tool.smartscan.zones[0] = 1;
 	radio_sm_request(&sm, &tool, now);
 	CHECK(sm.view.scan == SCAN_SMART && !radio_p25_running());
 	req(RREQ_SCAN, RSCAN_CANCEL);

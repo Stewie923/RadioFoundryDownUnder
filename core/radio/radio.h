@@ -561,7 +561,7 @@ typedef struct {
 	uint8_t scan_phase;	// scan_phase_t: listen, probe, hold, resume, paused
 	uint8_t scan_skipped;	// nuisance-deleted stops
 #if CONFIG_SMARTSCAN
-	bool smartscan_failed;
+	uint8_t smartscan_failed;	// SMARTSCAN_START_*
 #endif
 	uint16_t scan_probes;	// this scan: stops probed (a carrier at the end of the dwell)
 	uint16_t scan_synced;	// ... stops where sync was heard (DMR: bursts with the channel's color code)
@@ -841,6 +841,7 @@ void radio_req_dmr_privacy(uint8_t type, uint16_t key);
 // (dual watch: PTT doesn't, and a change starts from the selected channel; radio_req_dual)
 typedef enum { RSCAN_STOP, RSCAN_ZONE, RSCAN_VFO, RSCAN_DUAL, RSCAN_CANCEL, RSCAN_NUISANCE, RSCAN_TOGGLE } radio_scan_cmd_t;
 #if CONFIG_SMARTSCAN
+enum { SMARTSCAN_START_OK, SMARTSCAN_START_BUSY, SMARTSCAN_START_NO_CHANNELS };
 #define SMARTSCAN_ZONE_BYTES ((CODEPLUG_ZONES_MAX + 7u) / 8u)
 #define SMARTSCAN_DEFAULT_MINUTES 5u
 #define SMARTSCAN_DEFAULT_INTERVAL 4u

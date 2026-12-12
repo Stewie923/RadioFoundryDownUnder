@@ -189,7 +189,8 @@ second one has its channel: the dual watch screens then show a call on each pane
 settle, dwell, signal qualification, and resume behavior. The normal sweep visits the selected
 zones in codeplug order, once per channel number per sweep. Unreadable, skipped, and trunked
 channels are excluded from the sweep. Starting the sweep aborts any active channel transmission before tuning
-the first eligible channel. A trunked starting channel is restored on an explicit cancel. Mixed-mode candidates on one frequency are checked within the current zone.
+the first eligible channel. An explicit cancel restores the starting channel or VFO. If no selected zone
+contains an eligible channel, the menu reports **No scannable channels**. Mixed-mode candidates on one frequency are checked within the current zone.
 
 A signal that holds the scan marks its channel hot. Continued or renewed reception refreshes its
 last-heard time. After the configured number of normal stops, SmartScan inserts one eligible hot

@@ -7927,8 +7927,14 @@ static void smart_menu_item(uint16_t row, ui_item_t *it)
 	sb_init(&b, it->value, sizeof it->value);
 	switch (row) {
 	case SMART_RUN:
-		sb_str(&b, ui_view()->scan == SCAN_SMART ? TR(VALUE_ON, "On") :
-			ui_view()->smartscan_failed ? TR(PAGER_FAILED, "Failed") : TR(VALUE_OFF, "Off"));
+		if (ui_view()->scan == SCAN_SMART)
+			sb_str(&b, TR(VALUE_ON, "On"));
+		else if (ui_view()->smartscan_failed == SMARTSCAN_START_NO_CHANNELS)
+			sb_str(&b, TR(SMARTSCAN_NO_CHANNELS, "No scannable channels"));
+		else if (ui_view()->smartscan_failed == SMARTSCAN_START_BUSY)
+			sb_str(&b, TR(SMARTSCAN_TOAST_BUSY, "Radio busy"));
+		else
+			sb_str(&b, TR(VALUE_OFF, "Off"));
 		break;
 	case SMART_ZONES: sb_u32(&b, smart_checked_count(), 1); break;
 	case SMART_TIMEOUT: sb_u32(&b, smart_minutes[smart_time_index], 1); break;

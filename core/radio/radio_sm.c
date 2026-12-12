@@ -5201,7 +5201,6 @@ static bool smart_skipped(uint16_t number)
 	return number == 0 || number > CODEPLUG_CHANNELS_MAX || smart_bit(smart.skipped, number - 1u);
 }
 
-static bool tools_tx_busy(const radio_sm_t *sm);
 static void tools_end_channel(radio_sm_t *sm, uint32_t now_ms);
 
 static bool smart_tune(radio_sm_t *sm, uint16_t zi, const zone_t *zone, uint16_t pos, uint32_t now_ms)
@@ -5210,7 +5209,7 @@ static bool smart_tune(radio_sm_t *sm, uint16_t zi, const zone_t *zone, uint16_t
 	uint16_t number = zone->channels[pos];
 	if (smart_skipped(number) || !channel_read(number, &ch) || ch.scan_skip || !scan_listens(&ch, number))
 		return false;
-	if (sm->scan.steps == 0 && tools_tx_busy(sm))
+	if (sm->scan.steps == 0)
 		tools_end_channel(sm, now_ms);
 	set_zone(sm, zi, zone);
 	set_channel(sm, pos, &ch);
@@ -5318,7 +5317,13 @@ static void scan_stop(radio_sm_t *sm, bool cancel, uint32_t now_ms)
 			uint16_t zi = smart.origin_zone;
 			const zone_t *zone = smart_zone(sm, zi);
 			channel_t ch;
-			if (zone && sc->origin_pos < zone->count && channel_read(zone->channels[sc->origin_pos], &ch)) {
+			if (sc->origin_vfo) {
+				if (zone) {
+					set_zone(sm, zi, zone);
+					sm->view.zone_pos = sc->origin_pos;
+				}
+				enter_vfo(sm, now_ms);
+			} else if (zone && sc->origin_pos < zone->count && channel_read(zone->channels[sc->origin_pos], &ch)) {
 				set_zone(sm, zi, zone);
 				set_channel(sm, sc->origin_pos, &ch);
 				tune(sm, now_ms);
@@ -5555,19 +5560,16 @@ static void scan_start(radio_sm_t *sm, uint8_t kind, uint32_t lo_hz, uint32_t hi
 #if CONFIG_SMARTSCAN
 static void smart_start(radio_sm_t *sm, const smartscan_cfg_t *cfg, uint32_t now_ms)
 {
-	if (sm->view.vfo || !sm->have_channels || !codeplug_zone_count() || scan_on(&sm->scan) || sm->power_off_req
-#if CONFIG_SFR
-	    || sm->sfr_rpt
-#endif
+	if (!sm->have_channels || !codeplug_zone_count() || scan_on(&sm->scan) || sm->power_off_req
 #if CONFIG_SATELLITE_TLE
 	    || sm->satellite_session || sm->satellite_pending
 #endif
 	) {
-		sm->view.smartscan_failed = true;
+		sm->view.smartscan_failed = SMARTSCAN_START_BUSY;
 		changed(sm);
 		return;
 	}
-	sm->view.smartscan_failed = false;
+	sm->view.smartscan_failed = SMARTSCAN_START_OK;
 	memset(&smart, 0, sizeof smart);
 	smart.cfg = *cfg;
 	if (cfg->hot_minutes == 0 || cfg->hot_minutes > 60)
@@ -5583,12 +5585,13 @@ static void smart_start(radio_sm_t *sm, const smartscan_cfg_t *cfg, uint32_t now
 	if (scan_cfg.resume == SCAN_RESUME_STOP)
 		scan_cfg.resume = SCAN_RESUME_CARRIER;
 	sm->scan.origin_pos = sm->view.zone_pos;
+	sm->scan.origin_vfo = sm->view.vfo;
 #if CONFIG_DMR
 	sm->scan_hear_all = hear_all_on(sm);
 #endif
 	scan_begin(&sm->scan, SCAN_SMART, &scan_cfg, now_ms);
 	if (!scan_step(sm, now_ms)) {
-		sm->view.smartscan_failed = true;
+		sm->view.smartscan_failed = SMARTSCAN_START_NO_CHANNELS;
 		changed(sm);
 	}
 }
@@ -8012,7 +8015,7 @@ static void hotspot_leave(radio_sm_t *sm, uint32_t now_ms)
 }
 #endif
 
-#if CONFIG_AIR_RAW || CONFIG_SMARTSCAN
+#if CONFIG_AIR_RAW
 static bool tools_tx_busy(const radio_sm_t *sm)
 {
 	if (sm->ptt || sm->view.state == RS_TX)
@@ -10781,7 +10784,7 @@ void radio_sm_request(radio_sm_t *sm, const radio_req_t *req, uint32_t now_ms)
 		if (!sm->hotspot && !BENCH_HELD(sm))
 			smart_start(sm, &req->smartscan, now_ms);
 		else {
-			sm->view.smartscan_failed = true;
+			sm->view.smartscan_failed = SMARTSCAN_START_BUSY;
 			changed(sm);
 		}
 		break;
