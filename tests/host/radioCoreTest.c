@@ -13528,6 +13528,17 @@ static void test_smartscan(void)
 	r.smartscan.zones[0] = 0;
 	radio_sm_request(&sm, &r, now);
 	CHECK(sm.view.smartscan_failed && sm.view.scan == SCAN_OFF);
+
+	req(RREQ_PTT, 1);
+	CHECK(hw.keyed && sm.view.state == RS_TX);
+	radio_sm_request(&sm, &r, now);	// no selected zone: leave the transmission alone
+	CHECK(hw.keyed && sm.view.smartscan_failed && sm.view.scan == SCAN_OFF);
+	r.smartscan.zones[0] = 1;
+	radio_sm_request(&sm, &r, now);
+	CHECK(!hw.keyed && sm.ptt && sm.view.scan == SCAN_SMART);
+	req(RREQ_PTT, 0);
+	req(RREQ_SCAN, RSCAN_CANCEL);
+	CHECK(!hw.keyed && sm.view.scan == SCAN_OFF && sm.view.channel_number == 1);
 }
 #endif
 
@@ -13597,6 +13608,39 @@ static void test_tools_from_p25_trunk(void)
 	trunk_loads = previous_loads;
 	fake_radio.rx_am = NULL;
 	site.on = false;
+}
+#endif
+
+#if CONFIG_WATERFALL && CONFIG_ACARS
+static void test_tools_abort_channel_tx(void)
+{
+	setup_codeplug();
+	start();
+	req(RREQ_ZONE_POS, 0);
+	const uint32_t fm = hw.rx_hz;
+	req(RREQ_PTT, 1);
+	CHECK(hw.keyed && sm.view.state == RS_TX);
+	radio_req_t sweep = { .type = RREQ_WATERFALL, .arg = 446100000, .arg2 = WATERFALL_STEP_DEFAULT };
+	radio_sm_request(&sm, &sweep, now);
+	CHECK(sm.waterfall_held && sm.ptt && !hw.keyed && sm.view.state == RS_IDLE);
+	req(RREQ_WATERFALL, 0);
+	CHECK(sm.waterfall_held && !hw.keyed);
+	req(RREQ_PTT, 0);
+	CHECK(!sm.waterfall_held && !hw.keyed && hw.rx_hz == fm);
+
+	fake_radio.rx_am = fake_rx_am;
+	dmr_start(true);
+	req(RREQ_PTT, 1);
+	run(400);
+	CHECK(sm.ptt && hw.keyed && sim.tx_active && sm.view.state == RS_TX);
+	req(RREQ_ACARS, ACARS_DEFAULT_HZ);
+	CHECK(sm.acars_held && fake_acars_listening && !sm.dmr_running);
+	CHECK(!hw.keyed && !sim.tx_active && sm.ptt && sm.view.state == RS_IDLE);
+	req(RREQ_ACARS, 0);
+	CHECK(sm.acars_held && !hw.keyed);
+	req(RREQ_PTT, 0);
+	CHECK(!sm.acars_held && !hw.keyed && sm.dmr_running);
+	fake_radio.rx_am = NULL;
 }
 #endif
 
@@ -13785,6 +13829,9 @@ int main(void)
 #endif
 	test_volume_step_of();
 	CHECK(rekeys == 0);	// every keying in every test above was ended before the next
+#if CONFIG_WATERFALL && CONFIG_ACARS
+	test_tools_abort_channel_tx();
+#endif
 	printf("# radioCoreTest: %d checks, %s\n", checks, failures ? "FAILED" : "PASSED");
 	return failures != 0;
 }

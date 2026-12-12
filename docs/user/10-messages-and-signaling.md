@@ -222,7 +222,8 @@ page. **Transmitted** means the modem finished the burst. There is no delivery a
 
 Pager RX, P25 Site Finder, Waterfall, and ACARS RX can start from a digital channel, including P25 and DMR trunking.
 They pause reception and restore the selected channel on exit. Trunked channels reacquire their control channel. An idle DMR repeater role resumes when the tool releases the receiver.
-Wait for an active transmission to end before starting a tool.
+Starting one of these receive tools interrupts an active channel transmission. Release PTT before returning to
+the channel. Pager TX still uses the normal transmit checks.
 
 ## P25 Site Finder
 

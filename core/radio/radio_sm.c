@@ -5201,12 +5201,17 @@ static bool smart_skipped(uint16_t number)
 	return number == 0 || number > CODEPLUG_CHANNELS_MAX || smart_bit(smart.skipped, number - 1u);
 }
 
+static bool tools_tx_busy(const radio_sm_t *sm);
+static void tools_end_channel(radio_sm_t *sm, uint32_t now_ms);
+
 static bool smart_tune(radio_sm_t *sm, uint16_t zi, const zone_t *zone, uint16_t pos, uint32_t now_ms)
 {
 	channel_t ch;
 	uint16_t number = zone->channels[pos];
 	if (smart_skipped(number) || !channel_read(number, &ch) || ch.scan_skip || !scan_listens(&ch, number))
 		return false;
+	if (sm->scan.steps == 0 && tools_tx_busy(sm))
+		tools_end_channel(sm, now_ms);
 	set_zone(sm, zi, zone);
 	set_channel(sm, pos, &ch);
 	tune(sm, now_ms);
@@ -5438,7 +5443,7 @@ static bool scan_step(radio_sm_t *sm, uint32_t now_ms)
 #if CONFIG_SMARTSCAN
 	} else if (sc->kind == SCAN_SMART) {
 		if (!smart_step(sm, now_ms)) {
-			scan_stop(sm, true, now_ms);
+			scan_stop(sm, sc->steps != 0, now_ms);
 			return false;
 		}
 #endif
@@ -5553,6 +5558,9 @@ static void smart_start(radio_sm_t *sm, const smartscan_cfg_t *cfg, uint32_t now
 	if (sm->view.vfo || !sm->have_channels || !codeplug_zone_count() || scan_on(&sm->scan) || sm->power_off_req
 #if CONFIG_SFR
 	    || sm->sfr_rpt
+#endif
+#if CONFIG_SATELLITE_TLE
+	    || sm->satellite_session || sm->satellite_pending
 #endif
 	) {
 		sm->view.smartscan_failed = true;
@@ -6738,7 +6746,7 @@ static void tail_cancel(radio_sm_t *sm);
 
 // Back to receive after an FM transmission (PTT released, roger beep done, burst released)
 // keyed: DMR per-burst keying is still armed (dmr_follow releases it), so no tx_off here
-static void fm_tx_end(radio_sm_t *sm, bool keyed, uint32_t now_ms)
+static void fm_tx_end(radio_sm_t *sm, bool keyed, bool announce, uint32_t now_ms)
 {
 #if CONFIG_FM_TX_TONES
 	sm->burst_timed = sm->burst_held = sm->burst_key_owned = false;
@@ -6776,7 +6784,7 @@ static void fm_tx_end(radio_sm_t *sm, bool keyed, uint32_t now_ms)
 		changed(sm);
 		// The end of transmission tone on the speaker, once the transmitter is off (so a board that can't beep on
 		// air plays it too). Not after a time-out or a denial: they have their own beeps
-		if (sent && sm->view.ch.mode == RADIO_MODE_FM && sig_local_on(sm, SIG_EV_END)) {
+		if (announce && sent && sm->view.ch.mode == RADIO_MODE_FM && sig_local_on(sm, SIG_EV_END)) {
 			sig_local(sm, SIG_EV_END);
 		}
 	}
@@ -6814,7 +6822,7 @@ static void tail_poll(radio_sm_t *sm, uint32_t now_ms)
 {
 	if (now_ms - sm->tail_ms >= RADIO_SUBTONE_TAIL_MS) {
 		tail_cancel(sm);
-		fm_tx_end(sm, false, now_ms);
+		fm_tx_end(sm, false, true, now_ms);
 	}
 }
 #endif
@@ -6827,7 +6835,7 @@ static void fm_unkey(radio_sm_t *sm, bool keyed, uint32_t now_ms)
 		return;		// tail_poll unkeys
 	}
 #endif
-	fm_tx_end(sm, keyed, now_ms);
+	fm_tx_end(sm, keyed, true, now_ms);
 }
 
 #if CONFIG_FM_TX_TONES
@@ -7353,7 +7361,7 @@ static void air_tick(radio_sm_t *sm, uint32_t now_ms)
 #endif
 		air_apply(sm);
 		if (sm->view.state == RS_TX) {
-			fm_tx_end(sm, true, now_ms);	// (the transmitter is off already)
+			fm_tx_end(sm, true, true, now_ms);	// (the transmitter is off already)
 			if (failed) {
 				if (sm->ptt)
 					deny(sm, TXDENY_REFUSED);	// the provider's path stopped: no new key-up until released
@@ -8004,7 +8012,7 @@ static void hotspot_leave(radio_sm_t *sm, uint32_t now_ms)
 }
 #endif
 
-#if CONFIG_AIR_RAW || CONFIG_POCSAG || CONFIG_P25_DISCOVERY || CONFIG_WATERFALL || CONFIG_ACARS || CONFIG_SMARTSCAN
+#if CONFIG_AIR_RAW || CONFIG_SMARTSCAN
 static bool tools_tx_busy(const radio_sm_t *sm)
 {
 	if (sm->ptt || sm->view.state == RS_TX)
@@ -10001,7 +10009,7 @@ static void power_off_request(radio_sm_t *sm, const radio_req_t *req, uint32_t n
 		sm->vox_keyed = sm->view.vox_keyed = false;
 #endif
 		ptt_release(sm, false, now_ms);
-		fm_tx_end(sm, false, now_ms);	// shutdown does not wait for a sub-audio tail
+		fm_tx_end(sm, false, true, now_ms);	// shutdown does not wait for a sub-audio tail
 	}
 #else
 	(void)now_ms;
@@ -10113,12 +10121,33 @@ static void bench_request(radio_sm_t *sm, const radio_req_t *req, uint32_t now_m
 }
 #endif
 
-#if CONFIG_POCSAG || CONFIG_P25_DISCOVERY || CONFIG_WATERFALL || CONFIG_ACARS
-// Hand the receiver to a passive session without changing the selected channel.
-static void passive_receive(radio_sm_t *sm, radio_mode_t mode, uint32_t now_ms)
+#if CONFIG_POCSAG || CONFIG_P25_DISCOVERY || CONFIG_WATERFALL || CONFIG_ACARS || CONFIG_SMARTSCAN
+// End the old channel before the tool retunes the receiver.
+static void tools_end_channel(radio_sm_t *sm, uint32_t now_ms)
 {
 	aprs_rf_abort(sm, now_ms);
+	// Keep a physical PTT press latched so leaving the tool waits for release. Drop software keys.
+	if (sm->host_audio)
+		sm->ptt = sm->host_audio = false;
+#if CONFIG_VOX
+	if (sm->vox_keyed)
+		sm->ptt = sm->vox_keyed = sm->view.vox_keyed = false;
+	sm->vox_count = 0;
+#endif
+#if CONFIG_FM_TX_TONES
+	if (sm->burst_keyed)
+		sm->ptt = sm->burst_keyed = false;
+	roger_cancel(sm);
+#endif
+#if CONFIG_DMR_EMERGENCY
+	if (sm->em_keyed) {
+		dmr_emergency_cancel();
+		sm->ptt = sm->em_keyed = false;
+	}
+#endif
 #if CONFIG_DMR_TRUNK
+	if (sm->t3_als_keyed)
+		sm->ptt = sm->t3_als_keyed = false;
 	if (sm->t3_on) {
 		// Resume by hunting for the control channel, since any held grant can expire while away.
 		t3_leave(sm);
@@ -10137,7 +10166,20 @@ static void passive_receive(radio_sm_t *sm, radio_mode_t mode, uint32_t now_ms)
 	bcast_power(sm, false);
 	sm->view.bcast = sm->view.bcast_fault = false;
 #endif
-	dmr_end(sm);
+	dmr_end(sm);	// abort the digital modem and release its per-burst keying
+	if (sm->view.state == RS_TX || sm->view.state == RS_TX_DENIED) {
+		// The tool owns the next tune. FM has no protocol engine to unkey it.
+		sm->retune_pending = false;
+		fm_tx_end(sm, sm->board_mode != RADIO_MODE_FM, false, now_ms);
+	}
+	sm->view.tx_auto = false;
+}
+#endif
+
+#if CONFIG_POCSAG || CONFIG_P25_DISCOVERY || CONFIG_WATERFALL || CONFIG_ACARS
+static void passive_receive(radio_sm_t *sm, radio_mode_t mode, uint32_t now_ms)
+{
+	tools_end_channel(sm, now_ms);
 #if CONFIG_POCSAG || CONFIG_P25_DISCOVERY
 	if (mode == RADIO_MODE_DMR)
 		tools_raw_mode(sm);
@@ -10174,7 +10216,7 @@ static void discovery_leave(radio_sm_t *sm, uint32_t now)
 
 static void discovery_enter(radio_sm_t *sm, uint32_t start, uint32_t end, uint32_t now)
 {
-	if (sm->discovery_held || sm->hotspot || BENCH_HELD(sm) || tools_tx_busy(sm) ||
+	if (sm->discovery_held || sm->hotspot || BENCH_HELD(sm) || sm->power_off_req ||
 #if CONFIG_POCSAG
 	    sm->pager_held ||
 #endif
@@ -10242,7 +10284,10 @@ static void pager_leave(radio_sm_t *sm, uint32_t now_ms)
 static void pager_enter(radio_sm_t *sm, uint32_t hz, uint32_t baud, uint32_t now_ms)
 {
 	static const subtone_t none = { TONE_NONE, 0 };
-	if (sm->pager_stopping || sm->hotspot || BENCH_HELD(sm) || tools_tx_busy(sm) ||
+	if (sm->pager_stopping || sm->hotspot || BENCH_HELD(sm) || sm->power_off_req ||
+#if CONFIG_SATELLITE_TLE
+	    sm->satellite_session || sm->satellite_pending ||
+#endif
 	    !board.baseband || !board_in_band(hz, false) || radio_listen_band(hz) ||
 	    (baud != 512 && baud != 1200 && baud != 2400)) {
 		pager_fail();
@@ -10309,7 +10354,7 @@ static void waterfall_enter(radio_sm_t *sm, uint32_t center, uint32_t step, uint
 	uint32_t first;
 	if (sm->waterfall_held)
 		return;
-	if (sm->hotspot || BENCH_HELD(sm) || tools_tx_busy(sm) ||
+	if (sm->hotspot || BENCH_HELD(sm) || sm->power_off_req ||
 	    !board.radio->status || sm->view.scan ||
 #if CONFIG_POCSAG
 	    sm->pager_held ||
@@ -10409,7 +10454,7 @@ static void acars_leave(radio_sm_t *sm, acars_state_t state, uint32_t now_ms)
 static void acars_enter(radio_sm_t *sm, uint32_t hz, uint32_t now_ms)
 {
 	if (!radio_acars_available() || !radio_am_band(hz) || !board_in_band(hz, false) ||
-	    sm->hotspot || BENCH_HELD(sm) || tools_tx_busy(sm) ||
+	    sm->hotspot || BENCH_HELD(sm) ||
 	    sm->view.scan ||
 #if CONFIG_POCSAG
 	    sm->pager_held ||
@@ -10733,7 +10778,7 @@ void radio_sm_request(radio_sm_t *sm, const radio_req_t *req, uint32_t now_ms)
 	case RREQ_SCAN: scan_request(sm, req, now_ms); break;
 #if CONFIG_SMARTSCAN
 	case RREQ_SMARTSCAN:
-		if (!busy && !tools_tx_busy(sm))
+		if (!sm->hotspot && !BENCH_HELD(sm))
 			smart_start(sm, &req->smartscan, now_ms);
 		else {
 			sm->view.smartscan_failed = true;
@@ -11458,7 +11503,7 @@ void radio_sm_poll(radio_sm_t *sm, uint32_t now_ms)
 			board.radio->tx_off();
 			deny(sm, TXDENY_TIMEOUT);	// until PTT is released
 			if (!sm->ptt) {
-				fm_tx_end(sm, true, now_ms);	// the roger beep ran into the time-out: nothing holds the deny
+				fm_tx_end(sm, true, true, now_ms);	// the roger beep ran into the time-out: nothing holds the deny
 			}
 		}
 		return;
