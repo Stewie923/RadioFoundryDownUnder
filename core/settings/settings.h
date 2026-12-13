@@ -262,6 +262,10 @@ typedef struct {
 	// DMR AES: the end of the MI positions reserved for our overs (dmrAesSeq_t, dmr-voice.md 5.1; appended: an older
 	// record reads 0, no position yet). A restart starts here, past every position sent
 	uint32_t aes_mi_res;
+	uint32_t pager_trigger_ric;
+	uint16_t pager_trigger_channel;	// saved codeplug channel number, 0 = unset
+	uint8_t pager_trigger_digits;	// includes leading zeros, 0 = capcode unset
+	uint8_t pager_trigger_reserved;
 } settings_t;
 
 // Pages: settings_t is stored as records of SETTINGS_PAGE_BYTES each (settings-store.md 2.1). Only the pages its size

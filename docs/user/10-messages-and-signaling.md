@@ -76,7 +76,7 @@ Open **POCSAG Trigger** inside **Pager RX**. Enter the capcode and the saved P25
 
 When a valid page matches, the radio shows the finished page and **Paging paused**. It follows clear calls on
 the saved P25T channel without registration or affiliation. Press **OK** on the page or choose **Resume paging**
-in Pager RX to start receiving pages again. The trigger stays armed until you switch it off or restart the radio.
+in Pager RX to start receiving pages again. The capcode and channel are saved when you confirm each entry. After a restart, select **Arm trigger** again.
 
 <img src="../ux/screens/240x320i10x5/pager_trigger.png" width="200" alt="POCSAG Trigger showing the matching page and paused paging status">
 

@@ -3813,14 +3813,14 @@ msgid "Set a capcode and P25T channel first"
 msgstr "Définissez d'abord le code et le canal P25T"
 
 #: core/ui/ui_menus.c
-msgctxt "PAGER_TRIGGER_BAD_CAPCODE"
-msgid "Enter a capcode from 0 to 2097151"
-msgstr "Saisissez un code entre 0 et 2097151"
-
-#: core/ui/ui_menus.c
 msgctxt "PAGER_TRIGGER_BAD_CHANNEL"
 msgid "Enter a saved P25T channel number"
 msgstr "Saisissez le numéro d'un canal P25T enregistré"
+
+#: core/ui/ui_menus.c
+msgctxt "PAGER_TRIGGER_BAD_CAPCODE"
+msgid "Enter a capcode from 0 to 2097151"
+msgstr "Saisissez un code entre 0 et 2097151"
 
 #: core/ui/ui_menus.c
 msgctxt "PAGER_TRIGGER_TITLE"

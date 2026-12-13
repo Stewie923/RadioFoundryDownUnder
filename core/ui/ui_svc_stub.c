@@ -22,6 +22,11 @@ WEAK bool ui_svc_pager_alias(uint32_t ric, char out[PAGER_ALIAS_LABEL])
 	return false;
 }
 #endif
+#if CONFIG_PAGER_TRIGGER
+static ui_pager_trigger_t saved_trigger;
+WEAK void ui_svc_pager_trigger_get(ui_pager_trigger_t *out) { *out = saved_trigger; }
+WEAK void ui_svc_pager_trigger_save(const ui_pager_trigger_t *config) { saved_trigger = *config; }
+#endif
 WEAK void ui_svc_name_get(uint8_t which, char out[17]) { (void)which; out[0] = '\0'; }
 WEAK bool ui_svc_name_set(uint8_t which, const char *text) { (void)which; (void)text; return false; }
 WEAK uint32_t ui_svc_feat_data(void) { return 0; }

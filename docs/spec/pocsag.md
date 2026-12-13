@@ -52,7 +52,7 @@ With `CONFIG_PAGER_TRIGGER=y`, Pager RX can match a 21-bit capcode on a complete
 capcode can also trigger on an address-only page. The menu retains leading zeros while matching its numeric value. Pager RX stores the page before handing the receiver to the saved
 P25 trunked channel. The follower uses the channel's system and group filter with uplink disabled and skips encrypted
 traffic. The radio retains a copy of the page for display even if the inbox is cleared. Only **Resume paging** closes
-the follower and restarts the pager at its previous receive frequency and baud. Trigger settings are session-only.
+the follower and restarts the pager at its previous receive frequency and baud. The capcode and target channel are stored in radio settings. Arming is session-only.
 
 The status strip identifies the active pager; Home replaces the suspended channel or VFO with the actual receive
 frequency and baud. The radio remains receive-only until the user switches Receive only off.

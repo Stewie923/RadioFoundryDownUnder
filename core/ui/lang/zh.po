@@ -3815,14 +3815,14 @@ msgid "Set a capcode and P25T channel first"
 msgstr "请先设置 RIC 地址和 P25T 信道"
 
 #: core/ui/ui_menus.c
-msgctxt "PAGER_TRIGGER_BAD_CAPCODE"
-msgid "Enter a capcode from 0 to 2097151"
-msgstr "请输入 0 到 2097151 的 RIC 地址"
-
-#: core/ui/ui_menus.c
 msgctxt "PAGER_TRIGGER_BAD_CHANNEL"
 msgid "Enter a saved P25T channel number"
 msgstr "请输入已保存的 P25T 信道号"
+
+#: core/ui/ui_menus.c
+msgctxt "PAGER_TRIGGER_BAD_CAPCODE"
+msgid "Enter a capcode from 0 to 2097151"
+msgstr "请输入 0 到 2097151 的 RIC 地址"
 
 #: core/ui/ui_menus.c
 msgctxt "PAGER_TRIGGER_TITLE"

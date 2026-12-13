@@ -7072,12 +7072,26 @@ enum { TRIGGER_ARM, TRIGGER_RIC, TRIGGER_CHANNEL, TRIGGER_ROWS };
 #define TRIGGER_CAPCODE_DIGITS 12u
 static char pt_entry[TRIGGER_CAPCODE_DIGITS + 1u];
 static char pt_capcode[sizeof pt_entry];
-static uint32_t pt_ric;
-static uint16_t pt_channel;
+static ui_pager_trigger_t pt_config;
 static uint8_t pt_edit, pt_digits;
 
-static void pt_publish(bool armed) { radio_req_pager_trigger(pt_ric, armed ? pt_channel : 0); }
+static void pt_publish(bool armed) { radio_req_pager_trigger(pt_config.ric, armed ? pt_config.channel : 0); }
 static uint16_t pt_count(void) { return TRIGGER_ROWS; }
+static void pt_enter(void)
+{
+	ui_svc_pager_trigger_get(&pt_config);
+	if (pt_config.digits > TRIGGER_CAPCODE_DIGITS || pt_config.ric > 0x1FFFFFu) {
+		pt_config.digits = 0;
+		pt_config.ric = 0;
+	}
+	sbuf_t b;
+	sb_init(&b, pt_capcode, sizeof pt_capcode);
+	if (pt_config.digits) {
+		for (uint8_t i = 10; i < pt_config.digits; ++i)
+			sb_chr(&b, '0');
+		sb_u32(&b, pt_config.ric, pt_config.digits);
+	}
+}
 static void pt_leave(void) { pt_edit = 0; }
 
 static void pt_item(uint16_t row, ui_item_t *it)
@@ -7098,7 +7112,7 @@ static void pt_item(uint16_t row, ui_item_t *it)
 		char name[CODEPLUG_NAME_LEN + 1];
 		if (pt_edit == TRIGGER_CHANNEL)
 			sb_str(&b, pt_entry);
-		else if (pt_channel && codeplug_channel_name(pt_channel, name))
+		else if (pt_config.channel && codeplug_channel_name(pt_config.channel, name))
 			sb_str(&b, name);
 		break;
 	}
@@ -7111,8 +7125,13 @@ static void pt_select(uint16_t row, bool hold)
 		return;
 	if (row == TRIGGER_ARM) {
 		bool armed = ui_view()->pager_trigger_target != 0;
-		if (!armed && (!pt_capcode[0] || !pt_channel)) {
+		if (!armed && (!pt_capcode[0] || !pt_config.channel)) {
 			ui_toast(TR(PAGER_TRIGGER_NEEDS_SETUP, "Set a capcode and P25T channel first"));
+			return;
+		}
+		channel_t saved;
+		if (!armed && (!codeplug_channel(pt_config.channel, &saved) || saved.kind != CODEPLUG_KIND_P25_TRUNK)) {
+			ui_toast(TR(PAGER_TRIGGER_BAD_CHANNEL, "Enter a saved P25T channel number"));
 			return;
 		}
 		pt_publish(!armed);
@@ -7145,17 +7164,19 @@ static bool pt_key(const input_event_t *ev)
 			value = value * 10u + (uint8_t)(pt_entry[i] - '0');
 		channel_t saved;
 		if (pt_edit == TRIGGER_RIC && value <= 0x1FFFFFu) {
-			pt_ric = (uint32_t)value;
+			pt_config.ric = (uint32_t)value;
+			pt_config.digits = pt_digits;
 			str_copy(pt_capcode, sizeof pt_capcode, pt_entry);
 		} else if (pt_edit == TRIGGER_CHANNEL && value > 0 && value <= UINT16_MAX &&
 			   codeplug_channel((uint16_t)value, &saved) && saved.kind == CODEPLUG_KIND_P25_TRUNK) {
-			pt_channel = (uint16_t)value;
+			pt_config.channel = (uint16_t)value;
 		} else {
 			ui_toast(pt_edit == TRIGGER_RIC ? TR(PAGER_TRIGGER_BAD_CAPCODE, "Enter a capcode from 0 to 2097151") :
 				TR(PAGER_TRIGGER_BAD_CHANNEL, "Enter a saved P25T channel number"));
 			return true;
 		}
 		pt_edit = 0;
+		ui_svc_pager_trigger_save(&pt_config);
 		pt_publish(ui_view()->pager_trigger_target != 0);
 	}
 	ui_dirty();
@@ -7165,7 +7186,7 @@ static bool pt_key(const input_event_t *ev)
 static const ui_scr_def_t pt_setup_screen = {
 	.name = "pager-trigger-setup", .flags = SF_LIST | SF_FIELD | SF_NO_STRIP,
 	.prefix = TRN(PAGER_TRIGGER_TITLE, "POCSAG Trigger"),
-	.count = pt_count, .item = pt_item, .select = pt_select, .key = pt_key, .leave = pt_leave,
+	.count = pt_count, .item = pt_item, .select = pt_select, .key = pt_key, .enter = pt_enter, .leave = pt_leave,
 };
 
 static uint16_t pt_first, pt_max;

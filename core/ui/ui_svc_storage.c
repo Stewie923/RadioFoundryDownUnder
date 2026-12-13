@@ -1525,6 +1525,25 @@ bool ui_svc_factory_reset(void)
 	return storage_job_post(factory_reset_job, NULL);
 }
 
+#if CONFIG_PAGER_TRIGGER
+void ui_svc_pager_trigger_get(ui_pager_trigger_t *out)
+{
+	settings_t *s = settings_begin();
+	*out = (ui_pager_trigger_t){ .ric = s->pager_trigger_ric, .channel = s->pager_trigger_channel,
+				    .digits = s->pager_trigger_digits };
+	settings_end(hal_millis());
+}
+
+void ui_svc_pager_trigger_save(const ui_pager_trigger_t *config)
+{
+	settings_t *s = settings_begin();
+	s->pager_trigger_ric = config->ric;
+	s->pager_trigger_channel = config->channel;
+	s->pager_trigger_digits = config->digits;
+	settings_end(hal_millis());
+}
+#endif
+
 void ui_svc_boot_text(char line1[17], char line2[17])
 {
 	codeplug_boot_text(line1, line2);
