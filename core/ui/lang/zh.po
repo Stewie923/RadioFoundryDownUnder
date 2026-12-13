@@ -3700,6 +3700,11 @@ msgid "Done - RX only"
 msgstr "完成 - 仅接收"
 
 #: core/ui/ui_menus.c
+msgctxt "DISC_LISTEN_LABEL"
+msgid "Listen"
+msgstr "收听"
+
+#: core/ui/ui_menus.c
 msgctxt "DISC_OBS_FREQ"
 msgid "Observed frequency"
 msgstr "接收频率"

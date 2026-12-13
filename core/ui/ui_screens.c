@@ -302,6 +302,10 @@ static uint8_t rssi_bars(int16_t dbm)
 // (docs/spec/channel-modes.md) its kind's short name
 static const char *mode_word(const radio_view_t *v)
 {
+#if CONFIG_P25_DISCOVERY
+	if (v->discovery_listening)
+		return codeplug_kind_name(CODEPLUG_KIND_P25_TRUNK);
+#endif
 	if (v->ch.kind != CODEPLUG_KIND_NONE) {
 		return codeplug_kind_name(v->ch.kind);
 	}
@@ -572,14 +576,18 @@ static int draw_top_as(const radio_view_t *v, radio_state_t st, const ui_state_t
 	if (!receive_tag) {
 	const char *mw = mode_word(v);
 #if CONFIG_DUAL_WATCH
-	if (s->dual.on && !v->aprs_tx)
+	bool dual = s->dual.on && !v->aprs_tx;
+#if CONFIG_P25_DISCOVERY
+	dual = dual && !v->discovery_listening;
+#endif
+	if (dual)
 		mw = dual_mode_word(&s->dual.pane[s->dual.sel]);
 #endif
 	if (v->aprs_tx)
 		mw = "FM";
 	int lx = gfx_text(f, x, ty, mw, sfg);
 #if CONFIG_DUAL_WATCH
-	if (s->dual.on && !v->aprs_tx && strip_fits(f, lx, rx, TR(TOP_CHIP_DUAL, "DUAL")))
+	if (dual && strip_fits(f, lx, rx, TR(TOP_CHIP_DUAL, "DUAL")))
 		lx = gfx_text(f, lx + f->w, ty, TR(TOP_CHIP_DUAL, "DUAL"), swarn);
 	else
 #endif

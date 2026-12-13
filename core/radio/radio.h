@@ -632,6 +632,9 @@ typedef struct {
 #if CONFIG_WATERFALL
 	waterfall_view_t waterfall;
 #endif
+#if CONFIG_P25_DISCOVERY
+	bool discovery_listening, discovery_listen_failed;
+#endif
 #if CONFIG_ACARS
 	acars_state_t acars_state;
 	acars_stats_t acars_stats;
@@ -668,6 +671,7 @@ void radio_get_view(radio_view_t *v);
 #if CONFIG_P25_DISCOVERY
 #include "p25/p25_discovery.h"
 void radio_req_discovery(uint32_t start, uint32_t end);
+void radio_req_discovery_listen(unsigned index);
 void radio_discovery_status(p25_discovery_status_t *out);
 bool radio_discovery_result(unsigned index, p25_discovery_site_t *out);
 bool radio_discovery_detail(unsigned site, unsigned index, p25_discovery_detail_t *out);

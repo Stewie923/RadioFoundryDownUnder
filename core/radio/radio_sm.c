@@ -813,11 +813,18 @@ static void outputs(radio_sm_t *sm)
 {
 	bool tx = sm->view.state == RS_TX;
 	bool fm = sm->view.ch.mode == RADIO_MODE_FM && !sm->hotspot && !parked(&sm->view.ch);
+#if CONFIG_P25_DISCOVERY
+	fm = fm && !sm->view.discovery_listening;
+#endif
 	bool open = !tx && fm && (sm->view.monitor || sm->view.state == RS_RX || (sm->view.state == RS_TX_DENIED && sm->deny_rx));
 	bool green = open;
 	bool digital_rx = false;
 #if CONFIG_P25
-	if (sm->view.ch.mode == RADIO_MODE_P25 && !tx && sm->view.state == RS_RX &&
+	bool p25 = sm->view.ch.mode == RADIO_MODE_P25;
+#if CONFIG_P25_DISCOVERY
+	p25 = p25 || sm->view.discovery_listening;
+#endif
+	if (p25 && !tx && sm->view.state == RS_RX &&
 	    (sm->view.p25.flags & RADIO_P25_PLAYED) != 0) {
 		green = true;
 		digital_rx = true;
@@ -10209,8 +10216,20 @@ static bool discovery_tune(radio_sm_t *sm, uint32_t now)
 	return board.radio->rx(st.hz, RADIO_BW_12K5, &none);
 }
 
+static void discovery_stop_audio(radio_sm_t *sm)
+{
+	if (sm->view.discovery_listening) {
+		air_stop(sm);
+		sm->view.discovery_listening = false;
+		sm->view.state = RS_IDLE;
+		outputs(sm);
+	}
+}
+
 static void discovery_leave(radio_sm_t *sm, uint32_t now)
 {
+	discovery_stop_audio(sm);
+	sm->view.discovery_listen_failed = false;
 	p25_discovery_stop();
 	sm->discovery_open = sm->discovery_held = sm->discovery_exit = false;
 	tune(sm, now);
@@ -10239,8 +10258,50 @@ static void discovery_enter(radio_sm_t *sm, uint32_t start, uint32_t end, uint32
 	changed(sm);
 }
 
+static void discovery_listen(radio_sm_t *sm, unsigned index, uint32_t now)
+{
+	if (sm->discovery_exit || sm->view.discovery_listening)
+		return;
+	p25_discovery_site_t site;
+	if (sm->hotspot || BENCH_HELD(sm) || sm->power_off_req || sm->view.scan ||
+#if CONFIG_POCSAG
+	    sm->pager_held ||
+#endif
+#if CONFIG_SATELLITE_TLE
+	    sm->satellite_session || sm->satellite_pending ||
+#endif
+	    !p25_discovery_result(index, &site) || !board_in_band(site.hz, false) ||
+	    radio_listen_band(site.hz)) {
+		sm->view.discovery_listen_failed = true;
+		changed(sm);
+		return;
+	}
+	p25_discovery_cancel();
+	sm->discovery_open = false;
+	if (!sm->discovery_held) {
+		sm->discovery_held = true;
+		passive_receive(sm, RADIO_MODE_DMR, now);
+	}
+	static const subtone_t none = { TONE_NONE, 0 };
+	if (!board.radio->rx(site.hz, RADIO_BW_12K5, &none) || !radio_p25_begin_discovered(index)) {
+		if (sm->ptt)
+			sm->discovery_exit = true;
+		else
+			discovery_leave(sm, now);
+		sm->view.discovery_listen_failed = true;
+	} else {
+		sm->view.discovery_listen_failed = false;
+		sm->view.discovery_listening = true;
+	}
+	changed(sm);
+}
+
 static void discovery_tick(radio_sm_t *sm, uint32_t now)
 {
+	if (sm->view.discovery_listening) {
+		air_tick(sm, now);
+		return;
+	}
 	p25_discovery_status_t st;
 	p25_discovery_status(&st);
 	if (!st.scanning) return; // still RX-only until explicit exit
@@ -10592,10 +10653,19 @@ void radio_sm_request(radio_sm_t *sm, const radio_req_t *req, uint32_t now_ms)
 	}
 #endif
 #if CONFIG_P25_DISCOVERY
+	if (req->type == RREQ_P25_DISCOVERY_LISTEN) {
+		discovery_listen(sm, (unsigned)req->arg, now_ms);
+		return;
+	}
 	if (req->type == RREQ_P25_DISCOVERY) {
 		if (req->arg > 0) discovery_enter(sm, (uint32_t)req->arg, req->arg2, now_ms);
 		else if (sm->discovery_held) {
-			if (sm->ptt) { p25_discovery_cancel(); sm->discovery_exit = true; changed(sm); }
+			if (sm->ptt) {
+				discovery_stop_audio(sm);
+				p25_discovery_cancel();
+				sm->discovery_exit = true;
+				changed(sm);
+			}
 			else discovery_leave(sm, now_ms);
 		}
 		return;

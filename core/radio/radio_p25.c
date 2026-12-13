@@ -11,6 +11,9 @@
 #include "p25/p25_codeplug.h"
 #include "codeplug/codeplug_modes.h"
 #include "radio/radio_bands.h"
+#if CONFIG_P25_DISCOVERY
+#include "p25/p25_discovery.h"
+#endif
 #if CONFIG_IMBE
 #include "p25/p25Voice.h"
 #endif
@@ -1023,12 +1026,31 @@ void radio_p25_trunk_burst_drop(void)
 }
 #endif
 
-bool radio_p25_begin(const channel_t *ch, uint16_t number, uint32_t own_id)
+#if CONFIG_P25_DISCOVERY
+static bool discovered_config(unsigned index, p25_trunk_cfg_t *cfg)
+{
+	p25_discovery_site_t site;
+	if (!p25_discovery_result(index, &site))
+		return false;
+	memset(cfg, 0, sizeof(*cfg));
+	cfg->sys = (p25_tsys_t){ .wacn = site.wacn, .sysid = site.sysid, .cc_nac = site.nac,
+				.options = P25_TSYS_SKIP_ENC };
+	cfg->follow_all = cfg->listen_only = true;
+	cfg->ctl_count = 1;
+	cfg->ctl[0] = (p25_ctl_t){ .rx_hz = site.hz, .chan = site.channel };
+	return true;
+}
+#endif
+
+static bool p25_begin(const channel_t *ch, uint16_t number, uint32_t own_id, int discovered)
 {
 	p25_engine_cfg_t cfg;
 	static const p25_engine_hooks_t no_voice;
 	const p25_engine_hooks_t *hooks = &no_voice;
 
+#if !CONFIG_P25_DISCOVERY
+	(void)discovered;
+#endif
 	radio_p25_end();
 	stats.begins++;
 	mem = mem_get();
@@ -1044,7 +1066,14 @@ bool radio_p25_begin(const channel_t *ch, uint16_t number, uint32_t own_id)
 	if (trunk) {
 		// The codeplug's set-up goes where the voice path's memory will be: read and turned into the follower's
 		// before that starts
-		if (!p25_trunk_load(number, ch, &mem->load)) {
+		bool loaded;
+#if CONFIG_P25_DISCOVERY
+		if (discovered >= 0)
+			loaded = discovered_config((unsigned)discovered, &mem->load);
+		else
+#endif
+			loaded = p25_trunk_load(number, ch, &mem->load);
+		if (!loaded) {
 			trunk = false;
 			mem = NULL;
 			stats.begin_fails++;
@@ -1054,6 +1083,12 @@ bool radio_p25_begin(const channel_t *ch, uint16_t number, uint32_t own_id)
 		trunk_params(&mem->trunk, &mem->load,
 			     CONFIG_IMBE && !ch->rx_only && (p25_engine_fit(board.air) & AIR_FIT_TX) != 0,
 			     ch->accept_bad_crc, &cfg);
+#if CONFIG_P25_DISCOVERY
+		if (discovered >= 0) {
+			mem->trunk.cfg.unit_id = cfg.unit_id = 0;
+			mem->trunk.cfg.flags |= P25_FOLLOW_NO_UNIT;
+		}
+#endif
 		ttx = (mem->trunk.cfg.flags & P25_FOLLOW_TX) != 0;
 	} else
 #endif
@@ -1109,6 +1144,23 @@ bool radio_p25_begin(const channel_t *ch, uint16_t number, uint32_t own_id)
 	rx_calls_base = tx_calls_base = filler_base = 0;
 	return true;
 }
+
+bool radio_p25_begin(const channel_t *ch, uint16_t number, uint32_t own_id)
+{
+	return p25_begin(ch, number, own_id, -1);
+}
+
+#if CONFIG_P25_DISCOVERY
+bool radio_p25_begin_discovered(unsigned index)
+{
+	p25_discovery_site_t site;
+	if (!p25_discovery_result(index, &site))
+		return false;
+	const channel_t ch = { .mode = RADIO_MODE_P25, .kind = CODEPLUG_KIND_P25_TRUNK,
+			      .rx_hz = site.hz, .rx_only = true };
+	return p25_begin(&ch, 0, 0, (int)index);
+}
+#endif
 
 // The engine's counters into ours; they restart with each engine, so ours add what moved since the last look
 static void count(const p25_engine_view_t *ev)

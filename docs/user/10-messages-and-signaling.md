@@ -232,8 +232,13 @@ On builds with the optional P25 discovery feature, open **Custom Tools > P25 Sit
 below the counters; select a result to view the NAC, WACN, system, RFSS, site, signal level, received and advertised
 frequency, and any decoded channel plans, neighbors and secondary control channels. Neighbor advertisements are
 not independent reception confirmations. Results are held in RAM until the next scan or power cycle.
-Select the scan row again or leave the finder to restore ordinary radio operation. The finder never transmits,
-registers, affiliates, or follows voice calls. It remains receive-only after the sweep completes until exit.
+The finder remains receive-only after the sweep completes. Select the scan row again or leave the finder to
+restore your previous channel.
+
+From a site result, select **Listen** to stop the sweep and hear clear group calls from that site.
+The status bar shows **P25T** while you listen. The radio follows grants from the observed control channel and returns there between calls.
+Select **Listen** again or press **Back** to return to your previous channel. The site results remain available.
+
 
 
 ## Waterfall

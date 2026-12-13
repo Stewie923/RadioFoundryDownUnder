@@ -3698,6 +3698,11 @@ msgid "Done - RX only"
 msgstr "Listo - solo RX"
 
 #: core/ui/ui_menus.c
+msgctxt "DISC_LISTEN_LABEL"
+msgid "Listen"
+msgstr "Escuchar"
+
+#: core/ui/ui_menus.c
 msgctxt "DISC_OBS_FREQ"
 msgid "Observed frequency"
 msgstr "Frecuencia observada"

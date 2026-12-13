@@ -6837,7 +6837,7 @@ static const char *receiver_owner_name(void)
 #if CONFIG_P25_DISCOVERY
 	p25_discovery_status_t discovery;
 	radio_discovery_status(&discovery);
-	if (discovery.held)
+	if (discovery.held || ui_view()->discovery_listening)
 		return TR(CUSTOM_P25_LABEL, "P25 Site Finder");
 #endif
 #if CONFIG_WATERFALL
@@ -6872,9 +6872,10 @@ static uint32_t disc_start = P25_DISCOVERY_START, disc_end = P25_DISCOVERY_END;
 static uint8_t disc_edit, disc_digits_len;
 static char disc_digits[12];
 static int disc_site = -1;
+static bool disc_listen_requested;
 enum { DISC_RUN, DISC_START, DISC_END, DISC_STEP, DISC_FREQ, DISC_CHECKED, DISC_FOUND, DISC_PARTIAL, DISC_DROPPED, DISC_ROWS };
-enum { DS_FREQ, DS_NAC, DS_WACN, DS_SYS, DS_RFSS, DS_SITE, DS_LRA, DS_SSC, DS_CHANNEL, DS_ADVERTISED, DS_RSSI, DS_VALID, DS_INVALID, DS_ROWS };
-static void disc_enter(void) { disc_edit = 0; disc_site = -1; }
+enum { DS_LISTEN, DS_FREQ, DS_NAC, DS_WACN, DS_SYS, DS_RFSS, DS_SITE, DS_LRA, DS_SSC, DS_CHANNEL, DS_ADVERTISED, DS_RSSI, DS_VALID, DS_INVALID, DS_ROWS };
+static void disc_enter(void) { disc_edit = 0; disc_site = -1; disc_listen_requested = false; }
 static void disc_leave(void) { disc_edit = 0; disc_site = -1; radio_req_discovery(0, 0); }
 static uint16_t disc_count(void)
 {
@@ -6941,13 +6942,17 @@ static void disc_item(uint16_t i, ui_item_t *it)
 	}
 	p25_discovery_site_t s;
 	if (!radio_discovery_result((unsigned)disc_site, &s)) return;
-	static const tr_id_t labels[] = { TRN(DISC_OBS_FREQ, "Observed frequency"), TRN(DISC_NAC, "NAC"), TRN(DISC_WACN, "WACN"),
+	static const tr_id_t labels[] = { TRN(DISC_LISTEN_LABEL, "Listen"), TRN(DISC_OBS_FREQ, "Observed frequency"), TRN(DISC_NAC, "NAC"), TRN(DISC_WACN, "WACN"),
 		TRN(DISC_SYS, "System ID"), TRN(DISC_RFSS, "RFSS"), TRN(DISC_SITE, "Site ID"), TRN(DISC_LRA, "LRA"),
 		TRN(DISC_SSC, "Service class"), TRN(DISC_CHANNEL, "Control channel"), TRN(DISC_ADVERTISED, "Advertised frequency"), TRN(DISC_RSSI, "RSSI"),
 		TRN(DISC_VALID, "Valid blocks"), TRN(DISC_INVALID, "CRC failures") };
 	if (i < DS_ROWS) {
 		sb_str(&l, tr(labels[i]));
 		switch (i) {
+		case DS_LISTEN:
+			sb_str(&b, ui_view()->discovery_listening ? TR(VALUE_ON, "On") :
+				ui_view()->discovery_listen_failed ? TR(DISC_FAILED, "Failed") : TR(VALUE_OFF, "Off"));
+			break;
 		case DS_FREQ: sb_freq(&b, s.hz); break;
 		case DS_NAC: sb_hex(&b, s.nac, 3); break;
 		case DS_WACN: sb_hex(&b, s.wacn, 5); break;
@@ -7001,9 +7006,20 @@ static void disc_item(uint16_t i, ui_item_t *it)
 static void disc_select(uint16_t i, bool hold)
 {
 	(void)hold;
-	if (disc_site >= 0) return;
 	p25_discovery_status_t st;
 	radio_discovery_status(&st);
+	if (disc_site >= 0) {
+		if (i != DS_LISTEN)
+			return;
+		if (ui_view()->discovery_listening) {
+			radio_req_discovery(0, 0);
+			disc_listen_requested = false;
+		} else if (st.held || !receiver_in_use()) {
+			radio_req_discovery_listen((unsigned)disc_site);
+			disc_listen_requested = true;
+		}
+		return;
+	}
 	if (i == DISC_RUN) {
 		if (st.held || !receiver_in_use())
 			radio_req_discovery(st.held ? 0 : disc_start, disc_end);
@@ -7016,6 +7032,9 @@ static bool disc_key(const input_event_t *ev)
 {
 	if (ev->gesture != GESTURE_PRESS) return disc_edit != 0;
 	if (disc_site >= 0 && ev->action == ACT_BACK) {
+		if (disc_listen_requested)
+			radio_req_discovery(0, 0);
+		disc_listen_requested = false;
 		disc_site = -1; ui_frame()->focus = ui_frame()->top = 0; ui_dirty(); return true;
 	}
 	if (!disc_edit) return false;

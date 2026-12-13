@@ -516,10 +516,21 @@ static const hal_baseband_t sim_pager_tap = { .rx_rate_hz = 8000, .rx_channels =
 #if CONFIG_P25_DISCOVERY
 static const hal_air_t sim_discovery_air = {0};
 static p25_discovery_status_t disc_sim;
+static void sim_discovery_listening(bool on);
 void radio_req_discovery(uint32_t start, uint32_t end)
 {
 	if (start) disc_sim = (p25_discovery_status_t){ .start = start, .end = end, .hz = start, .held = true, .scanning = true, .count = 1 };
-	else disc_sim.held = disc_sim.scanning = false;
+	else {
+		disc_sim.held = disc_sim.scanning = false;
+		sim_discovery_listening(false);
+	}
+}
+void radio_req_discovery_listen(unsigned index)
+{
+	if (index < disc_sim.count) {
+		disc_sim.scanning = false;
+		sim_discovery_listening(true);
+	}
 }
 void radio_discovery_status(p25_discovery_status_t *out) { *out = disc_sim; }
 bool radio_discovery_result(unsigned index, p25_discovery_site_t *out)
@@ -1405,6 +1416,14 @@ static void changed(void)
 	view.vfo_step_auto = sim_step == 0;
 	serial++;
 }
+#if CONFIG_P25_DISCOVERY
+static void sim_discovery_listening(bool on)
+{
+	view.discovery_listening = on;
+	changed();
+}
+#endif
+
 
 #if CONFIG_WATERFALL
 static uint32_t waterfall_next_ms;

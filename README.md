@@ -19,7 +19,7 @@ enabled in your build and supported by its hardware.
 | Menu item | What it does | Build flags |
 |---|---|---|
 | **1 Pager RX** | Receives POCSAG pages at 512, 1200, or 2400 baud. Read received pages on Home while listening or open the inbox from Messages. | `CONFIG_POCSAG=y` |
-| **2 P25 Site Finder** | Sweeps a frequency range for P25 control channels. Open a result to see identifiers such as the NAC, WACN, system, and site, plus any decoded neighbor information. | `CONFIG_P25_DISCOVERY=y` |
+| **2 P25 Site Finder** | Sweeps a frequency range for P25 control channels. Open a result to see identifiers such as the NAC, WACN, system, and site, plus any decoded neighbor information. Select **Listen** to follow clear group calls from that site. | `CONFIG_P25_DISCOVERY=y` |
 | **3 Pager TX** | Composes and sends a POCSAG text page directly from the radio. Set the recipient RIC, frequency, baud rate, and transmit power. Defaults to 439.9875 MHz, 1200 baud, and the lowest power. | `CONFIG_AIR_RAW=y CONFIG_PAGER_TX=y` |
 | **4 Waterfall** (experimental) | Plots received signal strength over time across a selectable center frequency and span. Brighter marks indicate stronger signals. Press **OK** to pause or resume. | `CONFIG_WATERFALL=y` |
 | **5 ACARS RX** (experimental) | Decodes VHF aircraft ACARS messages using regional frequency presets. Defaults to Australia at 131.550 MHz. Read messages on Home while listening or in Messages. | `CONFIG_ACARS=y` |

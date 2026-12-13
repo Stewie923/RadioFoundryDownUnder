@@ -176,6 +176,9 @@ bool radio_p25_in_force(radio_p25_settings_t *out);
 
 // Radio task. begin: the board tuned in its digital mode, its DMR stack stopped. False: no memory, no provider or
 // no fit (P25 then receives nothing and refuses PTT)
+#if CONFIG_P25_DISCOVERY
+bool radio_p25_begin_discovered(unsigned index);
+#endif
 bool radio_p25_begin(const channel_t *ch, uint16_t number, uint32_t own_id);
 void radio_p25_end(void);
 bool radio_p25_running(void);

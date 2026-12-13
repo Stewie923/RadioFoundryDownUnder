@@ -141,6 +141,8 @@ static const flow_t flows[] = {
 	  "screen=p25-discovery", 3, false },
 	{ "P25 Site Finder displays site details", "p25", "ok 8 2 ok down down down down down down down down down ok",
 	  "screen=p25-discovery shows=NAC", 14, false },
+	{ "P25 Site Finder listens from a result", "p25 ok 8 2 ok down down down down down down down down down ok",
+	  "ok expect:shows=On ok", "screen=p25-discovery shows=Listen shows=Off", 2, false },
 #endif
 #if CONFIG_POCSAG
 	{ "Pager opens from Custom Tools", "", "ok 8",

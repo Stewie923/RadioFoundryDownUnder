@@ -978,7 +978,7 @@ uiSimDiscovery: uiSim.c $(UIDEPS) $(CJK)
 
 ui-gallery-discovery: uiSimDiscovery
 	./uiSimDiscovery --geom 240x320i10x5 --map K --script 'p25 ok 8 2 ok expect:screen=p25-discovery' --out $(ROOT)/docs/ux/screens/240x320i10x5/p25_discovery.png
-	./uiSimDiscovery --geom 240x320i10x5 --map K --script 'p25 ok 8 2 ok down down down down down down down down down ok expect:screen=p25-discovery' --out $(ROOT)/docs/ux/screens/240x320i10x5/p25_discovery_site.png
+	./uiSimDiscovery --geom 240x320i10x5 --map K --script 'p25 ok 8 2 ok down down down down down down down down down ok ok expect:screen=p25-discovery expect:shows=P25T ok expect:shows=DMR expect:hides=P25T ok expect:shows=P25T' --out $(ROOT)/docs/ux/screens/240x320i10x5/p25_discovery_site.png
 
 ui-gallery-pager: uiSimPager
 	./uiSimPager --geom 240x320i10x5 --map K --script 'ok 8 1 expect:screen=pager' --out $(ROOT)/docs/ux/screens/240x320i10x5/pager.png

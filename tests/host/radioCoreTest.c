@@ -8767,7 +8767,7 @@ static void site_unit(void)
 	}
 	while (n < 2) {
 		p25_tsbk_t m = { 0 };
-		switch (site.rot++ % (site.discovery_details ? 6 : 4)) {
+		switch (site.rot++ % (site.discovery_details ? 7 : 4)) {
 		case 0:
 			m.kind = P25_TSBK_NET;
 			m.u.net.lra = 1;
@@ -8795,6 +8795,14 @@ static void site_unit(void)
 			m.u.sccb.rfss = 1;
 			m.u.sccb.site = 7;
 			m.u.sccb.ch[0] = 0x1004;
+			break;
+		case 6:
+			m.kind = P25_TSBK_IDEN;
+			m.u.iden.id = 1;
+			m.u.iden.form = P25_OP_IDEN_UP;
+			m.u.iden.base = (site.cc_hz - 75000u) / 5u;
+			m.u.iden.spacing = 600;
+			m.u.iden.bw_khz8 = 100;
 			break;
 		case 2:
 			if (!site.iden2) {
@@ -13312,7 +13320,28 @@ static void test_discovery(void)
 	CHECK(plan && neighbor && secondary);
 	CHECK(!radio_p25_trunked() && !radio_p25_running() && !hw.keyed && hw.tx_calls == txs);
 	CHECK(!site.reg_rx && !site.aff_rx && !site.req_rx && !fair[0].begins);
+
+	req(RREQ_P25_DISCOVERY_LISTEN, 0);
+	CHECK(sm.discovery_held && sm.view.discovery_listening && radio_p25_trunked() && !radio_p25_trunk_tx());
+	site.grant_tg = 202;
+	site.grant_enc = true;
+	run(1500);
+	CHECK(hw.rx_hz == site.cc_hz && !(sm.view.p25.flags & RADIO_P25_PLAYED));
+	site.grant_tg = 201;
+	site.grant_enc = false;
+	far_begin(TS_NAC, 1001, false, 201);
+	CHECK(p25_engine_tx_prepare(&far_eng) && p25_engine_tx_go(&far_eng));
+	far_tx = true;
+	run(800);
+	CHECK(hw.rx_hz == site.voice_hz && (sm.view.p25.flags & RADIO_P25_PLAYED) && sm.view.p25.dst == 201);
+	CHECK(hw.led[LED_GREEN]);
+	site.grant_tg = 0;
+	p25_engine_tx_stop(&far_eng);
+	run(1500);
+	CHECK(!far_tx && hw.rx_hz == site.cc_hz && !(sm.view.p25.flags & RADIO_P25_PLAYED));
+	CHECK(hw.tx_calls == txs && !site.reg_rx && !site.aff_rx && !site.req_rx && !fair[0].begins);
 	req(RREQ_P25_DISCOVERY, 0); // exit while PTT is held must not key or restore yet
+	CHECK(!radio_p25_running() && !sm.view.discovery_listening);
 	CHECK(sm.discovery_held && hw.tx_calls == txs);
 	req(RREQ_PTT, 0);
 	CHECK(!sm.discovery_held && hw.rx_hz == original && hw.tx_calls == txs);
