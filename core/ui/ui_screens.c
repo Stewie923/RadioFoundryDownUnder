@@ -1120,6 +1120,23 @@ static void draw_place(const radio_view_t *v, const ui_state_t *s)
 		gfx_text(L->medium, x, base - L->medium->ascent, GLYPH_DOT, ui_col.warn);
 }
 
+#if CONFIG_P25_TRUNK
+// A contact lookup scans the codeplug. Reuse the result across redraws and refresh it after a codeplug edit.
+static const char *p25_trunk_group_name(uint32_t id)
+{
+	static uint32_t cached_id, cached_serial;
+	static char name[CODEPLUG_NAME_LEN + 1];
+	uint32_t serial = codeplug_serial();
+	if (id != cached_id || serial != cached_serial) {
+		contact_t group;
+		cached_id = id;
+		cached_serial = serial;
+		str_copy(name, sizeof name, codeplug_contact_find(id, true, &group) ? group.name : "");
+	}
+	return name;
+}
+#endif
+
 static void draw_talk(const radio_view_t *v, bool label_first)
 {
 #if CONFIG_DMR
@@ -1189,9 +1206,21 @@ static void draw_talk(const radio_view_t *v, bool label_first)
 			sb_str(&b, "TG ");
 			sb_u32(&b, v->p25.talk, 1);
 		} else {
-			sb_str(&b, TR(HOME_STATE_P25T_FOLLOW, "Following"));
-			sb_str(&b, (v->p25.flags & RADIO_P25_UNIT) != 0 ? " ID " : " TG ");
-			sb_u32(&b, v->p25.dst, 1);
+			bool unit = (v->p25.flags & RADIO_P25_UNIT) != 0;
+			const char *name = unit ? "" : p25_trunk_group_name(v->p25.dst);
+			const char *following = TR(HOME_STATE_P25T_FOLLOW, "Following");
+			sb_str(&b, following);
+			if (*name) {
+				if (gfx_text_width(f, following) + f->w + gfx_text_width(f, name) >
+				    gfx_width() - gfx_text_width(f, GLYPH_ARROW))
+					sb_init(&b, buf, sizeof buf);
+				else
+					sb_chr(&b, ' ');
+				sb_str(&b, name);
+			} else {
+				sb_str(&b, unit ? " ID " : " TG ");
+				sb_u32(&b, v->p25.dst, 1);
+			}
 		}
 #endif
 	} else if (v->ch.rx_only) {
@@ -2177,6 +2206,7 @@ static void draw_dmr_call(const radio_view_t *v, const ui_state_t *s)
 typedef struct {
 	bool played, enc, unit;
 	uint32_t src, dst;
+	const char *group_name;
 } air_call_t;
 
 static bool air_call(const radio_view_t *v, air_call_t *c)
@@ -2189,6 +2219,11 @@ static bool air_call(const radio_view_t *v, air_call_t *c)
 		c->unit = (p->flags & RADIO_P25_UNIT) != 0;
 		c->src = p->src;
 		c->dst = p->dst;
+		c->group_name = "";
+#if CONFIG_P25_TRUNK
+		if (c->played && !c->unit && v->ch.kind == CODEPLUG_KIND_P25_TRUNK)
+			c->group_name = p25_trunk_group_name(c->dst);
+#endif
 		return true;
 	}
 #endif
@@ -2200,6 +2235,7 @@ static bool air_call(const radio_view_t *v, air_call_t *c)
 		c->unit = (n->flags & RADIO_NXDN_UNIT) != 0;
 		c->src = n->src;
 		c->dst = n->dst;
+		c->group_name = "";
 		return true;
 	}
 #endif
@@ -2233,10 +2269,13 @@ static void air_call_line(const air_call_t *c, const font_t *f, int y)
 		}
 		if (c->unit) {
 			sb_str(&b, TR(CALL_VALUE_PRIVATE_TO, "Private to "));
+			sb_u32(&b, c->dst, 1);
+		} else if (*c->group_name) {
+			sb_str(&b, c->group_name);
 		} else {
 			sb_str(&b, "TG ");
+			sb_u32(&b, c->dst, 1);
 		}
-		sb_u32(&b, c->dst, 1);
 		if (gfx_text_width(f, buf) <= gfx_width())
 			break;
 	}

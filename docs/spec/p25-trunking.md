@@ -279,6 +279,10 @@ Not used: `sys.roam_dbm`.
 
 ## 7. The radio core
 
+The Home receive line and the follower's status text resolve incoming group destinations through the codeplug's
+group contacts. A missing or empty name uses the talkgroup number. Unit calls keep their numeric destination.
+
+
 `core/radio/radio_p25.c` runs the follower on a P25 trunked channel (kind 3, [channel-modes.md](channel-modes.md) 4)
 where the board's air interface receives P25. It is the conventional channel's path ([p25.md](p25.md) 7) with these
 differences:

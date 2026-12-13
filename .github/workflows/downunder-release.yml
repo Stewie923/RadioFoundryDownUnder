@@ -22,7 +22,12 @@ jobs:
         run: |
           set -euo pipefail
           [[ "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+(\.[0-9]+)?(-dev\.?[1-9][0-9]*)?$ ]]
-          git merge-base --is-ancestor HEAD refs/remotes/origin/downunder
+          main=refs/remotes/origin/downunder
+          if ! git merge-base --is-ancestor HEAD "$main"; then
+            # A development tag may test a branch that builds on Down Under.
+            [[ "$GITHUB_REF_NAME" == *-dev* ]]
+            git merge-base --is-ancestor "$main" HEAD
+          fi
       - name: Check out submodules
         run: tools/checkout-submodules.sh
       - name: Set up the C-SKY toolchain

@@ -378,6 +378,10 @@ On a radio that runs P25 trunking, a channel can belong to a P25 trunked system.
 (its control channels, its identity, your unit ID) and its channels (one talkgroup each) come from a codeplug written
 on a computer ([P25 and NXDN in the editor](04-programming.md#p25-and-nxdn)). A new system is listen only. The channel's settings show "P25T" as the mode.
 
+During a group call, Home displays the talkgroup name from the codeplug's **DMR ID or Talkgroup** list when a
+group entry matches the received talkgroup ID. Add the entry as a group contact. Unnamed groups display their
+numeric ID.
+
 Control-channel acquisition accepts both ordinary status broadcasts and explicit multi-block network/site status.
 The configured system identity still has to match; receive-only operation never registers with the system.
 
