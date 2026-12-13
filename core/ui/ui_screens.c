@@ -5,6 +5,7 @@
 #include <string.h>
 #include "board.h"
 #include "ui_screens.h"
+#include "boot_mark.h"
 #include "fmt.h"
 #include "i18n.h"
 #include "ui_svc.h"
@@ -882,75 +883,24 @@ void ui_draw_hint(const char *text, bool toast)
 
 // --- boot splash ---
 
-// The mark: a hexagon with a skyline behind a handheld radio, signal arcs either side of its antenna. It is drawn
-// per pixel from shapes laid out on a 1024 grid (hex radius 482, center 512,512), so it scales to every display class
-// with no bitmap. Six flat colors fit the 16-entry palette of a 4 bpp panel. On a 1 bpp panel the hexagon is solid ink
-// with the radio and arcs cut out of it, and a small mark has one arc a side, so the strokes stay a pixel or more
+static const color_t ORANGE = RGB565(242, 96, 31), AMBER = RGB565(255, 179, 71);
 
-static const color_t ORANGE = RGB565(242, 96, 31), SKY = RGB565(203, 74, 24), CREAM = RGB565(255, 243, 220),
-	BROWN = RGB565(59, 23, 9), AMBER = RGB565(255, 179, 71), PEACH = RGB565(255, 217, 168);
-
-static bool in_rrect(int px, int py, int x, int y, int w, int h, int r)
-{
-	if (px < x || px >= x + w || py < y || py >= y + h)
-		return false;
-	int cx = px < x + r ? x + r : px >= x + w - r ? x + w - r - 1 : px;
-	int cy = py < y + r ? y + r : py >= y + h - r ? y + h - r - 1 : py;
-	return (px - cx) * (px - cx) + (py - cy) * (py - cy) <= r * r;
-}
-
-// The color at one point of the 1024 grid, or -1 outside the hexagon
-static int mark_color(int X, int Y, bool mono, bool small)
-{
-	color_t ink = ui_col.fg, paper = ui_col.bg;
-	int ax = X > 512 ? X - 512 : 512 - X, ay = Y > 512 ? Y - 512 : 512 - Y;
-	if (ay * 1000 + ax * 577 > 482000 || ax > 417)
-		return -1;
-	// Radio: antenna and side knob, body, display, speaker slits and the key
-	color_t body = mono ? paper : CREAM, det = mono ? ink : BROWN, scr = mono ? ink : AMBER;
-	if (in_rrect(X, Y, 434, 193, 37, 311, 18) || in_rrect(X, Y, 553, 441, 46, 74, 14) || in_rrect(X, Y, 397, 482, 230, 370, 46)) {
-		if (in_rrect(X, Y, 448, 532, 129, 63, 7))
-			return scr;
-		if (in_rrect(X, Y, 436, 519, 152, 89, 11))
-			return det;
-		for (int i = 0; i < 3; i++)
-			if (in_rrect(X, Y, 436, 652 + 37 * i, 152, 15, 7))
-				return det;
-		if ((X - 512) * (X - 512) + (Y - 800) * (Y - 800) <= 23 * 23)
-			return det;
-		return body;
-	}
-	// Signal arcs, within 42 degrees of horizontal either side of the antenna, centered 452,286
-	static const short ring[2][3][2] = { { { 76, 22 }, { 122, 20 }, { 168, 18 } }, { { 120, 60 }, { 0, 0 }, { 0, 0 } } };
-	int dx = X - 452, dy = Y - 286, d2 = dx * dx + dy * dy, ady = dy < 0 ? -dy : dy, adx = dx < 0 ? -dx : dx;
-	if (ady * 100 <= adx * 90) {
-		for (int i = 0; i < 3; i++) {
-			int r = ring[small][i][0], hw = ring[small][i][1] / 2;
-			if (r && d2 >= (r - hw) * (r - hw) && d2 <= (r + hw) * (r + hw))
-				return mono ? paper : PEACH;
-		}
-	}
-	if (mono)
-		return ink;
-	// Skyline: a sawtooth roof, two chimneys, in a darker orange than the hexagon
-	if (X >= 30 && X < 994) {
-		int roof = 490 - 120 * ((X - 30) % 241) / 241;
-		if (Y >= roof || (X >= 678 && X < 762 && Y >= 230 && Y < 260) || (X >= 690 && X < 750 && Y >= 250) ||
-		    (X >= 223 && X < 267 && Y >= 270))
-			return SKY;
-	}
-	return ORANGE;
-}
-
-// r = the hexagon's radius in pixels (the mark is 1.73 r wide and 2 r tall), centered on cx, cy
+// Scale the square mark to the space the splash leaves above its text.
 static void draw_mark(int cx, int cy, int r)
 {
-	bool mono = gfx_bpp() == 1, small = mono && r < 26;
-	for (int dy = -r; dy < r; dy++) {
-		for (int dx = -r; dx < r; dx++) {
-			int c = mark_color(512 + (2 * dx + 1) * 241 / r, 512 + (2 * dy + 1) * 241 / r, mono, small);
-			if (c >= 0)
-				gfx_pixel(cx + dx, cy + dy, (color_t)c);
+	bool mono = gfx_bpp() == 1;
+	int side = 2 * r;
+	for (int y = 0; y < side; y++) {
+		unsigned row = (unsigned)y * BOOT_MARK_SIDE / (unsigned)side;
+		for (int x = 0; x < side; x++) {
+			unsigned col = (unsigned)x * BOOT_MARK_SIDE / (unsigned)side;
+			uint8_t pair = boot_mark_pixels[(row * BOOT_MARK_SIDE + col) / 2u];
+			uint8_t ink = col % 2u ? pair & 0xFu : pair >> 4;
+			if (ink) {
+				color_t c = mono ? (ink == 1u || ink == 3u || ink == 6u ? ui_col.bg : ui_col.fg) :
+					boot_mark_palette[ink];
+				gfx_pixel(cx - r + x, cy - r + y, c);
+			}
 		}
 	}
 }
@@ -1012,14 +962,14 @@ void ui_draw_splash(const char *board_name, const char *version, const char *lin
 		r = w * 3 / 10;
 	if (r > h * 3 / 10)
 		r = h * 3 / 10;
-	bool mark = r >= 20;		// smaller than this the radio is a smudge
+	bool mark = r >= 20;		// stack the mark only when it has enough space
 	// Too short for the mark above the name (128x64): the mark left of the name instead, at the smallest size that
 	// stays clear, with the name in the largest font that leaves it room. The owner's lines keep their size
 	int side_r = 0, side_w = 0;
 	if (!mark) {
 		// The largest mark (14 px radius down to 10) whose row, with the name beside it, fits above the footer
 		for (int sr = 14; sr >= 10 && side_r == 0; sr--) {
-			int sw = sr * 173 / 100 + 4;
+			int sw = 2 * sr + 4;
 			const font_t *sf = gfx_text_width(L->medium, word) <= w - 4 - sw ? L->medium :
 				gfx_text_width(L->small, word) <= w - 4 - sw ? L->small : NULL;
 			int row_h = 2 * sr > (sf != NULL ? sf->h : 0) ? 2 * sr : (sf != NULL ? sf->h : 0);
