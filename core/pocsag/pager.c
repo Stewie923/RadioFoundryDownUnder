@@ -69,6 +69,10 @@ void pager_stop(void)
 }
 void pager_fail(void) { view.status.failed = true; }
 
+#if CONFIG_PAGER_TRIGGER
+void pager_allow_empty(uint32_t ric_plus_one) { decoder.empty_ric_plus_one = ric_plus_one; }
+#endif
+
 bool pager_poll(void)
 {
 	if (!view.status.active)

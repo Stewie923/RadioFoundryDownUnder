@@ -3795,6 +3795,66 @@ msgid "Secondary CC"
 msgstr "备用CC 信道"
 
 #: core/ui/ui_menus.c
+msgctxt "PAGER_TRIGGER_ARM"
+msgid "Arm trigger"
+msgstr "启用切换"
+
+#: core/ui/ui_menus.c
+msgctxt "PAGER_TRIGGER_CAPCODE"
+msgid "Capcode"
+msgstr "RIC 地址"
+
+#: core/ui/ui_menus.c
+msgctxt "PAGER_TRIGGER_CHANNEL"
+msgid "P25T channel number"
+msgstr "P25T 信道号"
+
+#: core/ui/ui_menus.c
+msgctxt "PAGER_TRIGGER_NEEDS_SETUP"
+msgid "Set a capcode and P25T channel first"
+msgstr "请先设置 RIC 地址和 P25T 信道"
+
+#: core/ui/ui_menus.c
+msgctxt "PAGER_TRIGGER_BAD_CAPCODE"
+msgid "Enter a capcode from 0 to 2097151"
+msgstr "请输入 0 到 2097151 的 RIC 地址"
+
+#: core/ui/ui_menus.c
+msgctxt "PAGER_TRIGGER_BAD_CHANNEL"
+msgid "Enter a saved P25T channel number"
+msgstr "请输入已保存的 P25T 信道号"
+
+#: core/ui/ui_menus.c
+msgctxt "PAGER_TRIGGER_TITLE"
+msgid "POCSAG Trigger"
+msgstr "POCSAG 切换"
+
+#: core/ui/ui_menus.c
+msgctxt "PAGER_TRIGGER_PAUSED"
+msgid "Paging paused"
+msgstr "呼叫已暂停"
+
+#: core/ui/ui_menus.c
+msgctxt "PAGER_TRIGGER_NO_TEXT"
+msgid "This page has no text"
+msgstr "此呼叫无文本"
+
+#: core/ui/ui_menus.c
+msgctxt "PAGER_TRIGGER_OK_RESUME"
+msgid "Press OK to resume paging"
+msgstr "按 OK 恢复呼叫"
+
+#: core/ui/ui_menus.c
+msgctxt "PAGER_TRIGGER_RESUMING"
+msgid "Returning to Pager RX"
+msgstr "正在返回呼叫接收"
+
+#: core/ui/ui_menus.c
+msgctxt "PAGER_FAILED"
+msgid "Failed"
+msgstr "失败"
+
+#: core/ui/ui_menus.c
 msgctxt "PAGER_RUN"
 msgid "Receive only"
 msgstr "仅接收"
@@ -3865,9 +3925,9 @@ msgid "Unread replaced"
 msgstr "未读删除数"
 
 #: core/ui/ui_menus.c
-msgctxt "PAGER_FAILED"
-msgid "Failed"
-msgstr "失败"
+msgctxt "PAGER_TRIGGER_RESUME"
+msgid "Resume paging"
+msgstr "恢复呼叫"
 
 #: core/ui/ui_menus.c
 msgctxt "PAGER_LOCKED"

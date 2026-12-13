@@ -144,6 +144,12 @@ static const flow_t flows[] = {
 	{ "P25 Site Finder listens from a result", "p25 ok 8 2 ok down down down down down down down down down ok",
 	  "ok expect:shows=On ok", "screen=p25-discovery shows=Listen shows=Off", 2, false },
 #endif
+#if CONFIG_PAGER_TRIGGER
+	{ "Pager Trigger pauses paging and shows the full matching page",
+	  "pagertriggerchannel ok 8 1 ok down down down ok down ok 0 0 0 1 2 3 4 5 6 7 ok expect:shows=0001234567 down ok 3 ok up up ok",
+	  "expect:screen=pager-trigger-setup pagerpagezero:OTHER_PAGE expect:screen=pager-trigger-setup pagerpage:MATCHING_PAGE_COMPLETE",
+	  "screen=pager-trigger-page shows=Paging_paused shows=MATCHING", 0, false },
+#endif
 #if CONFIG_POCSAG
 	{ "Pager opens from Custom Tools", "", "ok 8",
 	  "screen=custom-tools shows=Pager_RX", 2, false },

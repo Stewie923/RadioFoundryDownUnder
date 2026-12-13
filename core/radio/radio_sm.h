@@ -212,6 +212,8 @@ typedef enum {
 #endif
 	RREQ_P25_DISCOVERY_LISTEN, // result index
 	RREQ_P25_DISCOVERY, // arg: start Hz (0 stops), arg2: end Hz
+	RREQ_PAGER_TRIGGER, // capcode and saved P25 trunked channel, or channel zero to disarm
+	RREQ_PAGER_RESUME,
 	RREQ_PAGER,	// arg: receive Hz (0 = stop), arg2: baud
 	RREQ_PAGER_DELETE_ALL,	// clear the inbox, leave the receiver running
 	RREQ_PAGER_ACK,	// arg: local page identifier, 0 = all
@@ -350,6 +352,10 @@ typedef struct {
 #endif
 #if CONFIG_POCSAG
 	bool pager_held, pager_stopping;
+#if CONFIG_PAGER_TRIGGER
+	uint32_t pager_trigger_ric;
+	pager_message_t pager_trigger_page;
+#endif
 #endif
 	int8_t vol_override;		// the debug link's step over the knob, -1 = none
 	int16_t volume_sent;		// last level given to board.radio->volume, -1 = none yet

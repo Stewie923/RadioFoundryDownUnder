@@ -69,6 +69,17 @@ count helps distinguish these from successfully stored pages. See the [pager spe
 <img src="../ux/screens/240x320i10x5/pager.png" width="200" alt="Pager settings and diagnostics">
 <img src="../ux/screens/240x320i10x5/pager_message.png" width="200" alt="A test paging message">
 
+### POCSAG Trigger
+
+Open **POCSAG Trigger** inside **Pager RX**. Enter the capcode and the saved P25T channel number, then select
+**Arm trigger**. You can enter up to 12 digits for the capcode, including leading zeros. Start Pager RX as usual. The pager still receives other pages while the trigger is armed.
+
+When a valid page matches, the radio shows the finished page and **Paging paused**. It follows clear calls on
+the saved P25T channel without registration or affiliation. Press **OK** on the page or choose **Resume paging**
+in Pager RX to start receiving pages again. The trigger stays armed until you switch it off or restart the radio.
+
+<img src="../ux/screens/240x320i10x5/pager_trigger.png" width="200" alt="POCSAG Trigger showing the matching page and paused paging status">
+
 ### Pager aliases
 
 Aliases give received capcodes names and can be updated without flashing firmware. Copy the

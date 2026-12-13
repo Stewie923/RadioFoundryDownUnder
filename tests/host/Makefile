@@ -413,7 +413,7 @@ RCP25T  := $(RCP25) $(CORE)/p25/p25_tsbk.c $(CORE)/p25/p25_follow.c
 TESTS += radioCoreTestDiscovery
 radioCoreTestDiscovery: Makefile $(RCP25T) $(CORE)/pocsag/pager.c $(CORE)/pocsag/pocsag.c $(CORE)/p25/p25_discovery.c $(CORE)/acars/acars.c $(wildcard $(CORE)/p25/*.h) $(wildcard $(CORE)/radio/*.h)
 	$(CC) $(CFLAGS) $(CORE_HAL) -I. -DDMR_RX_TRACE=0 -DCONFIG_DMR_IP_GATEWAY=0 -DCONFIG_SFR=1 -DCONFIG_APRS=0 \
-		-DCONFIG_P25=1 -DCONFIG_P25_TRUNK=1 -DCONFIG_P25_DISCOVERY=1 -DCONFIG_WATERFALL=1 -DCONFIG_ACARS=1 -DCONFIG_SMARTSCAN=1 -DCONFIG_POCSAG=1 -DCONFIG_AIR_RAW=1 -DHAL_VOCODER_LEND_BYTES=0x4000 -o $@ $(RCP25T) $(CORE)/p25/p25_discovery.c $(CORE)/acars/acars.c $(CORE)/pocsag/pager.c $(CORE)/pocsag/pocsag.c -lm
+		-DCONFIG_P25=1 -DCONFIG_P25_TRUNK=1 -DCONFIG_P25_DISCOVERY=1 -DCONFIG_PAGER_TRIGGER=1 -DCONFIG_WATERFALL=1 -DCONFIG_ACARS=1 -DCONFIG_SMARTSCAN=1 -DCONFIG_POCSAG=1 -DCONFIG_AIR_RAW=1 -DHAL_VOCODER_LEND_BYTES=0x4000 -o $@ $(RCP25T) $(CORE)/p25/p25_discovery.c $(CORE)/acars/acars.c $(CORE)/pocsag/pager.c $(CORE)/pocsag/pocsag.c -lm
 
 radioCoreTestP25T: $(RCP25T) $(wildcard $(CORE)/radio/*.h) $(wildcard $(CORE)/dmr/call/*.h) $(CORE)/dmr/dmrDataService.h \
                    $(CORE)/ui/ui_svc.h $(wildcard $(CORE)/p25/*.h) $(wildcard $(CORE)/air/*.h)
@@ -2323,11 +2323,12 @@ run-hrc-pcm: hrc7000PcmTest
 
 # Combined feature navigation preview.
 uiSimCustomTools: uiSim.c $(UIDEPS) $(CJK)
-	$(CC) $(UIFLAGS) -DCONFIG_SMARTSCAN=1 -DCONFIG_SYSTEM_STATS=1 -DCONFIG_ACARS=1 -DCONFIG_AM_RX=1 -DCONFIG_WATERFALL=1 -DCONFIG_AIR_RAW=1 -DCONFIG_PAGER_TX=1 -DCONFIG_POCSAG=1 -DCONFIG_P25=1 -DCONFIG_P25_TRUNK=1 -DCONFIG_P25_DISCOVERY=1 -DCONFIG_SATELLITE_TLE=1 -o $@ uiSim.c $(UIAPP) $(CJK) -lz
+	$(CC) $(UIFLAGS) -DCONFIG_PAGER_TRIGGER=1 -DCONFIG_SMARTSCAN=1 -DCONFIG_SYSTEM_STATS=1 -DCONFIG_ACARS=1 -DCONFIG_AM_RX=1 -DCONFIG_WATERFALL=1 -DCONFIG_AIR_RAW=1 -DCONFIG_PAGER_TX=1 -DCONFIG_POCSAG=1 -DCONFIG_P25=1 -DCONFIG_P25_TRUNK=1 -DCONFIG_P25_DISCOVERY=1 -DCONFIG_SATELLITE_TLE=1 -o $@ uiSim.c $(UIAPP) $(CJK) -lz
 uiFlowTestCustomTools: uiFlowTest.c $(UIDEPS)
-	$(CC) $(UIFLAGS) -DCONFIG_SMARTSCAN=1 -DCONFIG_SYSTEM_STATS=1 -DCONFIG_ACARS=1 -DCONFIG_AM_RX=1 -DCONFIG_WATERFALL=1 -DCONFIG_AIR_RAW=1 -DCONFIG_PAGER_TX=1 -DCONFIG_POCSAG=1 -DCONFIG_P25=1 -DCONFIG_P25_TRUNK=1 -DCONFIG_P25_DISCOVERY=1 -DCONFIG_SATELLITE_TLE=1 -o $@ uiFlowTest.c $(UIAPP) -lz
+	$(CC) $(UIFLAGS) -DCONFIG_PAGER_TRIGGER=1 -DCONFIG_SMARTSCAN=1 -DCONFIG_SYSTEM_STATS=1 -DCONFIG_ACARS=1 -DCONFIG_AM_RX=1 -DCONFIG_WATERFALL=1 -DCONFIG_AIR_RAW=1 -DCONFIG_PAGER_TX=1 -DCONFIG_POCSAG=1 -DCONFIG_P25=1 -DCONFIG_P25_TRUNK=1 -DCONFIG_P25_DISCOVERY=1 -DCONFIG_SATELLITE_TLE=1 -o $@ uiFlowTest.c $(UIAPP) -lz
 
 ui-gallery-custom-tools: uiSimCustomTools
+	./uiSimCustomTools --geom 240x320i10x5 --map K --script 'pagertriggerchannel ok 8 1 ok down down down ok down ok 1 2 3 4 5 6 7 ok down ok 3 ok up up ok pagerpage:CREW_MEETING_AT_14_30 expect:screen=pager-trigger-page' --out $(ROOT)/docs/ux/screens/240x320i10x5/pager_trigger.png
 	./uiSimCustomTools --geom 240x320i10x5 --map K --script 'ok 8 7 ok back back back expect:screen=home' --out $(ROOT)/docs/ux/screens/240x320i10x5/smartscan_home.png
 	./uiSimCustomTools --geom 240x320i10x5 --map K --script 'ok 8 7 expect:screen=smartscan' --out $(ROOT)/docs/ux/screens/240x320i10x5/smartscan.png
 	./uiSimCustomTools --geom 240x320i10x5 --map K --script 'ok 8 7 down ok expect:screen=smartscan-zones' --out $(ROOT)/docs/ux/screens/240x320i10x5/smartscan_zones.png

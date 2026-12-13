@@ -933,6 +933,27 @@ def test_pager_menu(home):
     r.press("back")
     wait_screen(r, "custom-tools")
 
+@pytest.mark.feature("pager_trigger")
+def test_pager_trigger_setup(home):
+    """Open trigger settings without starting the pager or changing a channel."""
+    r = home
+    if "PAGER_TRIGGER" not in r.features():
+        skip("not_built", "built without CONFIG_PAGER_TRIGGER")
+    r.press("ok")
+    wait_screen(r, "hub")
+    r.press("8")
+    wait_screen(r, "custom-tools")
+    r.press("1")
+    wait_screen(r, "pager")
+    # The trigger row precedes the 11 diagnostic rows, even when the inbox has pages.
+    for _ in range(12):
+        r.press("up")
+    r.press("ok")
+    wait_screen(r, "pager-trigger-setup")
+    r.press("back")
+    wait_screen(r, "pager")
+
+
 @pytest.mark.feature("p25_discovery")
 def test_p25_discovery_menu(home):
     """Open the passive finder without starting a frequency sweep."""

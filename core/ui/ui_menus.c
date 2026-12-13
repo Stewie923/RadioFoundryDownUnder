@@ -6827,8 +6827,11 @@ static const char *receiver_owner_name(void)
 #if CONFIG_POCSAG
 	pager_status_t pager;
 	radio_pager_status(&pager);
-	if (pager.active)
-		return TR(CUSTOM_PAGER_RX_LABEL, "Pager RX");
+	if (pager.active
+#if CONFIG_PAGER_TRIGGER
+	    || ui_view()->pager_trigger_id
+#endif
+	) return TR(CUSTOM_PAGER_RX_LABEL, "Pager RX");
 #endif
 #if CONFIG_ACARS
 	if (ui_view()->acars_state == ACARS_LISTENING)
@@ -7064,7 +7067,156 @@ static char pager_digits[12];
 static uint16_t pager_first, pager_max;
 enum { PG_RUN, PG_FREQ, PG_BAUD, PG_SYNC, PG_DATA, PG_VALID, PG_CORRECTED, PG_INVALID, PG_REJECTED, PG_BITS, PG_LOSSES, PG_HWSYNC, PG_GAPS, PG_REPLACED, PG_ROWS };
 
-static uint16_t pager_rows(void) { return PG_ROWS + pager_count(); }
+#if CONFIG_PAGER_TRIGGER
+enum { TRIGGER_ARM, TRIGGER_RIC, TRIGGER_CHANNEL, TRIGGER_ROWS };
+#define TRIGGER_CAPCODE_DIGITS 12u
+static char pt_entry[TRIGGER_CAPCODE_DIGITS + 1u];
+static char pt_capcode[sizeof pt_entry];
+static uint32_t pt_ric;
+static uint16_t pt_channel;
+static uint8_t pt_edit, pt_digits;
+
+static void pt_publish(bool armed) { radio_req_pager_trigger(pt_ric, armed ? pt_channel : 0); }
+static uint16_t pt_count(void) { return TRIGGER_ROWS; }
+static void pt_leave(void) { pt_edit = 0; }
+
+static void pt_item(uint16_t row, ui_item_t *it)
+{
+	sbuf_t b;
+	sb_init(&b, it->value, sizeof it->value);
+	switch (row) {
+	case TRIGGER_ARM:
+		str_copy(it->label, sizeof it->label, TR(PAGER_TRIGGER_ARM, "Arm trigger"));
+		sb_str(&b, ui_view()->pager_trigger_target ? TR(VALUE_ON, "On") : TR(VALUE_OFF, "Off"));
+		break;
+	case TRIGGER_RIC:
+		str_copy(it->label, sizeof it->label, TR(PAGER_TRIGGER_CAPCODE, "Capcode"));
+		sb_str(&b, pt_edit == TRIGGER_RIC ? pt_entry : pt_capcode);
+		break;
+	case TRIGGER_CHANNEL: {
+		str_copy(it->label, sizeof it->label, TR(PAGER_TRIGGER_CHANNEL, "P25T channel number"));
+		char name[CODEPLUG_NAME_LEN + 1];
+		if (pt_edit == TRIGGER_CHANNEL)
+			sb_str(&b, pt_entry);
+		else if (pt_channel && codeplug_channel_name(pt_channel, name))
+			sb_str(&b, name);
+		break;
+	}
+	}
+}
+
+static void pt_select(uint16_t row, bool hold)
+{
+	if (hold)
+		return;
+	if (row == TRIGGER_ARM) {
+		bool armed = ui_view()->pager_trigger_target != 0;
+		if (!armed && (!pt_capcode[0] || !pt_channel)) {
+			ui_toast(TR(PAGER_TRIGGER_NEEDS_SETUP, "Set a capcode and P25T channel first"));
+			return;
+		}
+		pt_publish(!armed);
+	} else {
+		pt_edit = (uint8_t)row;
+		pt_digits = 0;
+		pt_entry[0] = 0;
+	}
+	ui_dirty();
+}
+
+static bool pt_key(const input_event_t *ev)
+{
+	if (!pt_edit)
+		return false;
+	if (ev->gesture != GESTURE_PRESS)
+		return true;
+	uint8_t limit = pt_edit == TRIGGER_RIC ? TRIGGER_CAPCODE_DIGITS : 7u;
+	if (ev->action >= ACT_DIGIT_0 && ev->action <= ACT_DIGIT_9 && pt_digits < limit) {
+		pt_entry[pt_digits++] = (char)('0' + ev->action - ACT_DIGIT_0);
+		pt_entry[pt_digits] = 0;
+	} else if (ev->action == ACT_BACK) {
+		if (pt_digits)
+			pt_entry[--pt_digits] = 0;
+		else
+			pt_edit = 0;
+	} else if (ev->action == ACT_SELECT && pt_digits) {
+		uint64_t value = 0;
+		for (uint8_t i = 0; i < pt_digits; ++i)
+			value = value * 10u + (uint8_t)(pt_entry[i] - '0');
+		channel_t saved;
+		if (pt_edit == TRIGGER_RIC && value <= 0x1FFFFFu) {
+			pt_ric = (uint32_t)value;
+			str_copy(pt_capcode, sizeof pt_capcode, pt_entry);
+		} else if (pt_edit == TRIGGER_CHANNEL && value > 0 && value <= UINT16_MAX &&
+			   codeplug_channel((uint16_t)value, &saved) && saved.kind == CODEPLUG_KIND_P25_TRUNK) {
+			pt_channel = (uint16_t)value;
+		} else {
+			ui_toast(pt_edit == TRIGGER_RIC ? TR(PAGER_TRIGGER_BAD_CAPCODE, "Enter a capcode from 0 to 2097151") :
+				TR(PAGER_TRIGGER_BAD_CHANNEL, "Enter a saved P25T channel number"));
+			return true;
+		}
+		pt_edit = 0;
+		pt_publish(ui_view()->pager_trigger_target != 0);
+	}
+	ui_dirty();
+	return true;
+}
+
+static const ui_scr_def_t pt_setup_screen = {
+	.name = "pager-trigger-setup", .flags = SF_LIST | SF_FIELD | SF_NO_STRIP,
+	.prefix = TRN(PAGER_TRIGGER_TITLE, "POCSAG Trigger"),
+	.count = pt_count, .item = pt_item, .select = pt_select, .key = pt_key, .leave = pt_leave,
+};
+
+static uint16_t pt_first, pt_max;
+static void pt_page_enter(void) { pt_first = 0; }
+
+static void pt_page_draw(void)
+{
+	static char body[POCSAG_TEXT_MAX + 192];
+	sbuf_t b;
+	sb_init(&b, body, sizeof body);
+	pager_message_t m;
+	if (radio_pager_trigger_page(&m)) {
+		char name[CODEPLUG_NAME_LEN + 1];
+		sb_str(&b, TR(PAGER_TRIGGER_PAUSED, "Paging paused"));
+		sb_str(&b, "\nP25T");
+		if (codeplug_channel_name(ui_view()->pager_trigger_channel, name)) {
+			sb_chr(&b, ' ');
+			sb_str(&b, name);
+		}
+		sb_chr(&b, '\n');
+		sb_str(&b, TR(PAGER_TRIGGER_CAPCODE, "Capcode"));
+		sb_chr(&b, ' ');
+		sb_u32(&b, m.page.ric, 1);
+		sb_str(&b, "\n\n");
+		sb_str(&b, m.page.text[0] ? m.page.text : TR(PAGER_TRIGGER_NO_TEXT, "This page has no text"));
+		if (m.page.truncated)
+			sb_str(&b, "...");
+		sb_str(&b, "\n\n");
+		sb_str(&b, TR(PAGER_TRIGGER_OK_RESUME, "Press OK to resume paging"));
+	} else {
+		sb_str(&b, TR(PAGER_TRIGGER_RESUMING, "Returning to Pager RX"));
+	}
+	pt_max = (uint16_t)ui_draw_text_page(ui_view(), &ui_st, tr(pt_setup_screen.prefix), body, &pt_first, false);
+}
+
+static bool pt_page_key(const input_event_t *ev)
+{
+	if (ev->action == ACT_SELECT && ev->gesture == GESTURE_PRESS) {
+		radio_req_pager_resume();
+		ui_pop();
+		return true;
+	}
+	return text_page_key(ev, &pt_first, pt_max);
+}
+static const ui_scr_def_t pt_page_screen = {
+	.name = "pager-trigger-page", .flags = SF_NO_STRIP,
+	.draw = pt_page_draw, .enter = pt_page_enter, .key = pt_page_key,
+};
+#endif
+
+static uint16_t pager_rows(void) { return PG_ROWS + pager_count() + CONFIG_PAGER_TRIGGER; }
 static void pager_item(uint16_t i, ui_item_t *it)
 {
 	uint16_t pages = pager_count();
@@ -7072,6 +7224,17 @@ static void pager_item(uint16_t i, ui_item_t *it)
 		pager_row(i - PG_SYNC, it);
 		return;
 	}
+#if CONFIG_PAGER_TRIGGER
+	if (i == PG_SYNC + pages) {
+		str_copy(it->label, sizeof it->label, ui_view()->pager_trigger_id ?
+			TR(PAGER_TRIGGER_PAUSED, "Paging paused") : TR(PAGER_TRIGGER_TITLE, "POCSAG Trigger"));
+		str_copy(it->value, sizeof it->value, ui_view()->pager_trigger_failed ? TR(PAGER_FAILED, "Failed") :
+			ui_view()->pager_trigger_target ? TR(VALUE_ON, "On") : TR(VALUE_OFF, "Off"));
+		return;
+	}
+	if (i > PG_SYNC + pages)
+		--i;
+#endif
 	if (i >= PG_SYNC + pages)
 		i -= pages;
 	pager_status_t st;
@@ -7081,6 +7244,12 @@ static void pager_item(uint16_t i, ui_item_t *it)
 		TRN(PAGER_VALID, "Valid words"), TRN(PAGER_CORRECTED, "Corrected words"), TRN(PAGER_INVALID, "Invalid words"),
 		TRN(PAGER_REJECTED, "Rejected pages"), TRN(PAGER_BITS, "Recovered bits"), TRN(PAGER_LOSSES, "Lost locks"), TRN(PAGER_HWSYNC, "Hardware sync"),
 		TRN(PAGER_GAPS, "Sample gaps"), TRN(PAGER_REPLACED, "Unread replaced") };
+#if CONFIG_PAGER_TRIGGER
+	if (i == PG_RUN && ui_view()->pager_trigger_id) {
+		str_copy(it->label, sizeof it->label, TR(PAGER_TRIGGER_RESUME, "Resume paging"));
+		return;
+	}
+#endif
 	str_copy(it->label, sizeof it->label, tr(labels[i]));
 	sbuf_t b;
 	sb_init(&b, it->value, sizeof it->value);
@@ -7110,6 +7279,16 @@ static void pager_select(uint16_t i, bool hold)
 	(void)hold;
 	pager_status_t st;
 	radio_pager_status(&st);
+#if CONFIG_PAGER_TRIGGER
+	if (i == PG_RUN && ui_view()->pager_trigger_id) {
+		radio_req_pager_resume();
+		return;
+	}
+	if (i == PG_SYNC + st.count) {
+		ui_push(ui_view()->pager_trigger_id ? SCR_PAGER_TRIGGER_PAGE : SCR_PAGER_TRIGGER_SETUP, 0);
+		return;
+	}
+#endif
 	if (i == PG_RUN) {
 		if (st.active || !receiver_in_use())
 			radio_req_pager(st.active ? 0 : pager_hz, pager_baud);
@@ -8029,6 +8208,12 @@ static void custom_item(uint16_t row, ui_item_t *it)
 		pager_status_t st;
 		radio_pager_status(&st);
 		str_copy(it->label, sizeof it->label, TR(CUSTOM_PAGER_RX_LABEL, "Pager RX"));
+#if CONFIG_PAGER_TRIGGER
+		if (ui_view()->pager_trigger_id) {
+			str_copy(it->value, sizeof it->value, TR(PAGER_TRIGGER_PAUSED, "Paging paused"));
+			break;
+		}
+#endif
 		str_copy(it->value, sizeof it->value, st.active ? TR(VALUE_ON, "On") : TR(VALUE_OFF, "Off"));
 		break;
 	}
@@ -9802,6 +9987,9 @@ const ui_scr_def_t *const ui_scr[SCR_COUNT] = {
 #endif
 #if CONFIG_POCSAG
 	[SCR_PAGER] = &pager_screen, [SCR_PAGER_MESSAGE] = &pager_message_screen,
+#if CONFIG_PAGER_TRIGGER
+	[SCR_PAGER_TRIGGER_SETUP] = &pt_setup_screen, [SCR_PAGER_TRIGGER_PAGE] = &pt_page_screen,
+#endif
 #endif
 #if CONFIG_POCSAG || CONFIG_ACARS
 	[SCR_PAGER_DELETE] = &pager_delete_screen,

@@ -38,7 +38,7 @@ jobs:
           set -euo pipefail
           # Down Under tags use a different version scheme from the firmware's calendar label.
           $RUN make BOARD=dm32 RELEASE= BUILD=build/dm32 -j"$(nproc)" \
-            CONFIG_POCSAG=y CONFIG_P25_DISCOVERY=y CONFIG_AIR_RAW=y CONFIG_PAGER_TX=y \
+            CONFIG_POCSAG=y CONFIG_PAGER_TRIGGER=y CONFIG_P25_DISCOVERY=y CONFIG_AIR_RAW=y CONFIG_PAGER_TX=y \
             CONFIG_WATERFALL=y CONFIG_ACARS=y CONFIG_SYSTEM_STATS=y CONFIG_SMARTSCAN=y
           mkdir -p dist
           cp build/dm32/rfoundry_dm32.bin LICENSE dist/

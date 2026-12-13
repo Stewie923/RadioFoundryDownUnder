@@ -816,6 +816,9 @@ static void outputs(radio_sm_t *sm)
 #if CONFIG_P25_DISCOVERY
 	fm = fm && !sm->view.discovery_listening;
 #endif
+#if CONFIG_PAGER_TRIGGER
+	fm = fm && !sm->view.pager_trigger_id;
+#endif
 	bool open = !tx && fm && (sm->view.monitor || sm->view.state == RS_RX || (sm->view.state == RS_TX_DENIED && sm->deny_rx));
 	bool green = open;
 	bool digital_rx = false;
@@ -823,6 +826,9 @@ static void outputs(radio_sm_t *sm)
 	bool p25 = sm->view.ch.mode == RADIO_MODE_P25;
 #if CONFIG_P25_DISCOVERY
 	p25 = p25 || sm->view.discovery_listening;
+#endif
+#if CONFIG_PAGER_TRIGGER
+	p25 = p25 || sm->view.pager_trigger_id != 0;
 #endif
 	if (p25 && !tx && sm->view.state == RS_RX &&
 	    (sm->view.p25.flags & RADIO_P25_PLAYED) != 0) {
@@ -10373,6 +10379,52 @@ static void pager_enter(radio_sm_t *sm, uint32_t hz, uint32_t baud, uint32_t now
 	}
 	changed(sm);
 }
+
+#if CONFIG_PAGER_TRIGGER
+static void pager_resume(radio_sm_t *sm, uint32_t now_ms)
+{
+	if (!sm->view.pager_trigger_id)
+		return;
+	const pager_status_t *st = &pager_view()->status;
+	air_stop(sm);
+	sm->view.pager_trigger_id = sm->view.pager_trigger_channel = 0;
+	sm->view.state = RS_IDLE;
+	outputs(sm);
+	pager_enter(sm, st->hz, st->baud, now_ms);
+}
+
+static bool pager_trigger(radio_sm_t *sm, uint16_t previous, uint32_t now_ms)
+{
+	if (!sm->view.pager_trigger_target)
+		return false;
+	const pager_view_t *v = pager_view();
+	const pager_message_t *match = NULL;
+	for (unsigned i = v->status.count; i > 0; --i) {
+		const pager_message_t *m = &v->messages[i - 1u];
+		if (m->id == previous)
+			break;
+		if (m->page.ric == sm->pager_trigger_ric)
+			match = m;
+	}
+	if (!match)
+		return false;
+
+	channel_t ch;
+	if (codeplug_channel(sm->view.pager_trigger_target, &ch) && ch.kind == CODEPLUG_KIND_P25_TRUNK) {
+		sm->pager_trigger_page = *match;
+		pager_stop();
+		if (radio_p25_begin_passive(&ch, sm->view.pager_trigger_target)) {
+			sm->view.pager_trigger_id = sm->pager_trigger_page.id;
+			sm->view.pager_trigger_channel = sm->view.pager_trigger_target;
+			sm->view.pager_trigger_failed = false;
+			return true;
+		}
+		pager_enter(sm, v->status.hz, v->status.baud, now_ms);
+	}
+	sm->view.pager_trigger_failed = true;
+	return false;
+}
+#endif
 #endif
 
 #if CONFIG_WATERFALL
@@ -10590,6 +10642,17 @@ static void acars_tick(radio_sm_t *sm)
 
 void radio_sm_request(radio_sm_t *sm, const radio_req_t *req, uint32_t now_ms)
 {
+#if CONFIG_PAGER_TRIGGER
+	if (req->type == RREQ_PAGER_TRIGGER) {
+		if ((uint32_t)req->arg <= 0x1FFFFFu && req->arg2 <= UINT16_MAX) {
+			sm->pager_trigger_ric = (uint32_t)req->arg;
+			sm->view.pager_trigger_target = (uint16_t)req->arg2;
+			sm->view.pager_trigger_failed = false;
+			changed(sm);
+		}
+		return;
+	}
+#endif
 #if CONFIG_ACARS
 	if (req->type == RREQ_ACARS_ACK || req->type == RREQ_ACARS_CLEAR) {
 		if (req->type == RREQ_ACARS_ACK)
@@ -10683,7 +10746,17 @@ void radio_sm_request(radio_sm_t *sm, const radio_req_t *req, uint32_t now_ms)
 	}
 #endif
 #if CONFIG_POCSAG
+#if CONFIG_PAGER_TRIGGER
+	if (req->type == RREQ_PAGER_RESUME) {
+		pager_resume(sm, now_ms);
+		return;
+	}
+#endif
 	if (req->type == RREQ_PAGER) {
+#if CONFIG_PAGER_TRIGGER
+		if (sm->view.pager_trigger_id)
+			return;
+#endif
 		if (req->arg > 0)
 			pager_enter(sm, (uint32_t)req->arg, req->arg2, now_ms);
 		else
@@ -11717,8 +11790,20 @@ void radio_sm_tick(radio_sm_t *sm, uint32_t now_ms)
 	if (sm->pager_held) {
 		if (sm->pager_stopping)
 			pager_leave(sm, now_ms);
-		else if (pager_poll())
-			beep(sm, BEEP_MESSAGE);
+#if CONFIG_PAGER_TRIGGER
+		else if (sm->view.pager_trigger_id)
+			air_tick(sm, now_ms);
+#endif
+		else {
+#if CONFIG_PAGER_TRIGGER
+			pager_allow_empty(sm->view.pager_trigger_target ? sm->pager_trigger_ric + 1u : 0);
+			uint16_t previous = pager_view()->status.last_id;
+			if (pager_poll() && !pager_trigger(sm, previous, now_ms))
+#else
+			if (pager_poll())
+#endif
+				beep(sm, BEEP_MESSAGE);
+		}
 		changed(sm);
 		return;
 	}

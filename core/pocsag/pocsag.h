@@ -24,6 +24,9 @@ typedef struct {
 typedef void (*pocsag_page_fn)(void *ctx, const pocsag_page_t *page);
 typedef struct {
 	pocsag_stats_t stats;
+#if CONFIG_PAGER_TRIGGER
+	uint32_t empty_ric_plus_one; // configured trigger can accept a page without printable text
+#endif
 	pocsag_page_fn ready;
 	void *ctx;
 	pocsag_page_t page;

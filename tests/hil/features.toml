@@ -647,6 +647,12 @@ spec = "docs/spec/pocsag.md"
 source = ["core/pocsag", "core/radio", "core/ui", "hal/hal_baseband.h"]
 manual = "Receive a known test page at each supported baud; check RIC, text and local alert, verify no RF on PTT or acknowledgment, then stop and verify normal radio operation."
 
+[feature.pager_trigger]
+switch = "PAGER_TRIGGER"
+spec = "docs/spec/pocsag.md"
+source = ["core/pocsag", "core/radio", "core/ui"]
+manual = "On an owner-authorized bench, receive a nonmatching page and a matching page; verify the complete matching message, passive P25 audio, and manual resume at the original baud and frequency."
+
 [feature.p25_discovery]
 switch = "P25_DISCOVERY"
 spec = "docs/spec/p25-discovery.md"

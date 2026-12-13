@@ -3793,6 +3793,66 @@ msgid "Secondary CC"
 msgstr "CC secundario"
 
 #: core/ui/ui_menus.c
+msgctxt "PAGER_TRIGGER_ARM"
+msgid "Arm trigger"
+msgstr "Armar activador"
+
+#: core/ui/ui_menus.c
+msgctxt "PAGER_TRIGGER_CAPCODE"
+msgid "Capcode"
+msgstr "Código de aviso"
+
+#: core/ui/ui_menus.c
+msgctxt "PAGER_TRIGGER_CHANNEL"
+msgid "P25T channel number"
+msgstr "Número de canal P25T"
+
+#: core/ui/ui_menus.c
+msgctxt "PAGER_TRIGGER_NEEDS_SETUP"
+msgid "Set a capcode and P25T channel first"
+msgstr "Configura el código y el canal P25T primero"
+
+#: core/ui/ui_menus.c
+msgctxt "PAGER_TRIGGER_BAD_CAPCODE"
+msgid "Enter a capcode from 0 to 2097151"
+msgstr "Introduce un código entre 0 y 2097151"
+
+#: core/ui/ui_menus.c
+msgctxt "PAGER_TRIGGER_BAD_CHANNEL"
+msgid "Enter a saved P25T channel number"
+msgstr "Introduce el número de un canal P25T guardado"
+
+#: core/ui/ui_menus.c
+msgctxt "PAGER_TRIGGER_TITLE"
+msgid "POCSAG Trigger"
+msgstr "Activador POCSAG"
+
+#: core/ui/ui_menus.c
+msgctxt "PAGER_TRIGGER_PAUSED"
+msgid "Paging paused"
+msgstr "Recepción de avisos en pausa"
+
+#: core/ui/ui_menus.c
+msgctxt "PAGER_TRIGGER_NO_TEXT"
+msgid "This page has no text"
+msgstr "Este aviso no contiene texto"
+
+#: core/ui/ui_menus.c
+msgctxt "PAGER_TRIGGER_OK_RESUME"
+msgid "Press OK to resume paging"
+msgstr "Pulsa OK para reanudar la recepción"
+
+#: core/ui/ui_menus.c
+msgctxt "PAGER_TRIGGER_RESUMING"
+msgid "Returning to Pager RX"
+msgstr "Volviendo a Pager RX"
+
+#: core/ui/ui_menus.c
+msgctxt "PAGER_FAILED"
+msgid "Failed"
+msgstr "Falló"
+
+#: core/ui/ui_menus.c
 msgctxt "PAGER_RUN"
 msgid "Receive only"
 msgstr "Solo recepción"
@@ -3863,9 +3923,9 @@ msgid "Unread replaced"
 msgstr "No leídos reemplazados"
 
 #: core/ui/ui_menus.c
-msgctxt "PAGER_FAILED"
-msgid "Failed"
-msgstr "Falló"
+msgctxt "PAGER_TRIGGER_RESUME"
+msgid "Resume paging"
+msgstr "Reanudar la recepción"
 
 #: core/ui/ui_menus.c
 msgctxt "PAGER_LOCKED"

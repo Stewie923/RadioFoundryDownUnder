@@ -2626,6 +2626,9 @@ void ui_app_set_view(const radio_view_t *v)
 __attribute__((noinline)) bool ui_app_tick(const radio_view_t *v, uint32_t now_ms)
 {
 	static uint32_t serial_seen;
+#if CONFIG_PAGER_TRIGGER
+	static uint16_t pager_trigger_seen;
+#endif
 	static uint8_t battery_seen;
 	ui_app_set_view(v);
 	now = now_ms;
@@ -2832,6 +2835,15 @@ __attribute__((noinline)) bool ui_app_tick(const radio_view_t *v, uint32_t now_m
 		ui_st.inbox_unread = new_count;
 		dirty = true;
 	}
+#if CONFIG_PAGER_TRIGGER
+	if (pager_trigger_seen != view->pager_trigger_id) {
+		pager_trigger_seen = view->pager_trigger_id;
+		if (pager_trigger_seen) {
+			wake_req = true;
+			ui_push(SCR_PAGER_TRIGGER_PAGE, pager_trigger_seen);
+		}
+	}
+#endif
 	if (!active) ui_st.inbox_focus = 0;
 	if (ui_st.inbox_focus > count + 2) ui_st.inbox_focus = count + 2;
 #endif

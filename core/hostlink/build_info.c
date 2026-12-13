@@ -35,6 +35,9 @@ static const char modes_both[] = P25_FEATURES "NXDN,";
 #endif
 
 static const char features[] =
+#if CONFIG_PAGER_TRIGGER
+	"PAGER_TRIGGER,"
+#endif
 #if CONFIG_P25_DISCOVERY
 	"P25_DISCOVERY,"
 #endif

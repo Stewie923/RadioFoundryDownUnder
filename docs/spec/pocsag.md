@@ -48,6 +48,12 @@ Custom Tools > Pager RX (OK, 8, 1) provides a start/stop row, receive frequency 
 frequency editor reuses the VFO frequency parser. Frequency and baud are retained for the running firmware session;
 there is no persistent paging settings record yet. The pager plays the existing local rising three-note message chime at the configured tone volume.
 The screen shows sync/lock state, sample and bit counts, valid, corrected and invalid words, rejected pages, gaps, losses and unread pages replaced by newer arrivals. Hardware sync is unavailable for the generic sample tap. Leaving the Pager screen does not stop reception.
+With `CONFIG_PAGER_TRIGGER=y`, Pager RX can match a 21-bit capcode on a complete, valid page. The configured
+capcode can also trigger on an address-only page. The menu retains leading zeros while matching its numeric value. Pager RX stores the page before handing the receiver to the saved
+P25 trunked channel. The follower uses the channel's system and group filter with uplink disabled and skips encrypted
+traffic. The radio retains a copy of the page for display even if the inbox is cleared. Only **Resume paging** closes
+the follower and restarts the pager at its previous receive frequency and baud. Trigger settings are session-only.
+
 The status strip identifies the active pager; Home replaces the suspended channel or VFO with the actual receive
 frequency and baud. The radio remains receive-only until the user switches Receive only off.
 
@@ -92,7 +98,9 @@ alias banks; export aliases separately.
 `make -C tests/host pocsagTest` builds the decoder tests; `tests/host/pocsagTest` runs them. The standard host suite
 also runs them. The tests synthesize pages, generate BCH codewords, inject errors, and exercise all three rates,
 both polarities, every frame, every function value, batch crossings, repeated receptions and lock recovery.
-`radioCoreTestPager` tests receiver ownership, PTT refusal and restoration; `uiFlowTestPager` opens the Pager screen.
+`radioCoreTestPager` tests receiver ownership, PTT refusal and restoration. `radioCoreTestDiscovery` also
+exercises the trigger using matching and nonmatching pages, an address-only page, clear P25 playback, and manual
+resume. `uiFlowTestCustomTools` exercises trigger setup and the paused-page screen.
 
 To decode a contiguous 8 kHz signed PCM file from the debug link offline:
 

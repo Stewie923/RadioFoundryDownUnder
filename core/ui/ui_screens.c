@@ -302,6 +302,10 @@ static uint8_t rssi_bars(int16_t dbm)
 // (docs/spec/channel-modes.md) its kind's short name
 static const char *mode_word(const radio_view_t *v)
 {
+#if CONFIG_PAGER_TRIGGER
+	if (v->pager_trigger_id)
+		return codeplug_kind_name(CODEPLUG_KIND_P25_TRUNK);
+#endif
 #if CONFIG_P25_DISCOVERY
 	if (v->discovery_listening)
 		return codeplug_kind_name(CODEPLUG_KIND_P25_TRUNK);
@@ -579,6 +583,9 @@ static int draw_top_as(const radio_view_t *v, radio_state_t st, const ui_state_t
 	bool dual = s->dual.on && !v->aprs_tx;
 #if CONFIG_P25_DISCOVERY
 	dual = dual && !v->discovery_listening;
+#endif
+#if CONFIG_PAGER_TRIGGER
+	dual = dual && !v->pager_trigger_id;
 #endif
 	if (dual)
 		mw = dual_mode_word(&s->dual.pane[s->dual.sel]);

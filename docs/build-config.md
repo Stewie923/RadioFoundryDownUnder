@@ -152,6 +152,7 @@ below are for an STM32F4 radio.
 | `CONFIG_WATERFALL` | n | receive-only RSSI waterfall in Custom Tools. Needs FM and a receiver that reports RSSI ([RSSI waterfall](spec/waterfall.md)) |
 | `CONFIG_SMARTSCAN` | n | adaptive multi-zone scanning in Custom Tools. Requires `CONFIG_SCAN=y` ([SmartScan](spec/radio-features.md#smartscan)) |
 | `CONFIG_SYSTEM_STATS` | n | read-only CPU, heap, stack, storage, uptime, reset, battery, and modem statistics under Custom Tools ([System Stats](spec/ui.md#system-stats)) |
+| `CONFIG_PAGER_TRIGGER` | y with POCSAG and P25 trunking | Passive P25T handoff after a matching POCSAG page ([POCSAG](spec/pocsag.md)) |
 | `CONFIG_PAGER_TX` | n | on-radio alphanumeric paging at 512, 1200, or 2400 bit/s. Needs `CONFIG_AIR_RAW=y` and a compatible raw-air provider ([POCSAG TX](spec/pocsag-tx.md)) |
 | `CONFIG_AIR_RAW` | n | diagnostics: debug link commands that open an air interface session and move raw symbols and tap samples, for bench tests (`docs/spec/debuglink.md`). Needs P25 or NXDN (an air-framed mode) and DEBUGLINK |
 | `CONFIG_SFR` | = DMR (n where the modem can't) | single frequency repeater: MMDVM SFR (the hotspot, duplex with RX = TX) and Standalone SFR (the repeater and user roles of a channel, `docs/spec/sfr.md`) |

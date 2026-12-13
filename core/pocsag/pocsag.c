@@ -44,7 +44,11 @@ int pocsag_correct(uint32_t *word)
 
 static void finish(pocsag_t *p)
 {
-	if (p->addressed && !p->damaged && p->printable) {
+		bool deliver = p->printable;
+#if CONFIG_PAGER_TRIGGER
+	deliver = deliver || p->empty_ric_plus_one == p->page.ric + 1u;
+#endif
+	if (p->addressed && !p->damaged && deliver) {
 		p->page.text[p->length] = '\0';
 		++p->stats.pages;
 		if (p->ready)

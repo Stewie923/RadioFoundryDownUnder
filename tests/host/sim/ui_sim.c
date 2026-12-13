@@ -1377,6 +1377,31 @@ bool ui_svc_pager_alias(uint32_t ric, char out[PAGER_ALIAS_LABEL])
 	return true;
 }
 static pager_message_t pager_sim_messages[PAGER_INBOX];
+#if CONFIG_PAGER_TRIGGER
+static uint32_t sim_trigger_ric;
+static uint16_t sim_trigger_channel;
+static pager_message_t sim_trigger_page;
+
+void radio_req_pager_trigger(uint32_t ric, uint16_t channel)
+{
+	sim_trigger_ric = ric;
+	sim_trigger_channel = channel;
+	view.pager_trigger_target = channel;
+	++serial;
+}
+void radio_req_pager_resume(void)
+{
+	pager_sim.active = true;
+	view.pager_trigger_id = view.pager_trigger_channel = 0;
+}
+bool radio_pager_trigger_page(pager_message_t *out)
+{
+	if (!view.pager_trigger_id)
+		return false;
+	*out = sim_trigger_page;
+	return true;
+}
+#endif
 void radio_req_pager(uint32_t hz, uint32_t baud)
 {
 	pager_sim.active = hz != 0;
@@ -2892,6 +2917,9 @@ void sim_reset(const sim_geom_t *g, sim_map_t map)
 #endif
 #if CONFIG_POCSAG
 	memset(&pager_sim, 0, sizeof pager_sim);
+#if CONFIG_PAGER_TRIGGER
+	sim_trigger_channel = 0;
+#endif
 	pager_sim_alias = false;
 #endif
 	emergency_on = false;
@@ -3877,6 +3905,13 @@ static bool run_token(char *t, char *err, size_t len)
 		return true;
 	}
 #if CONFIG_POCSAG
+#if CONFIG_PAGER_TRIGGER
+	if (strcmp(t, "pagertriggerchannel") == 0) {
+		channel_t saved = { .kind = CODEPLUG_KIND_P25_TRUNK, .mode = RADIO_MODE_P25,
+				    .name = "Regional P25", .rx_hz = 419725000 };
+		return sim_write(3, &saved) == 0;
+	}
+#endif
 	if (strcmp(t, "pageralias") == 0) { pager_sim_alias = true; return true; }
 	if ((strcmp(t, "pagerpage") == 0 || strcmp(t, "pagerpagezero") == 0) && arg != NULL && pager_sim.active) {
 		if (pager_sim.count == PAGER_INBOX) {
@@ -3892,6 +3927,14 @@ static bool run_token(char *t, char *err, size_t len)
 		str_copy(m->page.text, sizeof m->page.text, arg);
 		for (char *p = m->page.text; *p; ++p) if (*p == '_') *p = ' ';
 		++pager_sim.unread;
+#if CONFIG_PAGER_TRIGGER
+		if (sim_trigger_channel && m->page.ric == sim_trigger_ric) {
+			sim_trigger_page = *m;
+			view.pager_trigger_id = m->id;
+			view.pager_trigger_channel = sim_trigger_channel;
+			pager_sim.active = false;
+		}
+#endif
 		advance(200);
 		return true;
 	}

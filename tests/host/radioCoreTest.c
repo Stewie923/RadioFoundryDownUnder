@@ -566,7 +566,23 @@ static bool far_on_air(void) { return false; }
 static bool fake_tap_active;
 static bool fake_tap_start(void) { fake_tap_active = true; return true; }
 static void fake_tap_stop(void) { fake_tap_active = false; }
+#if CONFIG_PAGER_TRIGGER
+static pocsag_tx_page_t tap_page;
+static uint32_t tap_sample;
+static uint16_t fake_tap_read(int16_t *buf, uint16_t max)
+{
+	uint16_t n = 0;
+	for (; n < max; ++n, ++tap_sample) {
+		uint32_t bit = tap_sample * 1200u / 8000u;
+		if (bit >= tap_page.count * 32u)
+			break;
+		buf[n] = (tap_page.words[bit / 32u] & (0x80000000u >> (bit % 32u))) ? 15000 : -15000;
+	}
+	return n;
+}
+#else
 static uint16_t fake_tap_read(int16_t *buf, uint16_t max) { (void)buf; (void)max; return 0; }
+#endif
 static const hal_baseband_t fake_tap = {
 	.rx_rate_hz = 8000, .rx_channels = 1, .rx_start = fake_tap_start,
 	.rx_stop = fake_tap_stop, .rx_read = fake_tap_read,
@@ -13367,6 +13383,72 @@ static void test_discovery(void)
 }
 #endif
 
+#if CONFIG_PAGER_TRIGGER
+static void test_pager_trigger(void)
+{
+	int old_loads = trunk_loads;
+	setup_codeplug();
+	add(3, "P25T sys", TS_CC1, RADIO_MODE_DMR, false, 2);
+	chans[3].kind = CODEPLUG_KIND_P25_TRUNK;
+	stored_trunk = (p25_trunk_cfg_t){
+		.sys = { .wacn = TS_WACN, .sysid = TS_SYSID, .cc_nac = TS_NAC },
+		.unit_id = 4321, .talk_group = 201, .ctl_count = 1, .iden_set = 1u << 1,
+		.ctl = { { .rx_hz = TS_CC1, .tx_hz = TS_CC1 + TS_OFFSET } },
+		.iden = { [1] = { .base_hz = TS_BASE, .spacing_hz = 12500, .slots = 1 } },
+	};
+	memset(&site, 0, sizeof site);
+	site.cc_hz = TS_CC1;
+	site.voice_hz = TS_VOICE;
+	site.on = true;
+	start();
+	pager_delete_all();
+	radio_req_t setup = { .type = RREQ_PAGER_TRIGGER, .arg = 1234567, .arg2 = 3 };
+	radio_req_t rx = { .type = RREQ_PAGER, .arg = PAGER_DEFAULT_HZ, .arg2 = 1200 };
+	radio_sm_request(&sm, &setup, now);
+	radio_sm_request(&sm, &rx, now);
+
+	int txs = hw.tx_calls;
+	CHECK(pocsag_tx_encode(&tap_page, 123456, "OTHER PAGE"));
+	tap_sample = 0;
+	run(400);
+	CHECK(pager_view()->status.count == 1 && fake_tap_active && !sm.view.pager_trigger_id);
+	CHECK(pocsag_tx_encode(&tap_page, 1234567, "MATCHING PAGE COMPLETE"));
+	tap_sample = 0;
+	run(400);
+	CHECK(pager_view()->status.count == 2 && !fake_tap_active && sm.view.pager_trigger_id);
+	CHECK(strcmp(sm.pager_trigger_page.page.text, "MATCHING PAGE COMPLETE") == 0);
+	CHECK(hw.rx_hz == TS_CC1 && radio_p25_trunked() && !radio_p25_trunk_tx());
+	req(RREQ_PTT, 1);
+	far_begin(TS_NAC, 1001, false, 201);
+	site.grant_tg = 201;
+	site.grant_ch = 0x100A;
+	CHECK(p25_engine_tx_prepare(&far_eng) && p25_engine_tx_go(&far_eng));
+	far_tx = true;
+	run(1000);
+	CHECK(hw.rx_hz == TS_VOICE && (sm.view.p25.flags & RADIO_P25_PLAYED) && hw.led[LED_GREEN]);
+	p25_engine_tx_stop(&far_eng);
+	site.grant_tg = 0;
+	run(1500);
+	CHECK(!far_tx && hw.rx_hz == TS_CC1 && sm.view.pager_trigger_id);
+	CHECK(hw.tx_calls == txs && !site.reg_rx && !site.aff_rx && !site.req_rx);
+	req(RREQ_PAGER_RESUME, 0);
+	CHECK(!radio_p25_running() && fake_tap_active && !sm.view.pager_trigger_id && hw.rx_hz == PAGER_DEFAULT_HZ);
+	req(RREQ_PTT, 0);
+	// The address is followed by idle words, with no message words in either batch.
+	CHECK(pocsag_tx_encode(&tap_page, 1234567, "TEST"));
+	tap_page.words[34] = tap_page.words[36] = POCSAG_IDLE;
+	tap_sample = 0;
+	run(400);
+	CHECK(sm.view.pager_trigger_id && sm.pager_trigger_page.page.text[0] == '\0');
+	req(RREQ_PAGER_RESUME, 0);
+	req(RREQ_PAGER, 0);
+	trunk_loads = old_loads;
+	tap_page.count = 0;
+	pager_delete_all();
+	site.on = false;
+}
+#endif
+
 #if CONFIG_POCSAG
 static void test_pager(void)
 {
@@ -13728,6 +13810,9 @@ int main(void)
 #endif
 #if CONFIG_POCSAG
 	test_pager();
+#if CONFIG_PAGER_TRIGGER
+	test_pager_trigger();
+#endif
 #endif
 	test_tx_limit_op();
 	test_startup();

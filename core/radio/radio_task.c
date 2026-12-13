@@ -418,7 +418,11 @@ static void radio_task(void *arg)
 				}
 #endif
 #if CONFIG_POCSAG
-				if (req.type == RREQ_PAGER || req.type == RREQ_PAGER_ACK || req.type == RREQ_PAGER_DELETE_ALL) {
+				if (req.type == RREQ_PAGER || req.type == RREQ_PAGER_ACK || req.type == RREQ_PAGER_DELETE_ALL
+#if CONFIG_PAGER_TRIGGER
+				    || req.type == RREQ_PAGER_TRIGGER || req.type == RREQ_PAGER_RESUME
+#endif
+				) {
 					pager_request(&req);
 					continue;
 				}
@@ -1039,6 +1043,26 @@ void radio_req_pager(uint32_t hz, uint32_t baud)
 {
 	post_pair(RREQ_PAGER, (int32_t)hz, baud, pdMS_TO_TICKS(50));
 }
+#if CONFIG_PAGER_TRIGGER
+void radio_req_pager_trigger(uint32_t ric, uint16_t channel)
+{
+	post_pair(RREQ_PAGER_TRIGGER, (int32_t)ric, channel, pdMS_TO_TICKS(50));
+}
+
+void radio_req_pager_resume(void) { post(RREQ_PAGER_RESUME, 0, pdMS_TO_TICKS(50)); }
+
+bool radio_pager_trigger_page(pager_message_t *out)
+{
+	if (pager_lock == NULL)
+		return false;
+	xSemaphoreTake(pager_lock, portMAX_DELAY);
+	bool active = sm.view.pager_trigger_id != 0;
+	if (active)
+		*out = sm.pager_trigger_page;
+	xSemaphoreGive(pager_lock);
+	return active;
+}
+#endif
 void radio_req_pager_delete_all(void) { post(RREQ_PAGER_DELETE_ALL, 0, pdMS_TO_TICKS(50)); }
 void radio_req_pager_ack(uint16_t id) { post(RREQ_PAGER_ACK, id, pdMS_TO_TICKS(50)); }
 #endif

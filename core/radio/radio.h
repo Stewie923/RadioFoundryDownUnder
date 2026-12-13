@@ -632,6 +632,10 @@ typedef struct {
 #if CONFIG_WATERFALL
 	waterfall_view_t waterfall;
 #endif
+#if CONFIG_PAGER_TRIGGER
+	uint16_t pager_trigger_id, pager_trigger_channel, pager_trigger_target;
+	bool pager_trigger_failed;
+#endif
 #if CONFIG_P25_DISCOVERY
 	bool discovery_listening, discovery_listen_failed;
 #endif
@@ -679,6 +683,11 @@ bool radio_discovery_detail(unsigned site, unsigned index, p25_discovery_detail_
 #if CONFIG_POCSAG
 #include "pocsag/pager.h"
 void radio_req_pager(uint32_t hz, uint32_t baud);
+#if CONFIG_PAGER_TRIGGER
+void radio_req_pager_trigger(uint32_t ric, uint16_t channel);
+void radio_req_pager_resume(void);
+bool radio_pager_trigger_page(pager_message_t *out);
+#endif
 void radio_req_pager_delete_all(void);
 void radio_req_pager_ack(uint16_t id); // 0 acknowledges all stored pages
 void radio_pager_status(pager_status_t *out);

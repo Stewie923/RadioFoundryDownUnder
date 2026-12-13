@@ -1042,7 +1042,7 @@ static bool discovered_config(unsigned index, p25_trunk_cfg_t *cfg)
 }
 #endif
 
-static bool p25_begin(const channel_t *ch, uint16_t number, uint32_t own_id, int discovered)
+static bool p25_begin(const channel_t *ch, uint16_t number, uint32_t own_id, int discovered, bool passive)
 {
 	p25_engine_cfg_t cfg;
 	static const p25_engine_hooks_t no_voice;
@@ -1050,6 +1050,9 @@ static bool p25_begin(const channel_t *ch, uint16_t number, uint32_t own_id, int
 
 #if !CONFIG_P25_DISCOVERY
 	(void)discovered;
+#endif
+#if !CONFIG_P25_TRUNK
+	(void)passive;
 #endif
 	radio_p25_end();
 	stats.begins++;
@@ -1073,7 +1076,7 @@ static bool p25_begin(const channel_t *ch, uint16_t number, uint32_t own_id, int
 		else
 #endif
 			loaded = p25_trunk_load(number, ch, &mem->load);
-		if (!loaded) {
+		if (!loaded || (passive && mem->load.ctl_count == 0)) {
 			trunk = false;
 			mem = NULL;
 			stats.begin_fails++;
@@ -1081,14 +1084,12 @@ static bool p25_begin(const channel_t *ch, uint16_t number, uint32_t own_id, int
 		}
 		// A receive-only provider, or no voice codec: listen only (no registration, no voice requests)
 		trunk_params(&mem->trunk, &mem->load,
-			     CONFIG_IMBE && !ch->rx_only && (p25_engine_fit(board.air) & AIR_FIT_TX) != 0,
-			     ch->accept_bad_crc, &cfg);
-#if CONFIG_P25_DISCOVERY
-		if (discovered >= 0) {
+			     CONFIG_IMBE && !passive && !ch->rx_only && (p25_engine_fit(board.air) & AIR_FIT_TX) != 0,
+			     !passive && ch->accept_bad_crc, &cfg);
+		if (passive) {
 			mem->trunk.cfg.unit_id = cfg.unit_id = 0;
-			mem->trunk.cfg.flags |= P25_FOLLOW_NO_UNIT;
+			mem->trunk.cfg.flags |= P25_FOLLOW_NO_UNIT | P25_FOLLOW_SKIP_ENC;
 		}
-#endif
 		ttx = (mem->trunk.cfg.flags & P25_FOLLOW_TX) != 0;
 	} else
 #endif
@@ -1147,8 +1148,15 @@ static bool p25_begin(const channel_t *ch, uint16_t number, uint32_t own_id, int
 
 bool radio_p25_begin(const channel_t *ch, uint16_t number, uint32_t own_id)
 {
-	return p25_begin(ch, number, own_id, -1);
+	return p25_begin(ch, number, own_id, -1, false);
 }
+
+#if CONFIG_PAGER_TRIGGER
+bool radio_p25_begin_passive(const channel_t *ch, uint16_t number)
+{
+	return ch->kind == CODEPLUG_KIND_P25_TRUNK && p25_begin(ch, number, 0, -1, true);
+}
+#endif
 
 #if CONFIG_P25_DISCOVERY
 bool radio_p25_begin_discovered(unsigned index)
@@ -1158,7 +1166,7 @@ bool radio_p25_begin_discovered(unsigned index)
 		return false;
 	const channel_t ch = { .mode = RADIO_MODE_P25, .kind = CODEPLUG_KIND_P25_TRUNK,
 			      .rx_hz = site.hz, .rx_only = true };
-	return p25_begin(&ch, 0, 0, (int)index);
+	return p25_begin(&ch, 0, 0, (int)index, true);
 }
 #endif
 

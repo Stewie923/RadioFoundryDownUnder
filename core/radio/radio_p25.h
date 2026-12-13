@@ -179,6 +179,9 @@ bool radio_p25_in_force(radio_p25_settings_t *out);
 #if CONFIG_P25_DISCOVERY
 bool radio_p25_begin_discovered(unsigned index);
 #endif
+#if CONFIG_PAGER_TRIGGER
+bool radio_p25_begin_passive(const channel_t *ch, uint16_t number);
+#endif
 bool radio_p25_begin(const channel_t *ch, uint16_t number, uint32_t own_id);
 void radio_p25_end(void);
 bool radio_p25_running(void);
