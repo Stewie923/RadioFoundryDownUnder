@@ -182,7 +182,7 @@ static __attribute__((noinline)) int32_t setting_get_radio(uint8_t id)
 		radio_get_settings(&rs);
 		return rs.sfr_rx;
 #endif
-#if CONFIG_SFR_CWID
+#if CONFIG_SFR
 	case UI_SET_SFR_CWID:
 		radio_get_settings(&rs);
 		return rs.sfr_cwid;
@@ -248,6 +248,8 @@ static __attribute__((noinline)) int32_t setting_get_flash(uint8_t id)
 		return radio_volume_step(SETTINGS_FIELD(volume));
 	case UI_SET_KNOB_WHEN_LOCKED:
 		return (SETTINGS_FIELD(sound_flags) & SETTINGS_KNOB_LOCK) == 0;	// stored as the lock, shown as the knob working
+	case UI_SET_HANDSET_SPK:
+		return (SETTINGS_FIELD(sound_flags) & SETTINGS_SOUND_HANDSET_SPK) != 0;
 	case UI_SET_BRIGHTNESS: {
 		uint8_t brightness = SETTINGS_FIELD(brightness);
 		return brightness >= 10 && brightness <= 100 ? brightness : 100;
@@ -453,7 +455,7 @@ bool ui_svc_setting_set(uint8_t id, int32_t value)
 #if CONFIG_SFR
 	case UI_SET_SFR_RX:
 #endif
-#if CONFIG_SFR_CWID
+#if CONFIG_SFR
 	case UI_SET_SFR_CWID:
 #endif
 #if CONFIG_DUAL_WATCH
@@ -584,6 +586,12 @@ bool ui_svc_setting_set(uint8_t id, int32_t value)
 		st = settings_begin();
 		st->sound_flags = (uint8_t)(value == 0 ? st->sound_flags | SETTINGS_KNOB_LOCK :
 							st->sound_flags & ~SETTINGS_KNOB_LOCK);
+		settings_end(hal_millis());
+		return true;
+	case UI_SET_HANDSET_SPK:	// ui_svc_apply hands it to radio/speaker_out.h
+		st = settings_begin();
+		st->sound_flags = (uint8_t)(value != 0 ? st->sound_flags | SETTINGS_SOUND_HANDSET_SPK :
+							st->sound_flags & ~SETTINGS_SOUND_HANDSET_SPK);
 		settings_end(hal_millis());
 		return true;
 	case UI_SET_VOLUME:
@@ -1475,7 +1483,7 @@ bool ui_svc_save_talk_target(uint32_t id, bool private_call)
 		return false;
 	radio_get_view(&ui_svc_view);
 	if (ui_svc_view.vfo) {
-		if (!CONFIG_VFO_DMR || ui_svc_view.hotspot)
+		if (!(CONFIG_VFO && CONFIG_DMR) || ui_svc_view.hotspot)
 			return false;
 		radio_req_dmr_target(id, private_call);	// the VFO's own target: kept with its settings, nothing to write
 		return true;

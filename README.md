@@ -20,7 +20,7 @@ enabled in your build and supported by its hardware.
 |---|---|---|
 | **1 Pager RX** | Receives POCSAG pages at 512, 1200, or 2400 baud. Read received pages on Home while listening or open the inbox from Messages. | `CONFIG_POCSAG=y` |
 | **2 P25 Site Finder** | Sweeps a frequency range for P25 control channels. Open a result to see identifiers such as the NAC, WACN, system, and site, plus any decoded neighbor information. Select **Listen** to follow clear group calls from that site. | `CONFIG_P25_DISCOVERY=y` |
-| **3 Pager TX** | Composes and sends a POCSAG text page directly from the radio. Set the recipient RIC, frequency, baud rate, and transmit power. Defaults to 439.9875 MHz, 1200 baud, and the lowest power. | `CONFIG_AIR_RAW=y CONFIG_PAGER_TX=y` |
+| **3 Pager TX** | Composes and sends a POCSAG text page directly from the radio. Set the recipient RIC, frequency, baud rate, and transmit power. Defaults to 439.9875 MHz, 1200 baud, and the lowest power. | `CONFIG_BENCH_DIAG=y CONFIG_PAGER_TX=y` |
 | **4 Waterfall** (experimental) | Plots received signal strength over time across a selectable center frequency and span. Brighter marks indicate stronger signals. Press **OK** to pause or resume. | `CONFIG_WATERFALL=y` |
 | **5 ACARS RX** (experimental) | Decodes VHF aircraft ACARS messages using regional frequency presets. Defaults to Australia at 131.550 MHz. Read messages on Home while listening or in Messages. | `CONFIG_ACARS=y` |
 | **6 System Stats** | Shows CPU load, heap and codeplug usage, uptime, last reset, and battery readings. Open Details for storage, stack, and modem counters. | `CONFIG_SYSTEM_STATS=y` |
@@ -65,7 +65,7 @@ With the DM-32UV toolchain installed, build this checkout with all seven tools e
 
 ```sh
 make BOARD=dm32 CONFIG_POCSAG=y CONFIG_P25_DISCOVERY=y \
-    CONFIG_AIR_RAW=y CONFIG_PAGER_TX=y CONFIG_WATERFALL=y \
+    CONFIG_BENCH_DIAG=y CONFIG_PAGER_TX=y CONFIG_WATERFALL=y \
     CONFIG_ACARS=y CONFIG_SYSTEM_STATS=y CONFIG_SMARTSCAN=y
 ```
 
@@ -130,10 +130,10 @@ by the UI simulator (`make -C tests/host ui-gallery`).</sub>
 | Radioddity GD-88, Kydera DR-880UV | ● | ● | ◐ | Analog FM, DMR voice and data, P25 Phase 1+2 and NXDN voice, dual watch on the second receiver, transmit, saved settings and the host link work on the radio. Open: a wattmeter check of the power levels. |
 | AnyTone AT-D578UV, AT-D578UV PRO, AT-D578UV PLUS (mobile) | ● | ● | ◐ | FM, DMR voice, text messages and positions, P25 and NXDN voice, dual watch, GPS and the flash stub work on the GD32F303 radios. Open: air band AM on a radio with the KTMicro receiver. The AT32 radios take the d578uva beta build. |
 | [Retevis RT10](docs/spec/hardware-rt10.md) | ● | ● | ● | Boots from the boot ROM with the host link, stub entry, the watchdog and the crash log. FM receive with CTCSS/DCS decode, FM transmit, DMR transmit and receive with the radio's own codec, P25 (conventional, and trunked transmit) and NXDN at 4800 bit/s on stored channels, and APRS transmit work on the radio. |
+| [Baofeng DM-36](docs/spec/hardware-dm36.md), DM36UV, DM36PRO, DM36 PLUS, DM36Ultra, MD36UV, AT36D, GT36D | ● | ● | ◐ | Boot and debug link verified over the programming cable. Two-way FM and DMR voice checks are pending on this build. |
 | AnyTone AT-D878UV, AT-D878UV Plus, AT-D878UVII Plus, AT-D868UV v2b (96 KB RAM) | ◐ | ◐ | ◐ | In progress ([#391](https://github.com/radiofoundry/radiofoundry/pull/391)). FM, DMR, GPS, APRS, display, keys, settings, codeplug, USB programming and beeps work on the AT-D878UV; AT-D868UV v2b is untested. Open: Bluetooth. |
 | Radioddity GD-77 / GD-77S, TYT MD-760, Baofeng DM-1801 v1 / DM-860, RD-5R | ◐ | ◐ | ◐ | In progress ([#111](https://github.com/radiofoundry/radiofoundry/pull/111)). 128x64 UI, keys, power, FM receive and DMR data work. Open: transmit, codec and update path on a radio (newer DM-1801 and DR-1801 are different hardware). |
 | TYT MD-2017 / Retevis RT82 | ◐ | ◐ | ○ | In progress ([#297](https://github.com/radiofoundry/radiofoundry/pull/297)). Builds on the UV380 family with the MD-2017's pins, keys, navigation ring and second AT1846S; second receiver rests. Open: every function on air. |
-| Baofeng DM-36 | ○ | ○ | ○ | In progress ([#607](https://github.com/radiofoundry/radiofoundry/pull/607)). FM, display, keys and programming work. Open: DMR voice on air and power levels. |
 | AnyTone AT-D890UV, BTECH DA-7X2 / DA-7X2 PRO, BridgeCom Maverick / Maverick Pro | ○ | ○ | ○ | In progress ([#700](https://github.com/radiofoundry/radiofoundry/pull/700)). DA-7X2 (#639) and Maverick (#871) are the same radio. |
 | AnyTone AT-D168UV / AT-D168UV PRO, Radioddity GD-168 / GD-168 PRO | ○ | ○ | ○ | In progress ([#439](https://github.com/radiofoundry/radiofoundry/pull/439)). GD-168 (#743) is the same radio. |
 | Radioddity DB40-D, Kydera CDR-700UV (mobile) | ○ | ○ | ○ | Planned. Hardware needed. Dual HR_C7000-class SoCs (A and B); follows the GD-88 port. |
