@@ -380,7 +380,10 @@ on a computer ([P25 and NXDN in the editor](04-programming.md#p25-and-nxdn)). A 
 
 During a group call, Home displays the talkgroup name from the codeplug's **DMR ID or Talkgroup** list when a
 group entry matches the received talkgroup ID. Add the entry as a group contact. Unnamed groups display their
-numeric ID.
+numeric ID. To name the transmitting unit, add a **Private** contact in the same list and enter its numeric P25
+unit ID. You can import multiple units through the Contacts CSV using the columns `Name`, `ID`, and `Call Type`
+(set to `Private`). Write the codeplug to the radio. Home then shows the caller name and talkgroup name together
+when both are available.
 
 On Home, **Heard** shows the detected control-channel NAC in hexadecimal and the RFSS and site IDs in decimal.
 For example, **Heard NAC 2D2 2-106** means NAC 2D2, RFSS 2, and site 106. Dashes indicate values the radio has

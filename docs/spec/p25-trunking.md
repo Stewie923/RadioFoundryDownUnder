@@ -283,7 +283,8 @@ Home's **Heard** row uses the accepted control channel's NAC and the RFSS and si
 broadcast. It keeps that identity while following a voice call and hides stale details while hunting.
 
 The Home receive line and the follower's status text resolve incoming group destinations through the codeplug's
-group contacts. A missing or empty name uses the talkgroup number. Unit calls keep their numeric destination.
+group contacts. A missing or empty name uses the talkgroup number. The receive line also resolves the source unit ID through
+private contacts. A missing source name uses the numeric unit ID. Unit calls keep their numeric destination.
 
 
 `core/radio/radio_p25.c` runs the follower on a P25 trunked channel (kind 3, [channel-modes.md](channel-modes.md) 4)
