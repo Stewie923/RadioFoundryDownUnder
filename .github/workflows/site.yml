@@ -19,6 +19,8 @@ permissions:
 
 jobs:
   rebuild:
+    # Down Under publishes firmware on GitHub and has no Cloudflare Pages deploy hook.
+    if: github.repository != 'penguinzephyr/RadioFoundryDownUnder'
     # the hook URL is a secret: GitHub's runners only. The site environment hands it only to main and release tags
     runs-on: ubuntu-24.04
     environment: site
