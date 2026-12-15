@@ -2322,7 +2322,7 @@ uiFlowTestCustomTools: uiFlowTest.c $(UIDEPS)
 	$(CC) $(UIFLAGS) -DCONFIG_PAGER_TRIGGER=1 -DCONFIG_SMARTSCAN=1 -DCONFIG_SYSTEM_STATS=1 -DCONFIG_ACARS=1 -DCONFIG_AM_RX=1 -DCONFIG_WATERFALL=1 -DCONFIG_AIR_RAW=1 -DCONFIG_PAGER_TX=1 -DCONFIG_POCSAG=1 -DCONFIG_P25=1 -DCONFIG_P25_TRUNK=1 -DCONFIG_P25_DISCOVERY=1 -DCONFIG_SATELLITE_TLE=1 -o $@ uiFlowTest.c $(UIAPP) -lz
 
 ui-gallery-custom-tools: uiSimCustomTools
-	./uiSimCustomTools --geom 240x320i10x5 --map K --script 'pagertriggerchannel ok 8 1 ok down down down ok down ok 1 2 3 4 5 6 7 ok down ok 3 ok up up ok pagerpage:CREW_MEETING_AT_14_30 expect:screen=pager-trigger-page' --out $(ROOT)/docs/ux/screens/240x320i10x5/pager_trigger.png
+	./uiSimCustomTools --geom 240x320i10x5 --map K --script 'pagertriggerfm ok 8 1 ok down down down ok down ok 1 2 3 4 5 6 7 ok down ok 3 ok up up ok pagerpage:CREW_MEETING_AT_14_30 expect:screen=pager-trigger-page' --out $(ROOT)/docs/ux/screens/240x320i10x5/pager_trigger.png
 	./uiSimCustomTools --geom 240x320i10x5 --map K --script 'ok 8 7 ok back back back expect:screen=home' --out $(ROOT)/docs/ux/screens/240x320i10x5/smartscan_home.png
 	./uiSimCustomTools --geom 240x320i10x5 --map K --script 'ok 8 7 expect:screen=smartscan' --out $(ROOT)/docs/ux/screens/240x320i10x5/smartscan.png
 	./uiSimCustomTools --geom 240x320i10x5 --map K --script 'ok 8 7 down ok expect:screen=smartscan-zones' --out $(ROOT)/docs/ux/screens/240x320i10x5/smartscan_zones.png

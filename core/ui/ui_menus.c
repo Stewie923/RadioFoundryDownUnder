@@ -7109,7 +7109,7 @@ static void pt_item(uint16_t row, ui_item_t *it)
 		sb_str(&b, pt_edit == TRIGGER_RIC ? pt_entry : pt_capcode);
 		break;
 	case TRIGGER_CHANNEL: {
-		str_copy(it->label, sizeof it->label, TR(PAGER_TRIGGER_CHANNEL, "P25T channel number"));
+		str_copy(it->label, sizeof it->label, TR(PAGER_TRIGGER_CHANNEL, "Channel number"));
 		char name[CODEPLUG_NAME_LEN + 1];
 		if (pt_edit == TRIGGER_CHANNEL)
 			sb_str(&b, pt_entry);
@@ -7127,12 +7127,12 @@ static void pt_select(uint16_t row, bool hold)
 	if (row == TRIGGER_ARM) {
 		bool armed = ui_view()->pager_trigger_target != 0;
 		if (!armed && (!pt_capcode[0] || !pt_config.channel)) {
-			ui_toast(TR(PAGER_TRIGGER_NEEDS_SETUP, "Set a capcode and P25T channel first"));
+			ui_toast(TR(PAGER_TRIGGER_NEEDS_SETUP, "Set a capcode and channel first"));
 			return;
 		}
 		channel_t saved;
-		if (!armed && (!codeplug_channel(pt_config.channel, &saved) || saved.kind != CODEPLUG_KIND_P25_TRUNK)) {
-			ui_toast(TR(PAGER_TRIGGER_BAD_CHANNEL, "Enter a saved P25T channel number"));
+		if (!armed && !codeplug_channel(pt_config.channel, &saved)) {
+			ui_toast(TR(PAGER_TRIGGER_BAD_CHANNEL, "Enter a saved channel number"));
 			return;
 		}
 		pt_publish(!armed);
@@ -7169,11 +7169,11 @@ static bool pt_key(const input_event_t *ev)
 			pt_config.digits = pt_digits;
 			str_copy(pt_capcode, sizeof pt_capcode, pt_entry);
 		} else if (pt_edit == TRIGGER_CHANNEL && value > 0 && value <= UINT16_MAX &&
-			   codeplug_channel((uint16_t)value, &saved) && saved.kind == CODEPLUG_KIND_P25_TRUNK) {
+			   codeplug_channel((uint16_t)value, &saved)) {
 			pt_config.channel = (uint16_t)value;
 		} else {
 			ui_toast(pt_edit == TRIGGER_RIC ? TR(PAGER_TRIGGER_BAD_CAPCODE, "Enter a capcode from 0 to 2097151") :
-				TR(PAGER_TRIGGER_BAD_CHANNEL, "Enter a saved P25T channel number"));
+				TR(PAGER_TRIGGER_BAD_CHANNEL, "Enter a saved channel number"));
 			return true;
 		}
 		pt_edit = 0;
@@ -7202,7 +7202,10 @@ static void pt_page_draw(void)
 	if (radio_pager_trigger_page(&m)) {
 		char name[CODEPLUG_NAME_LEN + 1];
 		sb_str(&b, TR(PAGER_TRIGGER_PAUSED, "Paging paused"));
-		sb_str(&b, "\nP25T");
+		sb_chr(&b, '\n');
+		const radio_view_t *v = ui_view();
+		sb_str(&b, v->ch.kind != CODEPLUG_KIND_NONE ? codeplug_kind_name(v->ch.kind) :
+		       v->am ? "AM" : ui_mode_name(v->ch.mode));
 		if (codeplug_channel_name(ui_view()->pager_trigger_channel, name)) {
 			sb_chr(&b, ' ');
 			sb_str(&b, name);

@@ -71,12 +71,15 @@ count helps distinguish these from successfully stored pages. See the [pager spe
 
 ### POCSAG Trigger
 
-Open **POCSAG Trigger** inside **Pager RX**. Enter the capcode and the saved P25T channel number, then select
+Open **POCSAG Trigger** inside **Pager RX**. Enter the capcode and a saved channel number, then select
 **Arm trigger**. You can enter up to 12 digits for the capcode, including leading zeros. Start Pager RX as usual. The pager still receives other pages while the trigger is armed.
 
-When a valid page matches, the radio shows the finished page and **Paging paused**. It follows clear calls on
-the saved P25T channel without registration or affiliation. Press **OK** on the page or choose **Resume paging**
-in Pager RX to start receiving pages again. The capcode and channel are saved when you confirm each entry. After a restart, select **Arm trigger** again.
+When a valid page matches, the radio shows the finished page and **Paging paused**. It listens on the saved
+channel using its mode and receive settings. The trigger is receive-only on every mode, including DMR Tier III
+and P25 trunking. It skips encrypted P25 trunked calls.
+
+Press **OK** on the page or choose **Resume paging** in Pager RX to start receiving pages again. The radio saves
+the capcode and channel when you confirm each entry. After a restart, select **Arm trigger** again.
 
 <img src="../ux/screens/240x320i10x5/pager_trigger.png" width="200" alt="POCSAG Trigger showing the matching page and paused paging status">
 

@@ -328,7 +328,7 @@ CONFIG_MBE2400 := n
 CONFIG_MBE := $(if $(filter y,$(CONFIG_IMBE) $(CONFIG_MBE2400)),y,n)
 # Experimental receive-only paging through the existing discriminator tap.
 CONFIG_POCSAG ?= n
-CONFIG_PAGER_TRIGGER ?= $(if $(and $(filter y,$(CONFIG_POCSAG)),$(filter y,$(CONFIG_P25_TRUNK))),y,n)
+CONFIG_PAGER_TRIGGER ?= $(CONFIG_POCSAG)
 CONFIG_PAGER_TX ?= n
 CONFIG_WATERFALL ?= n
 CONFIG_ACARS ?= n
@@ -453,7 +453,7 @@ $(if $(and $(call feature_on,NXDN_SCRAMBLER),$(if $(call feature_on,NXDN),,x)),$
 $(if $(and $(call feature_on,POCSAG),$(if $(call feature_on,AIR),,x)),$(error CONFIG_POCSAG=y needs CONFIG_P25=y or CONFIG_NXDN=y))
 $(if $(call feature_on,ACARS),$(if $(and $(call feature_on,AM_RX),$(call feature_on,APRS_RX)),,$(error CONFIG_ACARS=y needs CONFIG_AM_RX=y and CONFIG_APRS_RX=y)))
 $(if $(and $(call feature_on,WATERFALL),$(if $(call feature_on,FM),,x)),$(error CONFIG_WATERFALL=y needs CONFIG_FM=y))
-$(if $(call feature_on,PAGER_TRIGGER),$(if $(and $(call feature_on,POCSAG),$(call feature_on,P25_TRUNK)),,$(error CONFIG_PAGER_TRIGGER=y needs CONFIG_POCSAG=y and CONFIG_P25_TRUNK=y)))
+$(if $(and $(call feature_on,PAGER_TRIGGER),$(if $(call feature_on,POCSAG),,x)),$(error CONFIG_PAGER_TRIGGER=y needs CONFIG_POCSAG=y))
 $(if $(and $(call feature_on,P25_DISCOVERY),$(if $(call feature_on,P25_TRUNK),,x)),$(error CONFIG_P25_DISCOVERY=y needs CONFIG_P25_TRUNK=y))
 $(if $(and $(call feature_on,P25_TRUNK),$(if $(call feature_on,P25),,x)),$(error CONFIG_P25_TRUNK=y needs CONFIG_P25=y))
 $(if $(and $(call feature_on,P25_PHASE2),$(if $(and $(call feature_on,P25_TRUNK),$(call feature_on,DMR)),,x)),$(error CONFIG_P25_PHASE2=y needs CONFIG_P25_TRUNK=y and CONFIG_DMR=y))

@@ -93,13 +93,20 @@ Alias). A bank upload replaces the entire list; a header-only CSV clears it. Sto
 The decoder receives all RICs regardless of the list. Ordinary codeplug writes do not replace the dedicated
 alias banks; export aliases separately.
 
+## POCSAG Trigger
+
+After a matching page finishes, the pager releases the receiver and listens on the configured saved channel.
+The channel must use a mode supported by the radio. The radio keeps the completed page visible and inhibits
+transmission throughout the handoff. Trunked targets follow calls without registration or affiliation.
+Resume paging restores the pager’s frequency and baud rate. If the target fails to start, paging continues.
+
 ## Host verification
 
 `make -C tests/host pocsagTest` builds the decoder tests; `tests/host/pocsagTest` runs them. The standard host suite
 also runs them. The tests synthesize pages, generate BCH codewords, inject errors, and exercise all three rates,
 both polarities, every frame, every function value, batch crossings, repeated receptions and lock recovery.
 `radioCoreTestPager` tests receiver ownership, PTT refusal and restoration. `radioCoreTestDiscovery` also
-exercises the trigger using matching and nonmatching pages, an address-only page, clear P25 playback, and manual
+exercises the trigger using matching and nonmatching pages, an address-only page, FM and DMR reception, clear P25 playback, and manual
 resume. `uiFlowTestCustomTools` exercises trigger setup and the paused-page screen.
 
 To decode a contiguous 8 kHz signed PCM file from the debug link offline:

@@ -13645,12 +13645,95 @@ static void test_pager_trigger(void)
 	run(400);
 	CHECK(sm.view.pager_trigger_id && sm.pager_trigger_page.page.text[0] == '\0');
 	req(RREQ_PAGER_RESUME, 0);
+
+	// An FM target outside the current zone uses its saved bandwidth and RX tone.
+	setup.arg2 = 8;
+	radio_sm_request(&sm, &setup, now);
+	CHECK(pocsag_tx_encode(&tap_page, 1234567, "SWITCH TO FM"));
+	tap_sample = 0;
+	hw.st.noise = 0;
+	hw.st.tone_ok = false;
+	run(400);
+	CHECK(sm.view.pager_trigger_channel == 8 && sm.view.channel_number == 8 && !fake_tap_active);
+	CHECK(hw_mode == RADIO_MODE_FM && hw.rx_hz == chans[8].rx_hz && hw.rx_bw == chans[8].bw);
+	CHECK(hw.rx_tone.type == TONE_DCS && !hw.audio);
+	hw.st.tone_ok = true;
+	run(150);
+	CHECK(sm.view.state == RS_RX && hw.audio && hw.led[LED_GREEN]);
+	req(RREQ_PTT, 1);
+	run(100);
+	CHECK(hw.tx_calls == txs && !hw.keyed);
+	req(RREQ_PAGER_RESUME, 0);
+	CHECK(hw_mode == RADIO_MODE_DMR && hw.rx_hz == PAGER_DEFAULT_HZ && fake_tap_active && !hw.audio);
+	CHECK(!sm.view.pager_trigger_id && sm.view.channel_number == 1 && !sm.dmr_running);
+	req(RREQ_PTT, 0);
+
+	// A conventional DMR target plays the channel's talkgroup and refuses PTT.
+	setup.arg2 = 4;
+	radio_sm_request(&sm, &setup, now);
+	CHECK(pocsag_tx_encode(&tap_page, 1234567, "SWITCH TO DMR"));
+	tap_sample = 0;
+	run(400);
+	CHECK(sm.view.pager_trigger_channel == 4 && !fake_tap_active && sm.dmr_running);
+	CHECK(hw.rx_hz == chans[4].rx_hz && sim.cc_filter == 2 && sm.view.dmr.target_id == 201);
+	hear_call(true, 201, 9991234, 2, 1, false);
+	CHECK(sm.view.dmr.state == RDMR_RX && hw.led[LED_GREEN]);
+	req(RREQ_PTT, 1);
+	run(100);
+	CHECK(hw.tx_calls == txs && !hw.keyed);
+	req(RREQ_PAGER_RESUME, 0);
+	CHECK(fake_tap_active && !sm.dmr_running && !sm.view.pager_trigger_id && hw.rx_hz == PAGER_DEFAULT_HZ);
+	req(RREQ_PTT, 0);
+
+	// A target that no longer exists leaves the receiver paging.
+	setup.arg2 = 8;
+	radio_sm_request(&sm, &setup, now);
+	used[8] = false;
+	CHECK(pocsag_tx_encode(&tap_page, 1234567, "MISSING CHANNEL"));
+	tap_sample = 0;
+	run(400);
+	CHECK(sm.view.pager_trigger_failed && !sm.view.pager_trigger_id && fake_tap_active);
 	req(RREQ_PAGER, 0);
 	trunk_loads = old_loads;
 	tap_page.count = 0;
 	pager_delete_all();
 	site.on = false;
 }
+#if CONFIG_DMR_TRUNK
+static void test_pager_trigger_t3(void)
+{
+	const bool saved_codec = codec_present;
+	t3_cp_zone(T3_OPT_PRIVATE, 0, 0, NULL);
+	pager_delete_all();
+	radio_req_t setup = { .type = RREQ_PAGER_TRIGGER, .arg = 1234567, .arg2 = 7 };
+	radio_req_t rx = { .type = RREQ_PAGER, .arg = PAGER_DEFAULT_HZ, .arg2 = 1200 };
+	radio_sm_request(&sm, &setup, now);
+	radio_sm_request(&sm, &rx, now);
+
+	const int txs = hw.tx_calls;
+	const unsigned air = sim.air_count;
+	CHECK(pocsag_tx_encode(&tap_page, 1234567, "SWITCH TO OPS A"));
+	tap_sample = 0;
+	run(400);
+	t3_site_run(600);
+	CHECK(sm.view.pager_trigger_channel == 7 && sm.view.ch.rx_only && radio_t3v.state == T3_CAMPED);
+	CHECK(hw.rx_hz == T3_RX_HZ && !fake_tap_active);
+	req(RREQ_PTT, 1);
+	t3_site_run(600);
+	t3_grant_tg(201);
+	CHECK(radio_t3v.state == T3_FOLLOW && sm.view.ch.timeslot == 2);
+	CHECK(hw.tx_calls == txs && sim.air_count == air && !hw.keyed);
+	req(RREQ_PAGER_RESUME, 0);
+	CHECK(!radio_t3v.on && fake_tap_active && hw.rx_hz == PAGER_DEFAULT_HZ);
+	req(RREQ_PTT, 0);
+	req(RREQ_PAGER, 0);
+	tap_page.count = 0;
+	pager_delete_all();
+	t3_cp_done();
+	codec_present = saved_codec;
+}
+#endif
+
 #endif
 
 #if CONFIG_POCSAG
@@ -14016,6 +14099,9 @@ int main(void)
 	test_pager();
 #if CONFIG_PAGER_TRIGGER
 	test_pager_trigger();
+#if CONFIG_DMR_TRUNK
+	test_pager_trigger_t3();
+#endif
 #endif
 #endif
 	test_tx_limit_op();

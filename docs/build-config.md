@@ -148,7 +148,7 @@ below are for an STM32F4 radio.
 | `CONFIG_WATERFALL` | n | receive-only RSSI waterfall in Custom Tools. Needs FM and a receiver that reports RSSI ([RSSI waterfall](spec/waterfall.md)) |
 | `CONFIG_SMARTSCAN` | n | adaptive multi-zone scanning in Custom Tools. Requires `CONFIG_SCAN=y` ([SmartScan](spec/radio-features.md#smartscan)) |
 | `CONFIG_SYSTEM_STATS` | n | read-only CPU, heap, stack, storage, uptime, reset, battery, and modem statistics under Custom Tools ([System Stats](spec/ui.md#system-stats)) |
-| `CONFIG_PAGER_TRIGGER` | y with POCSAG and P25 trunking | Passive P25T handoff after a matching POCSAG page ([POCSAG](spec/pocsag.md)) |
+| `CONFIG_PAGER_TRIGGER` | y with POCSAG | Receive-only handoff to a saved channel after a matching POCSAG page ([POCSAG](spec/pocsag.md)) |
 | `CONFIG_PAGER_TX` | n | on-radio alphanumeric paging at 512, 1200, or 2400 bit/s. Needs `CONFIG_BENCH_DIAG=y` and a compatible raw-air provider ([POCSAG TX](spec/pocsag-tx.md)) |
 | `CONFIG_SFR` | = DMR (n where the modem can't) | single frequency repeater: MMDVM SFR (the hotspot, duplex with RX = TX) and Standalone SFR (the repeater and user roles of a channel, `docs/spec/sfr.md`), with the user's Dual-path RX mode and the repeater's periodic CW ID (`sfr.md` 4) |
 | `CONFIG_AM_RX` | = `CONFIG_FM` | air band AM receive: an FM channel or the VFO in 108-137 MHz is received in AM on a board with `CAP_AM_RX` and `rx_am`, transmit there refused, the board's AM squelch value, 8.33 kHz steps (`docs/spec/airband-and-broadcast.md` 3); needs FM. Off on boards whose receiver has no AM (`BOARD_UNSUPPORTED`) |

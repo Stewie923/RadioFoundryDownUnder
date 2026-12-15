@@ -303,10 +303,6 @@ static uint8_t rssi_bars(int16_t dbm)
 // (docs/spec/channel-modes.md) its kind's short name
 static const char *mode_word(const radio_view_t *v)
 {
-#if CONFIG_PAGER_TRIGGER
-	if (v->pager_trigger_id)
-		return codeplug_kind_name(CODEPLUG_KIND_P25_TRUNK);
-#endif
 #if CONFIG_P25_DISCOVERY
 	if (v->discovery_listening)
 		return codeplug_kind_name(CODEPLUG_KIND_P25_TRUNK);

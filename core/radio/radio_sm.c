@@ -824,9 +824,6 @@ static void outputs(radio_sm_t *sm)
 #if CONFIG_P25_DISCOVERY
 	fm = fm && !sm->view.discovery_listening;
 #endif
-#if CONFIG_PAGER_TRIGGER
-	fm = fm && !sm->view.pager_trigger_id;
-#endif
 	bool open = !tx && fm && (sm->view.monitor || sm->view.state == RS_RX || (sm->view.state == RS_TX_DENIED && sm->deny_rx));
 	bool green = open;
 	bool digital_rx = false;
@@ -834,9 +831,6 @@ static void outputs(radio_sm_t *sm)
 	bool p25 = sm->view.ch.mode == RADIO_MODE_P25;
 #if CONFIG_P25_DISCOVERY
 	p25 = p25 || sm->view.discovery_listening;
-#endif
-#if CONFIG_PAGER_TRIGGER
-	p25 = p25 || sm->view.pager_trigger_id != 0;
 #endif
 	if (p25 && !tx && sm->view.state == RS_RX &&
 	    (sm->view.p25.flags & RADIO_P25_PLAYED) != 0) {
@@ -1054,6 +1048,71 @@ static bool satellite_tx_active(const radio_sm_t *sm)
 static void satellite_apply_pending(radio_sm_t *sm, uint32_t now_ms);
 #endif
 
+static bool tune_receive(radio_sm_t *sm, bool passive)
+{
+#if CONFIG_AM_RX
+	sm->view.am = radio_am_channel(&sm->view.ch);
+	sm->view.am_fault = false;
+#endif
+	reset_tone(sm);
+	radio_mode_t mode = (CONFIG_DMR && sm->view.ch.mode == RADIO_MODE_DMR && !parked(&sm->view.ch)) ?
+		RADIO_MODE_DMR : RADIO_MODE_FM;
+	// P25 and NXDN run with the board in its digital mode, the DMR stack stopped; a retune starts the engine over
+	bool air = air_mode(sm->view.ch.mode);
+	if (air) {
+		mode = (radio_mode_t)sm->view.ch.mode;
+	}
+	// No sub-audio squelch in DMR, P25 or NXDN, whatever tone the channel or the VFO still holds from its FM settings
+	static const subtone_t no_tone = { TONE_NONE, 0 };
+	if (sm->board_mode == RADIO_MODE_DMR && mode != RADIO_MODE_DMR) {
+		dmr_end(sm);		// the call stack (or an air mode) lets go of the modem before the chip leaves DMR
+	}
+#if CONFIG_AIR
+	if (!air && air_running()) {
+		air_stop(sm);		// to DMR: the engine closes and the vocoder's memory is back before DMR starts
+	}
+#endif
+	radio_mode_t board_mode = air ? RADIO_MODE_DMR : mode;
+	if (board_mode != sm->board_mode) {
+		sm->board_mode = board_mode;
+		board.radio->set_mode(board_mode);
+	}
+#if CONFIG_PAGER_TRIGGER && CONFIG_P25_TRUNK
+	// The P25 follower tunes the configured control channel itself.
+	if (passive && sm->view.ch.kind == CODEPLUG_KIND_P25_TRUNK && mode == RADIO_MODE_P25)
+		return radio_p25_begin_passive(&sm->view.ch, sm->view.channel_number);
+#endif
+#if CONFIG_AM_RX
+	if (sm->view.am && !board.radio->rx_am(sm->view.ch.rx_hz, (radio_bw_t)sm->view.ch.bw)) {
+		sm->view.am = false;	// the board refused: FM as before (TX stays refused in the air band)
+		sm->view.am_fault = true;
+	}
+#endif
+#if CONFIG_BCAST_FM
+	bcast_tune(sm);		// the channel receiver keeps its last frequency, muted, while the broadcast one plays
+#endif
+	if (passive && (sm->view.am_fault || sm->view.bcast_fault))
+		return false;
+	if (!sm->view.am && !sm->view.bcast &&
+	    !board.radio->rx(sm->view.ch.rx_hz, air ? RADIO_BW_12K5 : (radio_bw_t)sm->view.ch.bw,
+				mode != RADIO_MODE_FM ? &no_tone : &sm->view.ch.rx_tone) && passive)
+		return false;
+	if (mode == RADIO_MODE_DMR) {
+		dmr_begin(sm);		// after set_mode(DMR): the modem only starts in DMR mode
+	}
+#if CONFIG_AIR
+	if (air) {
+#if CONFIG_PAGER_TRIGGER && CONFIG_P25
+		if (passive && mode == RADIO_MODE_P25)
+			return radio_p25_begin_passive(&sm->view.ch, sm->view.channel_number);
+#endif
+		air_begin(sm);
+		return air_running();
+	}
+#endif
+	return mode != RADIO_MODE_DMR || sm->dmr_running;
+}
+
 static void tune(radio_sm_t *sm, uint32_t now_ms)
 {
 #if CONFIG_P25_DISCOVERY
@@ -1097,57 +1156,11 @@ static void tune(radio_sm_t *sm, uint32_t now_ms)
 			sm->base_mode = RADIO_MODE_FM;
 		set_temporary(sm);
 	}
-#if CONFIG_AM_RX
-	sm->view.am = radio_am_channel(&sm->view.ch);	// an FM channel in the air band: AM, no sub-audio
-	sm->view.am_fault = false;
-#endif
-	reset_tone(sm);
 #if CONFIG_BATTERY_SAVE
 	sm->save_on = sm->save_asleep = false;	// rx() below wakes the receiver
 	sm->view.rx_sleeping = false;
 #endif
-	radio_mode_t mode = (CONFIG_DMR && sm->view.ch.mode == RADIO_MODE_DMR && !parked(&sm->view.ch)) ?
-		RADIO_MODE_DMR : RADIO_MODE_FM;
-	// P25 and NXDN run with the board in its digital mode, the DMR stack stopped; a retune starts the engine over
-	bool air = air_mode(sm->view.ch.mode);
-	if (air) {
-		mode = (radio_mode_t)sm->view.ch.mode;
-	}
-	// No sub-audio squelch in DMR, P25 or NXDN, whatever tone the channel or the VFO still holds from its FM settings
-	static const subtone_t no_tone = { TONE_NONE, 0 };
-	if (sm->board_mode == RADIO_MODE_DMR && mode != RADIO_MODE_DMR) {
-		dmr_end(sm);		// the call stack (or an air mode) lets go of the modem before the chip leaves DMR
-	}
-#if CONFIG_AIR
-	if (!air && air_running()) {
-		air_stop(sm);		// to DMR: the engine closes and the vocoder's memory is back before DMR starts
-	}
-#endif
-	radio_mode_t board_mode = air ? RADIO_MODE_DMR : mode;
-	if (board_mode != sm->board_mode) {
-		sm->board_mode = board_mode;
-		board.radio->set_mode(board_mode);
-	}
-#if CONFIG_AM_RX
-	if (sm->view.am && !board.radio->rx_am(sm->view.ch.rx_hz, (radio_bw_t)sm->view.ch.bw)) {
-		sm->view.am = false;	// the board refused: FM as before (TX stays refused in the air band)
-		sm->view.am_fault = true;
-	}
-#endif
-#if CONFIG_BCAST_FM
-	bcast_tune(sm);		// the channel receiver keeps its last frequency, muted, while the broadcast one plays
-#endif
-	if (!sm->view.am && !sm->view.bcast)
-		board.radio->rx(sm->view.ch.rx_hz, air ? RADIO_BW_12K5 : (radio_bw_t)sm->view.ch.bw,
-				mode != RADIO_MODE_FM ? &no_tone : &sm->view.ch.rx_tone);
-	if (mode == RADIO_MODE_DMR) {
-		dmr_begin(sm);		// after set_mode(DMR): the modem only starts in DMR mode
-	}
-#if CONFIG_AIR
-	if (air) {
-		air_begin(sm);
-	}
-#endif
+	(void)tune_receive(sm, false);
 	outputs(sm);
 	changed(sm);
 }
@@ -2404,7 +2417,11 @@ static void dmr_begin(radio_sm_t *sm)
 		return;
 	}
 #if CONFIG_SFR
-	if (sfr_rpt_begin(sm)) {
+	if (
+#if CONFIG_PAGER_TRIGGER
+	    !sm->pager_held &&
+#endif
+	    sfr_rpt_begin(sm)) {
 		return;
 	}
 #endif
@@ -3010,7 +3027,13 @@ static void data_done(uint8_t err, void *ctx)
 // Every data / control burst the stack heard on our slot
 static void data_rx(const dmr_burst_t *b, uint32_t now_ms, void *ctx)
 {
+#if CONFIG_PAGER_TRIGGER
+	const radio_sm_t *sm = ctx;
+	if (sm->pager_held)
+		return;
+#else
 	(void)ctx;
+#endif
 	dmrBurst_t d;
 	d.dataType = b->kind;
 	d.length = b->len <= DMR_BURST_PAYLOAD_MAX ? b->len : DMR_BURST_PAYLOAD_MAX;
@@ -3565,7 +3588,7 @@ static void data_init(radio_sm_t *sm)
 	// On unless the user turned it off (docs/spec/zone-share.md 5)
 	zone_share_set_offers(settings_zs_accept(st) ? ZS_OFFERS_ASK : ZS_OFFERS_OFF);
 #endif
-	dmr_call_set_data_rx(data_rx, NULL);
+	dmr_call_set_data_rx(data_rx, sm);
 #if CONFIG_DMR_EMERGENCY
 	emergency_init(st);
 #endif
@@ -3736,6 +3759,14 @@ static void t3_retune(radio_sm_t *sm, const t3_chan_t *c, uint8_t slot, uint32_t
 	sm->t3_both = slot == 0;
 	sm->temp_ts = 0;
 	if (rf) {
+#if CONFIG_PAGER_TRIGGER
+		if (sm->view.pager_trigger_id) {
+			end_reception(sm, now_ms);
+			(void)tune_receive(sm, true);
+			outputs(sm);
+			return;
+		}
+#endif
 		tune(sm, now_ms);
 	} else {
 		dmr_reconfigure(sm);
@@ -4762,6 +4793,12 @@ static void t3_tick(radio_sm_t *sm, uint32_t now_ms)
 			t3_send(sm, &a, now_ms);
 		}
 	}
+#if CONFIG_PAGER_TRIGGER
+	if (sm->view.pager_trigger_id) {
+		t3_publish(sm);
+		return;
+	}
+#endif
 	t3_rx_sleep(sm, t3_ms_asleep(&t3m) && board.radio->rx_sleep_dmr && board.radio->rx_sleep != NULL &&
 		    sm->board_mode == RADIO_MODE_DMR && sm->view.state == RS_IDLE && !sm->ptt, now_ms);
 #if CONFIG_DMR_DATA_CORE && CONFIG_DMR_TRUNK_TX
@@ -10500,16 +10537,51 @@ static void pager_enter(radio_sm_t *sm, uint32_t hz, uint32_t baud, uint32_t now
 }
 
 #if CONFIG_PAGER_TRIGGER
+static void pager_restore(radio_sm_t *sm, uint32_t now_ms)
+{
+	const pager_status_t *st = &pager_view()->status;
+#if CONFIG_DMR_TRUNK
+	bool trunk = sm->view.ch.kind == CODEPLUG_KIND_DMR_TRUNK;
+	if (trunk)
+		t3_off(sm);
+#endif
+	passive_receive(sm, RADIO_MODE_DMR, now_ms);
+	sm->view.ch = sm->pager_return_ch;
+	sm->view.channel_number = sm->pager_return_number;
+	sm->view.vfo = sm->pager_return_vfo;
+	sm->temp_ts = sm->pager_return_ts;
+#if CONFIG_AM_RX
+	sm->view.am = radio_am_channel(&sm->view.ch);
+	sm->view.am_fault = false;
+#endif
+#if CONFIG_DMR_TRUNK
+	if (trunk && !sm->view.vfo && sm->view.ch.kind == CODEPLUG_KIND_DMR_TRUNK) {
+		channel_t saved;
+		if (channel_read(sm->view.channel_number, &saved))
+			t3_channel(sm, sm->view.channel_number, &saved);
+	}
+#endif
+	reset_tone(sm);
+	sm->view.pager_trigger_id = sm->view.pager_trigger_channel = 0;
+	pager_enter(sm, st->hz, st->baud, now_ms);
+}
+
 static void pager_resume(radio_sm_t *sm, uint32_t now_ms)
 {
-	if (!sm->view.pager_trigger_id)
-		return;
-	const pager_status_t *st = &pager_view()->status;
-	air_stop(sm);
-	sm->view.pager_trigger_id = sm->view.pager_trigger_channel = 0;
-	sm->view.state = RS_IDLE;
-	outputs(sm);
-	pager_enter(sm, st->hz, st->baud, now_ms);
+	if (sm->view.pager_trigger_id)
+		pager_restore(sm, now_ms);
+}
+
+static bool pager_target_start(radio_sm_t *sm)
+{
+#if CONFIG_DMR_TRUNK
+	if (sm->view.ch.kind == CODEPLUG_KIND_DMR_TRUNK) {
+		t3_channel(sm, sm->view.channel_number, &sm->view.ch);
+		if (!sm->t3_pending)
+			return false;
+	}
+#endif
+	return tune_receive(sm, true);
 }
 
 static bool pager_trigger(radio_sm_t *sm, uint16_t previous, uint32_t now_ms)
@@ -10528,17 +10600,33 @@ static bool pager_trigger(radio_sm_t *sm, uint16_t previous, uint32_t now_ms)
 	if (!match)
 		return false;
 
+	uint16_t target = sm->view.pager_trigger_target;
 	channel_t ch;
-	if (codeplug_channel(sm->view.pager_trigger_target, &ch) && ch.kind == CODEPLUG_KIND_P25_TRUNK) {
+	if (channel_read(target, &ch) && !parked(&ch) &&
+	    (ch.mode == RADIO_MODE_FM || (CONFIG_DMR && ch.mode == RADIO_MODE_DMR) || air_mode(ch.mode))) {
 		sm->pager_trigger_page = *match;
 		pager_stop();
-		if (radio_p25_begin_passive(&ch, sm->view.pager_trigger_target)) {
+		sm->pager_return_ch = sm->view.ch;
+		sm->pager_return_number = sm->view.channel_number;
+		sm->pager_return_vfo = sm->view.vfo;
+		sm->pager_return_ts = sm->temp_ts;
+		sm->temp_ts = 0;
+		ch.rx_only = true;
+#if !CONFIG_SUBTONE
+		ch.rx_tone = (subtone_t){ TONE_NONE, 0 };
+#endif
+		if (radio_listen_band(ch.rx_hz))
+			ch.mode = RADIO_MODE_FM;
+		sm->view.ch = ch;
+		sm->view.channel_number = target;
+		sm->view.vfo = false;
+		if (pager_target_start(sm)) {
 			sm->view.pager_trigger_id = sm->pager_trigger_page.id;
-			sm->view.pager_trigger_channel = sm->view.pager_trigger_target;
+			sm->view.pager_trigger_channel = target;
 			sm->view.pager_trigger_failed = false;
 			return true;
 		}
-		pager_enter(sm, v->status.hz, v->status.baud, now_ms);
+		pager_restore(sm, now_ms);
 	}
 	sm->view.pager_trigger_failed = true;
 	return false;
@@ -11509,6 +11597,83 @@ static int16_t rssi_held(radio_sm_t *sm, int16_t rssi_dbm)
 }
 #endif
 
+static void fm_receive_poll(radio_sm_t *sm, const radio_status_t *st, uint32_t now_ms)
+{
+	// Open on carrier (noise below the level's threshold) and the RX tone, both; the monitor overrides (outputs())
+	follow_tone(sm, st->tone_ok);
+	uint8_t sq = sm->view.squelch;
+	uint8_t open_below = radio_squelch_open_below(sq);
+	radio_squelch_read_t sql = radio_squelch_read(sq, st->noise, sm->view.tone_ok);
+	bool listening = bcast_listening(sm);
+	bool opens = (listening || sql.opens) && !dual_peeking(sm) && !parked(&sm->view.ch);
+	bool holds = listening || sql.holds;
+	uint8_t need = close_need(sm, st, sq);		// for the close below
+
+	if (sm->view.state == RS_IDLE) {
+		if (opens) {
+			activity(sm, now_ms);	// a squelch open for one poll still keeps battery save awake its idle time
+			sm->view.state = RS_RX;
+			sm->close_count = 0;
+			sm->sql_rssi = held_rssi(st, sq, open_below);
+			changed(sm);
+		} else {
+#if CONFIG_BATTERY_SAVE
+			// A carrier the RX tone holds back: the receiver stays awake while it lasts. The chip's tone detector
+			// takes longer than a battery-save listen window to report (#1237)
+			if (sq != 0 && st->noise < open_below && !sm->view.tone_ok) {
+				sm->activity_ms = now_ms;	// not activity(): no speaker warm-up for a call the tone holds back
+			}
+#endif
+			track_floor(sm, st, now_ms);
+		}
+	} else if (holds) {
+		activity(sm, now_ms);
+		sm->close_count = 0;
+		sm->sql_rssi = held_rssi(st, sq, open_below);
+	} else if (++sm->close_count >= need || (sql.fast && need == RADIO_SQL_CLOSE_POLLS)) {
+		bool was_rx = sm->view.state == RS_RX;
+		sm->view.sql_close = sm->close_count;
+		if (sm->view.state == RS_TX_DENIED) {
+			// A busy refusal over a reception (deny_rx): its audio stops where the squelch closes; the refusal
+			// stays until PTT is released
+			sm->deny_rx = false;
+			sm->close_count = 0;
+		} else {
+			end_reception(sm, now_ms);
+		}
+		changed(sm);
+		// The channel is free again: the idle tone (a scan landing or a broadcast listen has none)
+		// (not within a second of our own transmission: the end tone just played and the squelch tail is not a call)
+		if (was_rx && !listening && sm->view.ch.mode == RADIO_MODE_FM && now_ms - sm->tx_end_ms > 1000u &&
+		    sig_local_on(sm, SIG_EV_IDLE)) {
+			sig_local(sm, SIG_EV_IDLE);
+		}
+	}
+}
+
+#if CONFIG_PAGER_TRIGGER
+static void pager_target_poll(radio_sm_t *sm, uint32_t now_ms)
+{
+	radio_status_t st = { 0 };
+#if CONFIG_BCAST_FM
+	if (sm->view.bcast)
+		bcast_status(sm, &st);
+	else
+#endif
+		board.radio->status(&st);
+#if CONFIG_AM_RX
+	if (sm->view.am)
+		st.tone_ok = true;
+#endif
+	sm->view.rssi_dbm = rssi_held(sm, st.rssi_dbm);
+	sm->view.noise = st.noise;
+	if (sm->view.ch.mode == RADIO_MODE_FM) {
+		fm_receive_poll(sm, &st, now_ms);
+		outputs(sm);
+	}
+}
+#endif
+
 void radio_sm_poll(radio_sm_t *sm, uint32_t now_ms)
 {
 #if CONFIG_ACARS
@@ -11544,7 +11709,11 @@ void radio_sm_poll(radio_sm_t *sm, uint32_t now_ms)
 		follow_volume(sm);
 		battery_poll(sm, now_ms);
 #if CONFIG_BEEP
-		beep_service(false, now_ms);
+		beep_service(voice_streaming(), now_ms);
+#endif
+#if CONFIG_PAGER_TRIGGER
+		if (sm->view.pager_trigger_id)
+			pager_target_poll(sm, now_ms);
 #endif
 		return;
 	}
@@ -11799,56 +11968,7 @@ void radio_sm_poll(radio_sm_t *sm, uint32_t now_ms)
 		return;
 	}
 
-	// Open on carrier (noise below the level's threshold) and the RX tone, both; the monitor overrides (outputs())
-	follow_tone(sm, st.tone_ok);
-	uint8_t sq = sm->view.squelch;
-	uint8_t open_below = radio_squelch_open_below(sq);
-	radio_squelch_read_t sql = radio_squelch_read(sq, st.noise, sm->view.tone_ok);
-	bool listening = bcast_listening(sm);
-	bool opens = (listening || sql.opens) && !dual_peeking(sm) && !parked(&sm->view.ch);
-	bool holds = listening || sql.holds;
-	uint8_t need = close_need(sm, &st, sq);		// for the close below
-
-	if (sm->view.state == RS_IDLE) {
-		if (opens) {
-			activity(sm, now_ms);	// a squelch open for one poll still keeps battery save awake its idle time
-			sm->view.state = RS_RX;
-			sm->close_count = 0;
-			sm->sql_rssi = held_rssi(&st, sq, open_below);
-			changed(sm);
-		} else {
-#if CONFIG_BATTERY_SAVE
-			// A carrier the RX tone holds back: the receiver stays awake while it lasts. The chip's tone detector
-			// takes longer than a battery-save listen window to report (#1237)
-			if (sq != 0 && st.noise < open_below && !sm->view.tone_ok) {
-				sm->activity_ms = now_ms;	// not activity(): no speaker warm-up for a call the tone holds back
-			}
-#endif
-			track_floor(sm, &st, now_ms);
-		}
-	} else if (holds) {
-		activity(sm, now_ms);
-		sm->close_count = 0;
-		sm->sql_rssi = held_rssi(&st, sq, open_below);
-	} else if (++sm->close_count >= need || (sql.fast && need == RADIO_SQL_CLOSE_POLLS)) {
-		bool was_rx = sm->view.state == RS_RX;
-		sm->view.sql_close = sm->close_count;
-		if (sm->view.state == RS_TX_DENIED) {
-			// A busy refusal over a reception (deny_rx): its audio stops where the squelch closes; the refusal
-			// stays until PTT is released
-			sm->deny_rx = false;
-			sm->close_count = 0;
-		} else {
-			end_reception(sm, now_ms);
-		}
-		changed(sm);
-		// The channel is free again: the idle tone (a scan landing or a broadcast listen has none)
-		// (not within a second of our own transmission: the end tone just played and the squelch tail is not a call)
-		if (was_rx && !listening && sm->view.ch.mode == RADIO_MODE_FM && now_ms - sm->tx_end_ms > 1000u &&
-		    sig_local_on(sm, SIG_EV_IDLE)) {
-			sig_local(sm, SIG_EV_IDLE);
-		}
-	}
+	fm_receive_poll(sm, &st, now_ms);
 #if CONFIG_SATELLITE_TLE
 	satellite_apply_pending(sm, now_ms);
 #endif
@@ -11939,8 +12059,22 @@ void radio_sm_tick(radio_sm_t *sm, uint32_t now_ms)
 		if (sm->pager_stopping)
 			pager_leave(sm, now_ms);
 #if CONFIG_PAGER_TRIGGER
-		else if (sm->view.pager_trigger_id)
-			air_tick(sm, now_ms);
+		else if (sm->view.pager_trigger_id) {
+#if CONFIG_DMR
+			if (sm->dmr_running) {
+				dmr_call_poll(now_ms);
+				dmr_follow(sm, now_ms);
+			}
+#if CONFIG_DMR_TRUNK
+			if (sm->view.ch.kind == CODEPLUG_KIND_DMR_TRUNK)
+				t3_tick(sm, now_ms);
+#endif
+#endif
+#if CONFIG_AIR
+			if (air_running())
+				air_tick(sm, now_ms);
+#endif
+		}
 #endif
 		else {
 #if CONFIG_PAGER_TRIGGER

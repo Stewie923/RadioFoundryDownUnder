@@ -1154,7 +1154,7 @@ bool radio_p25_begin(const channel_t *ch, uint16_t number, uint32_t own_id)
 #if CONFIG_PAGER_TRIGGER
 bool radio_p25_begin_passive(const channel_t *ch, uint16_t number)
 {
-	return ch->kind == CODEPLUG_KIND_P25_TRUNK && p25_begin(ch, number, 0, -1, true);
+	return p25_begin(ch, number, 0, -1, true);
 }
 #endif
 

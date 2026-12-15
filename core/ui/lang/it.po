@@ -3804,18 +3804,18 @@ msgstr "Codice cercapersone"
 
 #: core/ui/ui_menus.c
 msgctxt "PAGER_TRIGGER_CHANNEL"
-msgid "P25T channel number"
-msgstr "Numero canale P25T"
+msgid "Channel number"
+msgstr "Numero canale"
 
 #: core/ui/ui_menus.c
 msgctxt "PAGER_TRIGGER_NEEDS_SETUP"
-msgid "Set a capcode and P25T channel first"
-msgstr "Imposta prima il codice e il canale P25T"
+msgid "Set a capcode and channel first"
+msgstr "Imposta prima il codice e il canale"
 
 #: core/ui/ui_menus.c
 msgctxt "PAGER_TRIGGER_BAD_CHANNEL"
-msgid "Enter a saved P25T channel number"
-msgstr "Inserisci il numero di un canale P25T salvato"
+msgid "Enter a saved channel number"
+msgstr "Inserisci il numero di un canale salvato"
 
 #: core/ui/ui_menus.c
 msgctxt "PAGER_TRIGGER_BAD_CAPCODE"

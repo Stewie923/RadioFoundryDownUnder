@@ -356,6 +356,10 @@ typedef struct {
 #if CONFIG_PAGER_TRIGGER
 	uint32_t pager_trigger_ric;
 	pager_message_t pager_trigger_page;
+	channel_t pager_return_ch;
+	uint16_t pager_return_number;
+	uint8_t pager_return_ts;
+	bool pager_return_vfo;
 #endif
 #endif
 	int8_t vol_override;		// the debug link's step over the knob, -1 = none

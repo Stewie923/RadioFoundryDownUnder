@@ -149,6 +149,9 @@ static const flow_t flows[] = {
 	  "pagertriggerchannel ok 8 1 ok down down down ok down ok 0 0 0 0 0 1 2 3 4 5 6 7 ok down ok 3 ok back ok expect:shows=000001234567 expect:shows=Regional_P25 ok",
 	  "expect:screen=pager-trigger-setup pagerpagezero:OTHER_PAGE expect:screen=pager-trigger-setup pagerpage:MATCHING_PAGE_COMPLETE",
 	  "screen=pager-trigger-page shows=Paging_paused shows=MATCHING", 0, false },
+	{ "Pager Trigger accepts a saved FM target",
+	  "pagertriggerfm ok 8 1 ok down down down ok down ok 1 2 3 4 5 6 7 ok down ok 3 ok up up ok",
+	  "pagerpage:MATCHING_PAGE", "screen=pager-trigger-page shows=Paging_paused shows=FM_Crew_repeater", 0, false },
 #endif
 #if CONFIG_POCSAG
 	{ "Pager opens from Custom Tools", "", "ok 8",
