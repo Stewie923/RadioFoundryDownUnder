@@ -382,6 +382,10 @@ During a group call, Home displays the talkgroup name from the codeplug's **DMR 
 group entry matches the received talkgroup ID. Add the entry as a group contact. Unnamed groups display their
 numeric ID.
 
+On Home, **Heard** shows the detected control-channel NAC in hexadecimal and the RFSS and site IDs in decimal.
+For example, **Heard NAC 2D2 2-106** means NAC 2D2, RFSS 2, and site 106. Dashes indicate values the radio has
+yet to receive. The NAC stays the control channel's while the radio follows a voice call.
+
 Control-channel acquisition accepts both ordinary status broadcasts and explicit multi-block network/site status.
 The configured system identity still has to match; receive-only operation never registers with the system.
 

@@ -5573,6 +5573,11 @@ msgid "Broadcast FM"
 msgstr "FM broadcast"
 
 #: core/ui/ui_screens.c
+msgctxt "DUAL_BODY_HEARD"
+msgid "Heard "
+msgstr "Sentito "
+
+#: core/ui/ui_screens.c
 msgctxt "HW_BODY_RESTART_TO_APPLY"
 msgid "Restart to apply"
 msgstr "Riavvia per applicare"
@@ -6191,11 +6196,6 @@ msgstr "Conferma tutti"
 msgctxt "PAGER_HOME_HINT"
 msgid "Up/Dn select  OK open"
 msgstr "Su/Giù scegli  OK apri"
-
-#: core/ui/ui_screens.c
-msgctxt "DUAL_BODY_HEARD"
-msgid "Heard "
-msgstr "Sentito "
 
 #: core/ui/ui_screens.c
 msgctxt "DUAL_STATE_BUSY"

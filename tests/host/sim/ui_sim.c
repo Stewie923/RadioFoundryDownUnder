@@ -3851,6 +3851,19 @@ static bool run_token(char *t, char *err, size_t len)
 		return true;
 	}
 #if CONFIG_P25_TRUNK
+	if (strcmp(t, "p25site") == 0) {
+		unsigned nac, rfss, site;
+		if (!arg || sscanf(arg, "%x,%u,%u", &nac, &rfss, &site) != 3 ||
+		    nac > 0xFFF || rfss > 255 || site > 255)
+			return false;
+		view.p25.rx_nac = P25_NAC_ANY;
+		view.p25.control_nac = (uint16_t)nac;
+		view.p25.rfss = (uint8_t)rfss;
+		view.p25.site = (uint8_t)site;
+		changed();
+		advance(100);
+		return true;
+	}
 	if (strcmp(t, "p25t") == 0) {
 		unsigned st = 0, tg = 0, reg = 0, tx = 0, why = 0, p2 = 0;
 		if (arg == NULL || sscanf(arg, "%u,%u,%u,%u,%u,%u", &st, &tg, &reg, &tx, &why, &p2) < 1 ||
@@ -3863,6 +3876,7 @@ static bool run_token(char *t, char *err, size_t len)
 		view.ch.rx_only = true;
 		view.p25.flags = RADIO_P25_ON | (tx ? RADIO_P25_TRUNK_TX : 0);
 		view.p25.trunk = (uint8_t)st;
+		view.p25.rfss = view.p25.site = UINT8_MAX;
 		view.p25.treg = (uint8_t)reg;
 		view.p25.p2 = (uint8_t)p2;
 		view.p25.dst = tg;

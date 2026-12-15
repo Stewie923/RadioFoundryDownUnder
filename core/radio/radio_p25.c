@@ -1351,6 +1351,9 @@ bool radio_p25_poll(radio_p25_view_t *v)
 #if CONFIG_P25_TRUNK
 	if (trunk) {
 		n.trunk = tview.v.state;
+		n.control_nac = tview.v.nac;
+		n.rfss = tview.v.rfss;
+		n.site = tview.v.site;
 		if (ttx)
 			n.flags |= RADIO_P25_TRUNK_TX;
 		n.treg = tview.v.reg;

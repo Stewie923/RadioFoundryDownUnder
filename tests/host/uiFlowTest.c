@@ -300,6 +300,10 @@ static const flow_t flows[] = {
 	  "screen=home shows=ID_3101234 shows=TG_7", 0, false },
 	{ "P25 trunked home: a private ID matching a group stays numeric", "p25t:3,91", "p25rx:3101234,91,u",
 	  "screen=home shows=Private_to_91 hides=World", 0, false },
+	{ "P25T shows the heard NAC and RFSS-site pair", "p25t:2 p25site:2D2,2,106", "",
+	  "screen=home shows=Heard shows=2D2 shows=2-106 hides=F7E", 0, false },
+	{ "P25T hides stale detected identity while hunting", "p25t:2 p25site:2D2,2,106", "p25t:1",
+	  "screen=home shows=Heard hides=2D2 hides=2-106 hides=F7E", 0, false },
 	// Transmit on, registered: what PTT calls. Transmit on, no inbound frequency (reg 7, NO_TX): "Control channel"
 	{ "P25 trunked home: control channel, transmit on", "dlmode:p25", "p25t:2,0,4,1",
 	  "screen=home shows=TG_1 hides=RX_only hides=Control_channel", 0, false },

@@ -5575,6 +5575,11 @@ msgid "Broadcast FM"
 msgstr "调频广播"
 
 #: core/ui/ui_screens.c
+msgctxt "DUAL_BODY_HEARD"
+msgid "Heard "
+msgstr "收到 "
+
+#: core/ui/ui_screens.c
 msgctxt "HW_BODY_RESTART_TO_APPLY"
 msgid "Restart to apply"
 msgstr "请重启电台"
@@ -6193,11 +6198,6 @@ msgstr "全部确认"
 msgctxt "PAGER_HOME_HINT"
 msgid "Up/Dn select  OK open"
 msgstr "上下选择 OK 打开"
-
-#: core/ui/ui_screens.c
-msgctxt "DUAL_BODY_HEARD"
-msgid "Heard "
-msgstr "收到 "
 
 #: core/ui/ui_screens.c
 msgctxt "DUAL_STATE_BUSY"

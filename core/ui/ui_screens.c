@@ -1313,7 +1313,41 @@ static void draw_chips(const radio_view_t *v, const ui_state_t *s)
 	}
 	bool pw_temp = (v->temp & RADIO_TEMP_POWER) != 0;
 	if (v->ch.mode == RADIO_MODE_P25) {
-		// No sub-audio tone, always 12.5 kHz, no FM squelch: the power, then the NAC heard (F7E: any)
+#if CONFIG_P25_TRUNK
+		if (v->ch.kind == CODEPLUG_KIND_P25_TRUNK) {
+			const radio_p25_view_t *p = &v->p25;
+			bool acquired = p->trunk == RADIO_P25_TRUNK_CONTROL || p->trunk == RADIO_P25_TRUNK_VOICE;
+			bool site_known = acquired && p->rfss != UINT8_MAX && p->site != UINT8_MAX;
+			for (int compact = 0; compact <= 1; ++compact) {
+				sb_init(&b, buf, sizeof buf);
+				sb_str(&b, TR(DUAL_BODY_HEARD, "Heard "));
+				if (!compact)
+					sb_str(&b, "NAC ");
+				if (acquired)
+					sb_hex(&b, p->control_nac, 3);
+				else
+					sb_str(&b, "---");
+				sb_chr(&b, ' ');
+				if (site_known) {
+					sb_u32(&b, p->rfss, 1);
+					sb_chr(&b, '-');
+					sb_u32(&b, p->site, 1);
+				} else {
+					sb_str(&b, "--");
+				}
+				if (gfx_text_width(f, buf) <= w)
+					break;
+			}
+			char fit[48];
+			gfx_text_fit(f, buf, w, fit, sizeof fit);
+			x = gfx_text(f, 0, y, fit, acquired ? ui_col.fg : ui_col.dim) + f->w;
+			const char *power = ui_power_name(v->power, v->ch.tx_hz);
+			if (x + gfx_text_width(f, power) <= w)
+				gfx_text(f, x, y, power, pw_temp ? ui_col.warn : ui_col.fg);
+			return;
+		}
+#endif
+		// Conventional P25 shows the configured receive NAC.
 		if (pw_temp)
 			x = gfx_text(f, x, y, GLYPH_DOT, ui_col.warn);
 		x = gfx_text(f, x, y, ui_power_name(v->power, v->ch.tx_hz), pw_temp ? ui_col.warn : ui_col.fg) + f->w;

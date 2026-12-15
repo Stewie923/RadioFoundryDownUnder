@@ -279,6 +279,9 @@ Not used: `sys.roam_dbm`.
 
 ## 7. The radio core
 
+Home's **Heard** row uses the accepted control channel's NAC and the RFSS and site IDs from its status
+broadcast. It keeps that identity while following a voice call and hides stale details while hunting.
+
 The Home receive line and the follower's status text resolve incoming group destinations through the codeplug's
 group contacts. A missing or empty name uses the talkgroup number. Unit calls keep their numeric destination.
 

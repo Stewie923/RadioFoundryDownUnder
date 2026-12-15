@@ -977,7 +977,7 @@ uiSimDiscovery: uiSim.c $(UIDEPS) $(CJK)
 	$(CC) $(UIFLAGS) -DCONFIG_P25=1 -DCONFIG_P25_TRUNK=1 -DCONFIG_P25_DISCOVERY=1 -o $@ uiSim.c $(UIAPP) $(CJK) -lz
 
 ui-gallery-discovery: uiSimDiscovery
-	./uiSimDiscovery --geom 240x320i10x5 --map K --script 'p25t:3,201 p25rx:3101234,201 expect:shows=Main_Ops' --out $(ROOT)/docs/ux/screens/240x320i10x5/p25_trunk_group.png
+	./uiSimDiscovery --geom 240x320i10x5 --map K --script 'p25t:3,201 p25site:2D2,2,106 p25rx:3101234,201 expect:shows=Main_Ops expect:shows=2-106' --out $(ROOT)/docs/ux/screens/240x320i10x5/p25_trunk_group.png
 	./uiSimDiscovery --geom 240x320i10x5 --map K --script 'p25 ok 8 2 ok expect:screen=p25-discovery' --out $(ROOT)/docs/ux/screens/240x320i10x5/p25_discovery.png
 	./uiSimDiscovery --geom 240x320i10x5 --map K --script 'p25 ok 8 2 ok down down down down down down down down down ok ok expect:screen=p25-discovery expect:shows=P25T ok expect:shows=DMR expect:hides=P25T ok expect:shows=P25T' --out $(ROOT)/docs/ux/screens/240x320i10x5/p25_discovery_site.png
 

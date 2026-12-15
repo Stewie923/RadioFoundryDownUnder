@@ -84,7 +84,11 @@ typedef struct {
 	uint8_t flags;		// RADIO_P25_*
 	uint8_t tx;		// air_tx_state_t of the engine
 	uint16_t nac;
-	uint16_t rx_nac;	// the NAC received (the settings' rx_nac; 0xF7E: any)
+	uint16_t rx_nac;	// configured receive NAC (0xF7E: any)
+#if CONFIG_P25_TRUNK
+	uint16_t control_nac;	// received control NAC, valid in CONTROL or VOICE
+	uint8_t rfss, site;	// received RFSS and site IDs, 0xFF until known
+#endif
 	uint8_t trunk;		// RADIO_P25_TRUNK_*
 	uint8_t treg, treq;	// a trunked channel's registration and voice request (P25_REG_*, P25_REQ_* of p25_follow.h)
 	uint8_t twhy;		// RADIO_TRUNK_WHY_* of the last PTT refused or request failed
