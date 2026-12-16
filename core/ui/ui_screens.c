@@ -12,6 +12,7 @@
 #include "ui_svc_aprs.h"
 #include "cjk_font.h"	// CJK_FONT_H: the line height a CJK language needs (CONFIG_LANG_ZH)
 #include "config.h"
+#include "codeplug/dmr_iddb.h"
 #include "codeplug/codeplug_modes.h"	// channel kinds: the mode word
 #if CONFIG_SMARTSCAN
 #include "radio/scan.h"
@@ -1114,22 +1115,32 @@ static void draw_place(const radio_view_t *v, const ui_state_t *s)
 		gfx_text(L->medium, x, base - L->medium->ascent, GLYPH_DOT, ui_col.warn);
 }
 
-#if CONFIG_P25_TRUNK
+#if CONFIG_P25
 // A contact lookup scans the codeplug. Reuse the result across redraws and refresh it after a codeplug edit.
-static const char *p25_trunk_contact_name(uint32_t id, bool group)
+static const char *p25_contact_name(uint32_t id, bool group)
 {
 	static struct {
-		uint32_t id, serial;
+		uint32_t id, serial, iddb_serial;
 		char name[CODEPLUG_NAME_LEN + 1];
 	} cached[2];
 	unsigned slot = group ? 1u : 0u;
 	uint32_t serial = codeplug_serial();
-	if (id != cached[slot].id || serial != cached[slot].serial) {
+	uint32_t db_serial = 0;
+#if CONFIG_DMR
+	if (!group)
+		db_serial = dmr_iddb_serial();
+#endif
+	if (id != cached[slot].id || serial != cached[slot].serial || db_serial != cached[slot].iddb_serial) {
 		contact_t contact;
 		cached[slot].id = id;
 		cached[slot].serial = serial;
+		cached[slot].iddb_serial = db_serial;
 		str_copy(cached[slot].name, sizeof cached[slot].name,
 			 codeplug_contact_find(id, group, &contact) ? contact.name : "");
+#if CONFIG_DMR
+		if (!group && id && !cached[slot].name[0])
+			dmr_iddb_lookup(id, cached[slot].name, sizeof cached[slot].name);
+#endif
 	}
 	return cached[slot].name;
 }
@@ -1205,7 +1216,7 @@ static void draw_talk(const radio_view_t *v, bool label_first)
 			sb_u32(&b, v->p25.talk, 1);
 		} else {
 			bool unit = (v->p25.flags & RADIO_P25_UNIT) != 0;
-			const char *name = unit ? "" : p25_trunk_contact_name(v->p25.dst, true);
+			const char *name = unit ? "" : p25_contact_name(v->p25.dst, true);
 			const char *following = TR(HOME_STATE_P25T_FOLLOW, "Following");
 			sb_str(&b, following);
 			if (*name) {
@@ -2257,14 +2268,12 @@ static bool air_call(const radio_view_t *v, air_call_t *c)
 		c->src = p->src;
 		c->dst = p->dst;
 		c->caller_name = c->group_name = "";
-#if CONFIG_P25_TRUNK
-		if (c->played && v->ch.kind == CODEPLUG_KIND_P25_TRUNK) {
+		if (c->played) {
 			if (c->src)
-				c->caller_name = p25_trunk_contact_name(c->src, false);
+				c->caller_name = p25_contact_name(c->src, false);
 			if (!c->unit)
-				c->group_name = p25_trunk_contact_name(c->dst, true);
+				c->group_name = p25_contact_name(c->dst, true);
 		}
-#endif
 		return true;
 	}
 #endif
@@ -2801,8 +2810,8 @@ static void __attribute__((noinline)) p25_home_call(const radio_view_t *v, const
 		call.src = v->p25_last.src;
 		call.dst = v->p25_last.dst;
 		call.unit = v->p25_last.unit;
-		call.caller_name = call.src ? p25_trunk_contact_name(call.src, false) : "";
-		call.group_name = call.unit ? "" : p25_trunk_contact_name(call.dst, true);
+		call.caller_name = call.src ? p25_contact_name(call.src, false) : "";
+		call.group_name = call.unit ? "" : p25_contact_name(call.dst, true);
 	}
 	gfx_round_fill(7, y, width - 14, height, panel);
 	y += 6;

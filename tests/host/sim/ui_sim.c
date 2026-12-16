@@ -732,6 +732,17 @@ static const struct { const char *name; uint16_t first, count; } zones[3] = {
 	{ "Local repeaters", 1, 16 }, { "Simplex", 17, 12 }, { "Hotspots", 29, 12 },
 };
 typedef struct { const char *name; uint32_t id; uint8_t type; } sim_contact_t;
+#if CONFIG_P25 && CONFIG_DMR
+uint32_t dmr_iddb_serial(void) { return 0; }
+bool dmr_iddb_lookup(uint32_t id, char *out, size_t len)
+{
+	if (id != 9991234 && id != 9998800 && id != 7)
+		return false;
+	str_copy(out, len, "DB Unit");
+	return true;
+}
+#endif
+
 static const sim_contact_t contacts[] = {
 	{ "USA", 3100, CONTACT_GROUP }, { "World", 91, CONTACT_GROUP }, { "N.Amer", 93, CONTACT_GROUP },
 	{ "Mass", 3125, CONTACT_GROUP }, { "TAC 310", 310, CONTACT_GROUP }, { "Local", 9, CONTACT_GROUP },

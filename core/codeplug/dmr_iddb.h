@@ -16,6 +16,8 @@
 
 // Read (or re-read, after an upload) the database header. False if there is no database
 bool dmr_iddb_init(void);
+// Changes when the database header is reloaded, including after an upload.
+uint32_t dmr_iddb_serial(void);
 // Records in the database, 0 if none
 uint32_t dmr_iddb_count(void);
 #if CONFIG_SYSTEM_STATS

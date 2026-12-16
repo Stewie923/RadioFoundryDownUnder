@@ -385,6 +385,11 @@ unit ID. You can import multiple units through the Contacts CSV using the column
 (set to `Private`). Write the codeplug to the radio. Home then shows the caller name and talkgroup name together
 when both are available.
 
+
+For received calls on conventional and trunked P25, the radio looks up the transmitting unit in private contacts,
+then in the DMR ID database. If neither has a name, Home shows the numeric unit ID. Talkgroup names come from
+group contacts. The database shares numeric IDs with DMR, so use a private contact to override a conflicting entry.
+
 On Home, **Heard** shows the detected control-channel NAC in hexadecimal and the RFSS and site IDs in decimal.
 For example, **Heard NAC 2D2 2-106** means NAC 2D2, RFSS 2, and site 106. Dashes indicate values the radio has
 yet to receive. The NAC stays the control channel's while the radio follows a voice call.

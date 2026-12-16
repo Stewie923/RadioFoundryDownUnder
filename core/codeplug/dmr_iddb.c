@@ -352,7 +352,14 @@ static bool compact_lookup(uint32_t id, char *out, size_t len)
 }
 #endif
 
-bool dmr_iddb_init(void)
+static uint32_t iddb_serial;
+
+uint32_t dmr_iddb_serial(void)
+{
+	return __atomic_load_n(&iddb_serial, __ATOMIC_ACQUIRE);
+}
+
+static bool iddb_reload(void)
 {
 	uint8_t h[IDDB_HEADER];
 
@@ -393,6 +400,13 @@ bool dmr_iddb_init(void)
 	}
 	db.valid = true;
 	return true;
+}
+
+bool dmr_iddb_init(void)
+{
+	bool ok = iddb_reload();
+	__atomic_store_n(&iddb_serial, dmr_iddb_serial() + 1u, __ATOMIC_RELEASE);
+	return ok;
 }
 
 uint32_t dmr_iddb_count(void)
