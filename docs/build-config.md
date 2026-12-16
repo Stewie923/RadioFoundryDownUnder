@@ -143,6 +143,7 @@ below are for an STM32F4 radio.
 | `CONFIG_NXDN` | = DMR | NXDN conventional voice at 4800 and 9600 bit/s (`docs/spec/nxdn.md`): the frame codec, receive, the call layer and its engine, and the air interface under them. The radio core's NXDN mode (the VFO's mode tile, a temporary mode change, the debug link), RAM settings, the home screen; NXDN conventional channels in the codeplug (`docs/spec/nxdn-codeplug.md`); voice through the DMR side's vocoder path. Needs `DMR`. With P25 on and no lending vocoder it shares P25's engine memory |
 | `CONFIG_NXDN_SCRAMBLER` | = NXDN | 15-bit NXDN Scrambler for conventional voice calls. Needs `NXDN`. |
 | `CONFIG_POCSAG` | n | experimental receive-only pager (see [POCSAG](spec/pocsag.md)); needs P25 or NXDN and a board discriminator tap |
+| `CONFIG_P25_HOME_LAYOUTS` | y with P25 trunking and color settings on a large portrait display | Optional Call focus and Site focus [Home layouts](user/07-channels-zones-vfo.md#p25-trunked-channels) for large portrait displays |
 | `CONFIG_P25_DISCOVERY` | n | passive [P25 site finder](spec/p25-discovery.md); needs P25 trunking receive decoder |
 | `CONFIG_ACARS` | n | experimental receive-only VHF ACARS inbox, regional presets, and diagnostics. Live decoding may fail. Needs AM RX, APRS RX and an AM PCM route ([ACARS RX](spec/acars.md)) |
 | `CONFIG_WATERFALL` | n | receive-only RSSI waterfall in Custom Tools. Needs FM and a receiver that reports RSSI ([RSSI waterfall](spec/waterfall.md)) |

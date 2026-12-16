@@ -4648,6 +4648,21 @@ msgid "Idle steps"
 msgstr "Étapes de repos"
 
 #: core/ui/ui_menus.c
+msgctxt "SET_P25_HOME_CLASSIC"
+msgid "Classic"
+msgstr "Classique"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_P25_HOME_CALL"
+msgid "{Call focus|Call}"
+msgstr "{Priorité appel|Appel}"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_P25_HOME_SITE"
+msgid "{Site focus|Site}"
+msgstr "{Priorité site|Site}"
+
+#: core/ui/ui_menus.c
 msgctxt "SET_LABEL_BRIGHTNESS"
 msgid "Brightness"
 msgstr "Luminosité"
@@ -4681,6 +4696,11 @@ msgstr "Texte grand"
 msgctxt "SET_LABEL_HINT_ROW"
 msgid "Hint row"
 msgstr "Ligne d'aide"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_LABEL_P25_HOME_LAYOUT"
+msgid "P25T Home layout"
+msgstr "Accueil P25T"
 
 #: core/ui/ui_menus.c
 msgctxt "SET_LABEL_LANGUAGE"
@@ -5096,6 +5116,11 @@ msgstr "Un seul niveau de puissance"
 msgctxt "SET_WHY_NO_VIBRATION_MOTOR"
 msgid "This radio has no vibration motor"
 msgstr "Pas de vibreur"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_WHY_P25_HOME_PORTRAIT"
+msgid "Requires a large portrait display"
+msgstr "Nécessite un grand écran vertical"
 
 #: core/ui/ui_menus.c
 msgctxt "SET_WHY_COLOR_SCREENS_ONLY"
@@ -6206,6 +6231,31 @@ msgstr "Menu"
 msgctxt "PAGER_READ_ALL"
 msgid "Read all"
 msgstr "Tout lire"
+
+#: core/ui/ui_screens.c
+msgctxt "HOME_P25_DETECTED_SITE"
+msgid "Detected site"
+msgstr "Site détecté"
+
+#: core/ui/ui_screens.c
+msgctxt "HOME_P25_SITE_ID"
+msgid "Site ID"
+msgstr "Site"
+
+#: core/ui/ui_screens.c
+msgctxt "HOME_P25_LAST_HEARD"
+msgid "Last heard"
+msgstr "Dernier appel"
+
+#: core/ui/ui_screens.c
+msgctxt "HOME_P25_IDENTIFYING"
+msgid "Identifying call"
+msgstr "Identification en cours"
+
+#: core/ui/ui_screens.c
+msgctxt "HOME_P25_VOICE_CHANNEL"
+msgid "Voice channel"
+msgstr "Canal vocal"
 
 #: core/ui/ui_screens.c
 msgctxt "PAGER_ACK_ALL"

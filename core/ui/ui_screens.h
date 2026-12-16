@@ -118,6 +118,9 @@ typedef struct {
 	bool hear_all;		// hear all latched (quick tile 5 on DMR); follows the radio view where the radio has it
 	// Here, in the byte before auto_lock_s that was padding: the radio with the least RAM has none to spare in its
 	// maximal build
+#if CONFIG_P25_HOME_LAYOUTS
+	uint8_t p25_home_layout;
+#endif
 	bool label_first;	// Home's talk line: the talkgroup's name before its number (Settings > Display, a side key)
 	uint16_t auto_lock_s;	// lock the keys after this long without a key press, 0 = never (Settings > Keys)
 	bool alias_show;	// show received talker aliases (Settings > Talk & listen)
@@ -275,6 +278,9 @@ bool ui_list_body_fits(const ui_state_t *s, const ui_list_t *l);
 
 // The boot screen: the mark, the name, the owner's two boot text lines (empty: left out), board and version
 void ui_draw_splash(const char *board_name, const char *version, const char *line1, const char *line2);
+#if CONFIG_P25_HOME_LAYOUTS
+bool ui_p25_home_available(void);
+#endif
 void ui_draw_home(const radio_view_t *v, const ui_state_t *s);
 #if CONFIG_DUAL_WATCH
 // Home while dual watch runs: both channels, each with its frequency, which one PTT uses (PTT) and which one a call is

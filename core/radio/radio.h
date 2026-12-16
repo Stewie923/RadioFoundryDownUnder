@@ -620,7 +620,14 @@ typedef struct {
 #endif
 	bool tx_released;	// FM: PTT is up and the sub-audio tail runs
 #if CONFIG_P25
-	radio_p25_view_t p25;	// P25 conventional (docs/spec/p25.md 7): the call heard, the engine's transmit state
+	radio_p25_view_t p25;	// current P25 call and engine state
+#if CONFIG_P25_HOME_LAYOUTS
+	struct {
+		uint32_t src, dst;
+		uint32_t ended_ms;
+		bool unit;
+	} p25_last;
+#endif
 #endif
 #if CONFIG_NXDN
 	radio_nxdn_view_t nxdn;	// NXDN conventional (docs/spec/nxdn.md 6): the same

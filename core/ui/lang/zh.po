@@ -4650,6 +4650,21 @@ msgid "Idle steps"
 msgstr "空闲步骤"
 
 #: core/ui/ui_menus.c
+msgctxt "SET_P25_HOME_CLASSIC"
+msgid "Classic"
+msgstr "原版"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_P25_HOME_CALL"
+msgid "{Call focus|Call}"
+msgstr "{通话为主|通话}"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_P25_HOME_SITE"
+msgid "{Site focus|Site}"
+msgstr "{站点为主|站点}"
+
+#: core/ui/ui_menus.c
 msgctxt "SET_LABEL_BRIGHTNESS"
 msgid "Brightness"
 msgstr "亮度"
@@ -4683,6 +4698,11 @@ msgstr "大字体"
 msgctxt "SET_LABEL_HINT_ROW"
 msgid "Hint row"
 msgstr "提示行"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_LABEL_P25_HOME_LAYOUT"
+msgid "P25T Home layout"
+msgstr "P25T 主屏模式"
 
 #: core/ui/ui_menus.c
 msgctxt "SET_LABEL_LANGUAGE"
@@ -5098,6 +5118,11 @@ msgstr "本机只有一个功率"
 msgctxt "SET_WHY_NO_VIBRATION_MOTOR"
 msgid "This radio has no vibration motor"
 msgstr "本机无振动马达"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_WHY_P25_HOME_PORTRAIT"
+msgid "Requires a large portrait display"
+msgstr "仅用于大型显示屏"
 
 #: core/ui/ui_menus.c
 msgctxt "SET_WHY_COLOR_SCREENS_ONLY"
@@ -6208,6 +6233,31 @@ msgstr "菜单"
 msgctxt "PAGER_READ_ALL"
 msgid "Read all"
 msgstr "全部已读"
+
+#: core/ui/ui_screens.c
+msgctxt "HOME_P25_DETECTED_SITE"
+msgid "Detected site"
+msgstr "检测到的站点"
+
+#: core/ui/ui_screens.c
+msgctxt "HOME_P25_SITE_ID"
+msgid "Site ID"
+msgstr "站点"
+
+#: core/ui/ui_screens.c
+msgctxt "HOME_P25_LAST_HEARD"
+msgid "Last heard"
+msgstr "上次通话"
+
+#: core/ui/ui_screens.c
+msgctxt "HOME_P25_IDENTIFYING"
+msgid "Identifying call"
+msgstr "正在识别通话"
+
+#: core/ui/ui_screens.c
+msgctxt "HOME_P25_VOICE_CHANNEL"
+msgid "Voice channel"
+msgstr "语音信道"
 
 #: core/ui/ui_screens.c
 msgctxt "PAGER_ACK_ALL"

@@ -491,8 +491,15 @@ typedef enum {
 	// Hand mic speaker: 1 the hand microphone's speaker plays beside the radio's own, 0 only the radio's
 	// (UI_FEAT_SPEAKER_SELECT, CONFIG_SPEAKER_SELECT; settings_t.sound_flags bit SETTINGS_SOUND_HANDSET_SPK)
 	UI_SET_HANDSET_SPK,
+#if CONFIG_P25_HOME_LAYOUTS
+	UI_SET_P25_HOME_LAYOUT,	// Settings > Display, settings_t.p25_home_layout
+#endif
 	UI_SET_COUNT
 } ui_setting_t;
+
+#if CONFIG_P25_HOME_LAYOUTS
+enum { UI_P25_HOME_CLASSIC, UI_P25_HOME_CALL, UI_P25_HOME_SITE, UI_P25_HOME_COUNT };
+#endif
 
 // The value of UI_SET_SIG_STEP: the frequency in bits 0-11, the length in 10 ms units in 12-18, the step in 19-22, the event in 23-24
 #define UI_SIG_STEP(ev, k, hz, ms)	((int32_t)(((hz) & 0xFFFu) | ((((ms) / 10u) & 0x7Fu) << 12) | (((k) & 15u) << 19) | (((ev) & 3u) << 23)))

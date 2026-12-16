@@ -322,6 +322,12 @@ static __attribute__((noinline)) int32_t setting_get_flash(uint8_t id)
 		return (SETTINGS_FIELD(ui_flags) & ui_flag(id)) != 0;
 	case UI_SET_VIBRATE:
 		return (SETTINGS_FIELD(ui_flags) & SETTINGS_UI_NO_VIBRATE) == 0;
+#if CONFIG_P25_HOME_LAYOUTS
+	case UI_SET_P25_HOME_LAYOUT: {
+		uint8_t layout = SETTINGS_FIELD(p25_home_layout);
+		return layout < UI_P25_HOME_COUNT ? layout : UI_P25_HOME_CLASSIC;
+	}
+#endif
 	case UI_SET_THEME:
 		return settings_theme_of(SETTINGS_FIELD(theme));
 	case UI_SET_ACCENT:
@@ -501,6 +507,13 @@ bool ui_svc_setting_set(uint8_t id, int32_t value)
 		st->bt_off = value == 0;
 		settings_end(hal_millis());
 		return true;
+#if CONFIG_P25_HOME_LAYOUTS
+	case UI_SET_P25_HOME_LAYOUT:
+		st = settings_begin();
+		st->p25_home_layout = value >= 0 && value < UI_P25_HOME_COUNT ? (uint8_t)value : UI_P25_HOME_CLASSIC;
+		settings_end(hal_millis());
+		return true;
+#endif
 	case UI_SET_THEME:
 	case UI_SET_ACCENT:
 	case UI_SET_STRIP:

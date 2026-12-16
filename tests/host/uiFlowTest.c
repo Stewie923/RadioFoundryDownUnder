@@ -13,6 +13,7 @@
 #include "sim/ui_sim.h"
 #include "ui/ui_app.h"
 #include "ui/ui_screens.h"
+#include "ui/ui_svc.h"
 #include "ui/gfx.h"
 #include "ui/i18n.h"
 #include "ui/gfx.h"
@@ -2703,10 +2704,42 @@ static int check_satellite_path_endpoint_colors(void)
 }
 #endif
 
+#if CONFIG_P25_HOME_LAYOUTS
+static int check_p25_home_layouts(void)
+{
+	static const char setup[] = "p25t:3,201 p25site:ABC,253,247 p25rx:9991234,201";
+	const sim_geom_t *geom = sim_geom_find("240x320i10x5");
+	char err[200] = "";
+	sim_reset(geom, SIM_MAP_K);
+	if (!sim_run(setup, err, sizeof err) ||
+	    !sim_run("expect:shows=Heard_NAC expect:hides=Detected_site", err, sizeof err) ||
+	    !sim_run("ok 7 2 up up expect:shows=Classic ok back back back", err, sizeof err) ||
+	    !sim_run("expect:screen=home expect:shows=Detected_site expect:shows=Main_Ops expect:shows=Q1ABC",
+		     err, sizeof err) ||
+	    !sim_run("p25rxend p25t:2,201 p25site:ABC,253,247 wait:17000 expect:shows=Last_heard expect:shows=ago",
+		     err, sizeof err) ||
+	    !sim_run("ok 7 2 up up ok back back back reboot", err, sizeof err) ||
+	    !sim_run(setup, err, sizeof err) ||
+	    !sim_run("expect:shows=Detected_site expect:shows=Voice_channel expect:shows=Receiving",
+		     err, sizeof err) ||
+	    ui_svc_setting_get(UI_SET_P25_HOME_LAYOUT) != UI_P25_HOME_SITE ||
+	    !sim_run("p25rx:9991234,201,e expect:shows=Encrypted", err, sizeof err) ||
+	    !sim_run("ok 7 2 up up ok back back back expect:shows=Heard_NAC", err, sizeof err)) {
+		printf("FAIL P25T Home layout: %s\n", err);
+		return 1;
+	}
+	return 0;
+}
+#endif
+
 int main(void)
 {
 	if (check_name_is_id() != 0)
 		return 1;
+#if CONFIG_P25_HOME_LAYOUTS
+	if (check_p25_home_layouts() != 0)
+		return 1;
+#endif
 #if CONFIG_SATELLITE_TLE
 	if (check_satellite_countdowns() != 0)
 		return 1;

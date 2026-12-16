@@ -389,6 +389,21 @@ On Home, **Heard** shows the detected control-channel NAC in hexadecimal and the
 For example, **Heard NAC 2D2 2-106** means NAC 2D2, RFSS 2, and site 106. Dashes indicate values the radio has
 yet to receive. The NAC stays the control channel's while the radio follows a voice call.
 
+On a large color portrait display, choose **Settings > Display > P25T Home layout**. Press **OK** to cycle
+through the layouts. The radio saves your choice when you change it.
+
+- **Classic** keeps the original layout and is the default.
+- **Call focus** gives the talkgroup and caller more room. When a call ends, **Last heard** shows the last
+  call the radio played on the channel and how long ago it ended.
+- **Site focus** puts the detected NAC, RFSS, and Site ID first and shows signal strength of the control or
+  voice channel. It keeps a smaller call card below.
+
+![Call focus on P25T Home](../ux/screens/240x320i10x5/p25_home_call.png)
+![Site focus on P25T Home](../ux/screens/240x320i10x5/p25_home_site.png)
+
+The expanded layouts use your current color theme. Large text, dual watch, and the transmit and request screens
+keep their regular layouts.
+
 Control-channel acquisition accepts both ordinary status broadcasts and explicit multi-block network/site status.
 The configured system identity still has to match; receive-only operation never registers with the system.
 

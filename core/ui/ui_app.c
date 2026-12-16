@@ -2055,6 +2055,9 @@ void ui_app_init(void)
 					  UI_SET_UPDOWN_HOME, UI_SET_LABEL_FIRST, UI_SET_LOW_BATTERY, UI_SET_AUTO_OFF_MIN, UI_SET_THEME, UI_SET_ACCENT,
 					  UI_SET_STRIP, UI_SET_VIBRATE, UI_SET_VOLUME, UI_SET_LANGUAGE,
 					  UI_SET_KNOB_WHEN_LOCKED,
+#if CONFIG_P25_HOME_LAYOUTS
+					  UI_SET_P25_HOME_LAYOUT,
+#endif
 #if CONFIG_DUAL_WATCH
 					  UI_SET_DUAL_TALK_BACK,
 #endif
@@ -2146,6 +2149,11 @@ void ui_apply_setting(uint8_t id, int32_t v)
 		ui_st.ptt_locked = v != 0;
 		ui_svc_ptt_block(ui_st.locked && !ui_st.ptt_locked);
 		break;
+#if CONFIG_P25_HOME_LAYOUTS
+	case UI_SET_P25_HOME_LAYOUT:
+		ui_st.p25_home_layout = v >= 0 && v < UI_P25_HOME_COUNT ? (uint8_t)v : UI_P25_HOME_CLASSIC;
+		break;
+#endif
 	case UI_SET_THEME:
 		ui_theme_set((uint8_t)v);
 		break;

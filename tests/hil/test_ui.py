@@ -615,6 +615,30 @@ def ui_flags(r):
     return as_int(storage(r).get("settings.ui_flags"))
 
 
+@pytest.mark.feature("p25_home_layouts")
+def test_p25_home_layout_setting(home):
+    """The on-radio menu cycles through the three saved layouts and restores the original choice."""
+    r = home
+    key = "settings.p25_home_layout"
+    before = as_int(storage(r).get(key))
+    if before is None:
+        skip("not_built", "the firmware does not expose the P25T Home layout setting")
+    if before not in (0, 1, 2):
+        skip("state", "the P25T Home layout has an unknown stored value")
+    row = "ok 7 2 up up ok"
+    try:
+        for offset in range(1, 4):
+            settings_keys(r, row)
+            expected = (before + offset) % 3
+            r.wait_for(lambda v: as_int(v.get(key)) == expected, sections=("storage",),
+                       what=f"P25T Home layout {expected}")
+    finally:
+        current = as_int(storage(r).get(key))
+        if current in (0, 1, 2):
+            for _ in range((before - current) % 3):
+                settings_keys(r, row)
+
+
 @pytest.mark.feature("ui_color")
 def test_theme_is_kept(home):
     """Settings > Display > Theme: Light is stored (settings.theme) and the screen changes; back to Dark after."""

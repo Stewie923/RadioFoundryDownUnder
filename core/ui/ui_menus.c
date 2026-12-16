@@ -8616,6 +8616,14 @@ static const set_item_t s_sigtones[] = {
 	ACTION(TRN(SIG_ROW_IDLE_STEPS, "Idle steps"), "signaling chain frequency length pitch channel free", SA_SIG_IDLE),
 };
 #endif
+#if CONFIG_P25_HOME_LAYOUTS
+static const int16_t v_p25_home[] = { UI_P25_HOME_CLASSIC, UI_P25_HOME_CALL, UI_P25_HOME_SITE };
+static const tr_id_t n_p25_home[] = {
+	TRN(SET_P25_HOME_CLASSIC, "Classic"),
+	TRN(SET_P25_HOME_CALL, TEXT_ALT_OPEN "Call focus" TEXT_ALT_NEXT "Call" TEXT_ALT_CLOSE),
+	TRN(SET_P25_HOME_SITE, TEXT_ALT_OPEN "Site focus" TEXT_ALT_NEXT "Site" TEXT_ALT_CLOSE),
+};
+#endif
 static const set_item_t s_display[] = {
 	NUMBER(TRN(SET_LABEL_BRIGHTNESS, "Brightness"), "backlight", UI_SET_BRIGHTNESS, 10, 100, 10, "%"),
 	LIST(TRN(SET_LABEL_BACKLIGHT_DIM_OFF, "Backlight Dim/Off"), "timeout", UI_SET_BACKLIGHT_S, v_backlight,
@@ -8630,6 +8638,10 @@ static const set_item_t s_display[] = {
 #if CONFIG_DMR
 	TOGGLE(TRN(SET_LABEL_TG_NAME_FIRST, "Talkgroup name first"), "talk line label TG number Home",
 		UI_SET_LABEL_FIRST),
+#endif
+#if CONFIG_P25_HOME_LAYOUTS
+	LIST(TRN(SET_LABEL_P25_HOME_LAYOUT, "P25T Home layout"), "p25 trunk call site", UI_SET_P25_HOME_LAYOUT,
+	     v_p25_home, n_p25_home),
 #endif
 	// Last, so the rows above keep their places; its search words are "language" in other languages, for a user who
 	// can't read the English
@@ -9324,6 +9336,12 @@ static const char *set_why_not(const set_item_t *s)
 	case UI_SET_VIBRATE:
 		return feats() & UI_FEAT_VIBRATE ? NULL :
 			TR(SET_WHY_NO_VIBRATION_MOTOR, "This radio has no vibration motor");
+#if CONFIG_P25_HOME_LAYOUTS
+	case UI_SET_P25_HOME_LAYOUT:
+		// A landscape-capable radio can choose its portrait layout while the display is rotated.
+		return ui_p25_home_available() || (gfx_bpp() != 1 && gfx_width() >= 300 && gfx_height() >= 220) ? NULL :
+			TR(SET_WHY_P25_HOME_PORTRAIT, "Requires a large portrait display");
+#endif
 	case UI_SET_THEME:
 	case UI_SET_ACCENT:
 	case UI_SET_STRIP:

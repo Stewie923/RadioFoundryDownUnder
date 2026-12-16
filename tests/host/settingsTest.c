@@ -138,7 +138,7 @@ static void test_settings_basic(void)
 	CHECK(st.load == SETTINGS_DEFAULTS && st.seq == 0);
 	settings_read(&s);
 	CHECK(s.brightness == 100 && s.squelch == SETTINGS_UNSET8 && s.beeps == 1);
-	CHECK(s.satellite_index == SETTINGS_UNSET8);
+	CHECK(s.satellite_index == SETTINGS_UNSET8 && s.p25_home_layout == 0);
 	CHECK((s.accent & SETTINGS_AUDIO_MASK) == 0);	// noise reduction on, AGC off (a record from before them: also 0)
 	// Zone shares accepted by default, and by a record that stored the old Off (0) or Ask (1); only 2 turns them off
 	CHECK(s.zs_offers == 0 && settings_zs_accept(&s));
@@ -152,6 +152,7 @@ static void test_settings_basic(void)
 	w->pager_trigger_ric = 123456;
 	w->pager_trigger_digits = 12;
 	w->pager_trigger_channel = 188;
+	w->p25_home_layout = 2;
 	w->squelch = 3;
 	strcpy(w->radio_name, "Q0TEST");
 	w->accent = SETTINGS_AUDIO_NO_NOISE_REDUCTION | SETTINGS_AUDIO_AGC | 3u;	// beside a highlight color
@@ -180,6 +181,7 @@ static void test_settings_basic(void)
 	settings_read(&s);
 	CHECK(st.load == SETTINGS_LOADED && st.seq == 2);
 	CHECK(s.pager_trigger_ric == 123456 && s.pager_trigger_digits == 12 && s.pager_trigger_channel == 188);
+	CHECK(s.p25_home_layout == 2);
 	CHECK(s.vfo_rx_hz == 146520000 && s.squelch == 4 && strcmp(s.radio_name, "Q0TEST") == 0);
 	CHECK(s.accent == (SETTINGS_AUDIO_NO_NOISE_REDUCTION | SETTINGS_AUDIO_AGC | 3u));
 
@@ -1038,7 +1040,7 @@ static void test_settings_layout(void)
 		{ offsetof(settings_t, sig_dmr), 400 },
 		{ offsetof(settings_t, sig_fm), 403 },
 		{ offsetof(settings_t, bt_off), 406 },
-		{ offsetof(settings_t, reserved11), 407 },
+		{ offsetof(settings_t, p25_home_layout), 407 },
 		{ offsetof(settings_t, aes_mi_res), 408 },
 		{ offsetof(settings_t, pager_trigger_ric), 412 },
 	};

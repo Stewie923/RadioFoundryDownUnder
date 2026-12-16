@@ -3085,6 +3085,9 @@ void sim_reset(const sim_geom_t *g, sim_map_t map)
 	ui_svc_setting_set(UI_SET_AUTO_OFF_MIN, 0);
 	ui_svc_setting_set(UI_SET_LOW_BATTERY, 15);
 	ui_svc_setting_set(UI_SET_THEME, 0);
+#if CONFIG_P25_HOME_LAYOUTS
+	ui_svc_setting_set(UI_SET_P25_HOME_LAYOUT, UI_P25_HOME_CLASSIC);
+#endif
 	ui_svc_setting_set(UI_SET_ACCENT, 0);
 	ui_svc_setting_set(UI_SET_STRIP, 1);
 	ui_svc_setting_set(UI_SET_ALIAS_SHOW, 1);
@@ -3905,6 +3908,14 @@ static bool run_token(char *t, char *err, size_t len)
 	}
 #endif
 	if (strcmp(t, "p25rxend") == 0) {
+#if CONFIG_P25_HOME_LAYOUTS
+		if (view.ch.kind == CODEPLUG_KIND_P25_TRUNK && (view.p25.flags & RADIO_P25_PLAYED)) {
+			view.p25_last.src = view.p25.src;
+			view.p25_last.dst = view.p25.dst;
+			view.p25_last.ended_ms = now_ms;
+			view.p25_last.unit = (view.p25.flags & RADIO_P25_UNIT) != 0;
+		}
+#endif
 		view.p25.flags &= (uint8_t)~(RADIO_P25_RX | RADIO_P25_PLAYED | RADIO_P25_ENC);
 		view.state = RS_IDLE;
 		view.last_rx_ms = now_ms;

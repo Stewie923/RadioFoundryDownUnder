@@ -348,6 +348,18 @@ bench transmitters, the radio only receives on a listen-only system): the contro
 while a second transmitter plays that call on the voice channel. The last two have run on a radio; the first needs a
 live system.
 
+### Home layouts
+
+**Settings > Display > P25T Home layout** selects Classic, Call focus, or Site focus on a large color portrait display.
+Classic is the default. The expanded layouts share the same receive state. Call focus puts the call first, and Site focus
+puts detected NAC, RFSS, and Site ID first and adds a signal meter. The values remain tied to the control channel
+during a voice call. Unknown site details show dashes.
+
+A call that played remains visible as Last heard with its age when reception ends. The radio discards it when the
+channel's P25 receiver stops. Encrypted or filtered calls do not replace the last played call. Home uses Classic
+when it needs to show a transmit, registration, or request state, or when large text or dual watch is active.
+The debug link's storage view reports the saved choice as settings.p25_home_layout.
+
 ## 8. Bench tools
 
 `tools/bench/p25tool.py` (the firmware's own code built for the host) writes a control channel for the bench to play

@@ -7223,12 +7223,30 @@ static bool air_running(void)
 }
 
 // The engine's view into the radio view. True when it changed
-static bool air_poll(radio_sm_t *sm)
+static bool air_poll(radio_sm_t *sm, uint32_t now_ms)
 {
 #if CONFIG_NXDN
 	if (nxdn_now(sm)) {
 		return radio_nxdn_poll(&sm->view.nxdn);
 	}
+#endif
+#if CONFIG_P25_HOME_LAYOUTS
+	if (sm->view.ch.kind == CODEPLUG_KIND_P25_TRUNK) {
+		radio_view_t *v = &sm->view;
+		bool updated = radio_p25_poll(&v->p25);
+		if (v->p25.flags & RADIO_P25_PLAYED) {
+			v->p25_last.src = v->p25.src;
+			v->p25_last.dst = v->p25.dst;
+			v->p25_last.unit = (v->p25.flags & RADIO_P25_UNIT) != 0;
+			v->p25_last.ended_ms = 0;
+		} else if (v->p25_last.dst && !v->p25_last.ended_ms) {
+			v->p25_last.ended_ms = now_ms != 0 ? now_ms : 1;
+			updated = true;
+		}
+		return updated;
+	}
+#else
+	(void)now_ms;
 #endif
 #if CONFIG_P25
 	return radio_p25_poll(&sm->view.p25);
@@ -7318,6 +7336,9 @@ static void air_stop(radio_sm_t *sm)
 	sm->view.p25.tx = AIR_TX_IDLE;
 	sm->view.p25.trunk = RADIO_P25_TRUNK_OFF;
 #endif
+#if CONFIG_P25_HOME_LAYOUTS
+	sm->view.p25_last.ended_ms = sm->view.p25_last.dst = 0;
+#endif
 #if CONFIG_NXDN
 	sm->view.nxdn.flags &= (uint8_t)~(RADIO_NXDN_ON | RADIO_NXDN_RX | RADIO_NXDN_PLAYED);
 	sm->view.nxdn.tx = AIR_TX_IDLE;
@@ -7368,7 +7389,7 @@ static void air_key(radio_sm_t *sm, uint32_t now_ms, uint32_t hz)
 		deny(sm, TXDENY_REFUSED);	// AIR_TX_DONE already: the tick switches off
 		return;
 	}
-	air_poll(sm);			// the engine's transmit state in the view now, not at the next tick
+	air_poll(sm, now_ms);			// the engine's transmit state in the view now, not at the next tick
 	changed(sm);
 }
 
@@ -7485,7 +7506,7 @@ static void air_tick(radio_sm_t *sm, uint32_t now_ms)
 {
 	const radio_air_ops_t *o = air_ops(sm);
 
-	if (air_poll(sm)) {
+	if (air_poll(sm, now_ms)) {
 		changed(sm);
 	}
 	if (sm->air_tx && o->tx_state() == AIR_TX_DONE) {

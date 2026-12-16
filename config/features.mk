@@ -345,6 +345,7 @@ endif
 # channel grants followed, and where the system allows it registration, voice requests and transmit on the grant
 # (core/p25/p25_follow.c, docs/spec/p25-trunking.md). Needs P25
 CONFIG_P25_TRUNK ?= $(CONFIG_P25)
+CONFIG_P25_HOME_LAYOUTS ?= $(if $(and $(filter y,$(CONFIG_P25_TRUNK)),$(filter y,$(CONFIG_UI_COLOR)),$(filter y,$(CONFIG_UI_SETTINGS)),$(P25_HOME_PANEL)),y,n)
 # P25 Phase 2 (TDMA) receive: the outbound voice channel's bursts, its MAC signaling and voice decoded for one of its
 # two slots (core/p25/p25p2*.c, docs/spec/p25-phase2.md), where the follower takes a grant on such a carrier. Needs
 # P25_TRUNK and DMR (the voice is the DMR vocoder's)
@@ -360,11 +361,17 @@ CONFIG_SATELLITE_TLE ?= $(if $(filter y,$(CONFIG_DEBUGLINK)),y,n)
 
 FEATURES := USB_SERIAL_REQUEST FM SUBTONE DMR DMR_PRIVACY DMR_AES DMR_GPS DMR_SMS DMR_TMS DMR_ARS DMR_LRRP DMR_EMERGENCY DMR_ROAMING DMR_TRUNK DMR_TRUNK_TX DMR_TRUNK_SUPL DMR_TRUNK_GW VOICE_CAPTURE DMR_IP_GATEWAY ZONE_SHARE DMR_UDP_COMPRESS NET_TCP NET_KISS NET_HTTP NET_WEBCTL NET_RIGCTL NET_APRSIS NET_USRP MDNS TFTP TFTP_IDDB IDDB_COMPACT DMR_CONTROL_STATION SNMP SFR TASK_STACKS \
 	USB HOSTLINK USB_NETWORK NET_PPP HOTSPOT HOTSPOT_SPLIT DEBUGLINK DEBUGLINK_DMRIP DEBUG_MEM CPS_OPENFW CPS_FAST VFO DIAG BENCH_DIAG FONT_XL FONT_AA FONT_BIG LANG_ES LANG_IT LANG_FR LANG_ZH CJK_GLYPHS LANG_DEFAULT_ES LANG_DEFAULT_IT LANG_DEFAULT_FR LANG_DEFAULT_ZH UI_COLOR UI_SETTINGS SCAN DUAL_WATCH BEEP SIG_TONES FM_TX_TONES DTMF \
-	RX_EXT VOX REF_TRIM SPEAKER_SELECT VIBRATE BT_PTT GPS STUB_ENTRY NAND_STORAGE CRASH_LOG CRASH_SCREEN SUPPORT_INFO FAULT_TRACE AM_RX BCAST_FM APRS APRS_AFSK APRS_RX APRS_IGATE GPS_SKY SATELLITE_TLE KEY_ASSIGN CHANNEL_LIST CHANNEL_EDIT ZONE_EDIT CONTACT_EDIT P25 P25_TRUNK P25_PHASE2 NXDN NXDN_SCRAMBLER POCSAG PAGER_TRIGGER PAGER_TX P25_DISCOVERY WATERFALL ACARS SYSTEM_STATS SMARTSCAN
+	RX_EXT VOX REF_TRIM SPEAKER_SELECT VIBRATE BT_PTT GPS STUB_ENTRY NAND_STORAGE CRASH_LOG CRASH_SCREEN SUPPORT_INFO FAULT_TRACE AM_RX BCAST_FM APRS APRS_AFSK APRS_RX APRS_IGATE GPS_SKY SATELLITE_TLE KEY_ASSIGN CHANNEL_LIST CHANNEL_EDIT ZONE_EDIT CONTACT_EDIT P25 P25_TRUNK P25_HOME_LAYOUTS P25_PHASE2 NXDN NXDN_SCRAMBLER POCSAG PAGER_TRIGGER PAGER_TX P25_DISCOVERY WATERFALL ACARS SYSTEM_STATS SMARTSCAN
 
 # The panel's width in pixels: the display class the board's board.toml names (hardware.gallery = "160x128", the width
 # first). Empty when it names none, which counts as a narrow panel
 PANEL_W := $(shell sed -n 's/^gallery = "\([0-9][0-9]*\)x.*/\1/p' boards/$(BOARD)/board.toml 2>/dev/null)
+PANEL_H := $(shell sed -n 's/^gallery = "[0-9][0-9]*x\([0-9][0-9]*\).*/\1/p' boards/$(BOARD)/board.toml 2>/dev/null)
+# The expanded P25 Home layouts need this portrait area, including on a panel used in its rotated orientation.
+P25_HOME_PANEL := $(shell awk 'BEGIN { if (($(or $(PANEL_W),0) >= 220 && $(or $(PANEL_H),0) >= 300) || ($(or $(PANEL_W),0) >= 300 && $(or $(PANEL_H),0) >= 220)) print "y" }')
+ifeq ($(P25_HOME_PANEL),)
+BOARD_UNSUPPORTED += P25_HOME_LAYOUTS	# needs a large portrait display
+endif
 # The 9x18 font is drawn only in the 220 px and wider display class (core/ui/ui_screens.c), so a narrower panel can't
 # use FONT_BIG: ci's maximal configuration leaves it off and the feature matrix shows it unsupported, with no line in
 # the board's config.mk (tools/boards.py reads this reason too)
@@ -456,6 +463,7 @@ $(if $(and $(call feature_on,WATERFALL),$(if $(call feature_on,FM),,x)),$(error 
 $(if $(and $(call feature_on,PAGER_TRIGGER),$(if $(call feature_on,POCSAG),,x)),$(error CONFIG_PAGER_TRIGGER=y needs CONFIG_POCSAG=y))
 $(if $(and $(call feature_on,P25_DISCOVERY),$(if $(call feature_on,P25_TRUNK),,x)),$(error CONFIG_P25_DISCOVERY=y needs CONFIG_P25_TRUNK=y))
 $(if $(and $(call feature_on,P25_TRUNK),$(if $(call feature_on,P25),,x)),$(error CONFIG_P25_TRUNK=y needs CONFIG_P25=y))
+$(if $(call feature_on,P25_HOME_LAYOUTS),$(if $(and $(call feature_on,P25_TRUNK),$(call feature_on,UI_COLOR),$(call feature_on,UI_SETTINGS)),,$(error CONFIG_P25_HOME_LAYOUTS=y needs CONFIG_P25_TRUNK=y, CONFIG_UI_COLOR=y and CONFIG_UI_SETTINGS=y)))
 $(if $(and $(call feature_on,P25_PHASE2),$(if $(and $(call feature_on,P25_TRUNK),$(call feature_on,DMR)),,x)),$(error CONFIG_P25_PHASE2=y needs CONFIG_P25_TRUNK=y and CONFIG_DMR=y))
 $(if $(and $(call feature_on,P25),$(if $(call feature_on,DMR),,x)),$(error CONFIG_P25=y needs CONFIG_DMR=y (its talk groups are the codeplug's contacts)))
 $(if $(and $(call feature_on,NXDN),$(if $(call feature_on,DMR),,x)),$(error CONFIG_NXDN=y needs CONFIG_DMR=y (its voice is the DMR vocoder's)))

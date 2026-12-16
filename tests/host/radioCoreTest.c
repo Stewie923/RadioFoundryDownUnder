@@ -9233,6 +9233,11 @@ static void test_p25_trunk(void)
 	CHECK(strstr(buf, "p25t.tg=201\np25t.src=1001\n") != NULL && strstr(buf, "p25t.follows=1\n") != NULL);
 	CHECK(fair[0].begins == 0 && fair[0].keyed_violations == 0);
 
+#if CONFIG_P25_HOME_LAYOUTS
+	CHECK(sm.view.p25_last.src == 1001 && sm.view.p25_last.dst == 201 && !sm.view.p25_last.unit &&
+	      sm.view.p25_last.ended_ms != 0);
+#endif
+
 	// Another talk group's grant: heard on the control channel, not followed
 	site.grant_tg = 300;
 	run(600);
@@ -9249,6 +9254,9 @@ static void test_p25_trunk(void)
 	CHECK(hw.rx_hz == TS_CC1 && v->trunk == RADIO_P25_TRUNK_CONTROL);
 	p25t_view_text(buf, sizeof buf);
 	CHECK(strstr(buf, "p25t.refused=1\np25t.refused_tg=201\n") != NULL && strstr(buf, "p25t.follows=0\n") != NULL);
+#if CONFIG_P25_HOME_LAYOUTS
+	CHECK(!sm.view.p25_last.ended_ms && !sm.view.p25_last.dst);
+#endif
 	site.grant_enc = false;
 	stored_trunk.sys.options = 0;
 
