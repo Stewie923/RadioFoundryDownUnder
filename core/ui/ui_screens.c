@@ -2771,7 +2771,21 @@ static void p25_home_site(const radio_p25_view_t *p, int y, int width, color_t p
 	const ui_layout_t *L = &ui_layout;
 	const unsigned values[] = { p->control_nac, p->rfss, p->site };
 	bool acquired = p->trunk == RADIO_P25_TRUNK_CONTROL || p->trunk == RADIO_P25_TRUNK_VOICE;
-	gfx_text(L->tiny, 8, y, TR(HOME_P25_DETECTED_SITE, "Detected site"), ui_col.dim);
+	int room = width - 16;
+	if (p->trunk == RADIO_P25_TRUNK_CONTROL) {
+		char rate[16];
+		sbuf_t b;
+		sb_init(&b, rate, sizeof rate);
+		if (p->tsbk_rate_valid)
+			sb_u32(&b, p->tsbk_rate, 1);
+		else
+			sb_str(&b, "--");
+		sb_str(&b, " TSBK/s");
+		int tw = gfx_text_width(L->tiny, rate);
+		gfx_text(L->tiny, width - 8 - tw, y, rate, ui_col.fg);
+		room -= tw + L->tiny->w;
+	}
+	p25_home_text(L->tiny, 8, y, room, TR(HOME_P25_DETECTED_SITE, "Detected site"), ui_col.dim);
 	y += L->tiny->h + 1;
 	for (unsigned i = 0; i < 3; i++) {
 		int pitch = (width - 12) / 3;

@@ -9,6 +9,10 @@
 #include <stdbool.h>
 #include "codeplug/codeplug.h"
 #include "config.h"
+#if CONFIG_P25_DISCOVERY
+#include "p25/p25_follow.h"
+#define RADIO_P25_ROAM_HISTORY 6
+#endif
 #if CONFIG_SATELLITE_TLE
 #include "satellite/path.h"
 #include "satellite/store.h"
@@ -649,7 +653,10 @@ typedef struct {
 	bool pager_trigger_failed;
 #endif
 #if CONFIG_P25_DISCOVERY
-	bool discovery_listening, discovery_listen_failed;
+	uint32_t p25_control_hz;
+	p25_roam_site_t p25_neighbors[P25_FOLLOW_LEARN], p25_roam_history[RADIO_P25_ROAM_HISTORY];
+	uint8_t p25_neighbor_count, p25_roam_history_count;
+	bool discovery_listening, discovery_listen_failed, p25_roaming;
 #endif
 #if CONFIG_ACARS
 	acars_state_t acars_state;
@@ -687,6 +694,7 @@ void radio_get_view(radio_view_t *v);
 #if CONFIG_P25_DISCOVERY
 #include "p25/p25_discovery.h"
 void radio_req_discovery(uint32_t start, uint32_t end);
+void radio_req_p25_roam(uint32_t start, uint32_t end); // both zero selects NSW Preset
 void radio_req_discovery_listen(unsigned index);
 void radio_discovery_status(p25_discovery_status_t *out);
 bool radio_discovery_result(unsigned index, p25_discovery_site_t *out);

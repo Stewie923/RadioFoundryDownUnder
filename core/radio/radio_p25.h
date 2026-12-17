@@ -87,6 +87,10 @@ typedef struct {
 	uint16_t rx_nac;	// configured receive NAC (0xF7E: any)
 #if CONFIG_P25_TRUNK
 	uint16_t control_nac;	// received control NAC, valid in CONTROL or VOICE
+#if CONFIG_P25_HOME_LAYOUTS
+	uint8_t tsbk_rate;
+	bool tsbk_rate_valid;
+#endif
 	uint8_t rfss, site;	// received RFSS and site IDs, 0xFF until known
 #endif
 	uint8_t trunk;		// RADIO_P25_TRUNK_*
@@ -181,7 +185,8 @@ bool radio_p25_in_force(radio_p25_settings_t *out);
 // Radio task. begin: the board tuned in its digital mode, its DMR stack stopped. False: no memory, no provider or
 // no fit (P25 then receives nothing and refuses PTT)
 #if CONFIG_P25_DISCOVERY
-bool radio_p25_begin_discovered(unsigned index);
+bool radio_p25_roam_neighbors(p25_roam_site_t out[], uint8_t *count);
+bool radio_p25_begin_discovered(unsigned index, bool roam);
 #endif
 #if CONFIG_PAGER_TRIGGER
 bool radio_p25_begin_passive(const channel_t *ch, uint16_t number);

@@ -6,6 +6,36 @@
 #include "air/air_session.h"
 #include <string.h>
 
+// NSW control frequencies in Hz, deduplicated from the supplied list below 430 MHz.
+static const uint32_t nsw_control_hz[] = {
+	413112500u, 413187500u, 415050000u, 415112500u, 415387500u, 416075000u,
+	416100000u, 416112500u, 416125000u, 416137500u, 416162500u, 416175000u,
+	416187500u, 416250000u, 416262500u, 416287500u, 416300000u, 416312500u,
+	416337500u, 416412500u, 416462500u, 416475000u, 416487500u, 416512500u,
+	416525000u, 416537500u, 416700000u, 416812500u, 416875000u, 416887500u,
+	416925000u, 416950000u, 417262500u, 417337500u, 417450000u, 417475000u,
+	417512500u, 418525000u, 418650000u, 418675000u, 418825000u, 418925000u,
+	419000000u, 419012500u, 419025000u, 419037500u, 419050000u, 419062500u,
+	419075000u, 419087500u, 419100000u, 419112500u, 419125000u, 419137500u,
+	419150000u, 419162500u, 419175000u, 419187500u, 419200000u, 419212500u,
+	419225000u, 419237500u, 419350000u, 419400000u, 419437500u, 419475000u,
+	419500000u, 419512500u, 419525000u, 419537500u, 419550000u, 419562500u,
+	419575000u, 419587500u, 419600000u, 419612500u, 419625000u, 419637500u,
+	419650000u, 419662500u, 419675000u, 419687500u, 419700000u, 419712500u,
+	419725000u, 419737500u, 419775000u, 419912500u, 420275000u, 420287500u,
+	420300000u, 420312500u, 420325000u, 420337500u, 420350000u, 420362500u,
+	420375000u, 420387500u, 420400000u, 420412500u, 420425000u, 420437500u,
+	420462500u, 420475000u, 420487500u, 420500000u, 421512500u, 421525000u,
+	421625000u, 421675000u, 422250000u, 422262500u, 422275000u, 422287500u,
+	422300000u, 422312500u, 422325000u, 422337500u, 422350000u, 422375000u,
+	422387500u, 422400000u, 422412500u, 422425000u, 422437500u, 422450000u,
+	422462500u, 422475000u, 422500000u, 423512500u, 423562500u, 423575000u,
+	423587500u, 423600000u, 423625000u, 423687500u, 423700000u,
+};
+#define NSW_CONTROL_COUNT (sizeof nsw_control_hz / sizeof nsw_control_hz[0])
+_Static_assert(NSW_CONTROL_COUNT == 137, "NSW preset channel count");
+
+static bool nsw_scan;
 static p25_discovery_status_t status;
 static p25_discovery_site_t sites[P25_DISCOVERY_MAX];
 static p25_discovery_detail_t details[P25_DISCOVERY_DETAILS];
@@ -111,6 +141,15 @@ bool p25_discovery_begin(const hal_air_t *air, uint32_t start, uint32_t end)
 	receive_only.rx_restart = air->rx_restart;
 	status = (p25_discovery_status_t){ .start = start, .end = end, .hz = start, .held = true, .scanning = true };
 	used = 0;
+	nsw_scan = false;
+	return true;
+}
+
+bool p25_discovery_begin_nsw(const hal_air_t *air)
+{
+	if (!p25_discovery_begin(air, nsw_control_hz[0], nsw_control_hz[NSW_CONTROL_COUNT - 1]))
+		return false;
+	nsw_scan = true;
 	return true;
 }
 
@@ -163,7 +202,12 @@ void p25_discovery_finish_frequency(int16_t rssi)
 		}
 	} else if (p25_discovery_signal()) ++status.partial;
 	++status.checked;
-	if (status.end - status.hz < P25_DISCOVERY_STEP) status.scanning = false;
+	if (nsw_scan) {
+		if (status.checked < NSW_CONTROL_COUNT)
+			status.hz = nsw_control_hz[status.checked];
+		else
+			status.scanning = false;
+	} else if (status.end - status.hz < P25_DISCOVERY_STEP) status.scanning = false;
 	else status.hz += P25_DISCOVERY_STEP;
 }
 

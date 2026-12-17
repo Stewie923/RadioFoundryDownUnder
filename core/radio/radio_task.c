@@ -406,7 +406,7 @@ static void radio_task(void *arg)
 				}
 #endif
 #if CONFIG_P25_DISCOVERY
-				if (req.type == RREQ_P25_DISCOVERY || req.type == RREQ_P25_DISCOVERY_LISTEN || sm.discovery_held) {
+				if (req.type == RREQ_P25_DISCOVERY || req.type == RREQ_P25_ROAM || req.type == RREQ_P25_DISCOVERY_LISTEN || sm.discovery_held) {
 					if (req.type == RREQ_SETTINGS) deferred_settings = true;
 #if CONFIG_DMR
 					if (req.type == RREQ_WAKE) wake_posted = false;
@@ -1035,6 +1035,7 @@ void radio_req_waterfall(uint32_t center_hz, uint32_t step_hz)
 void radio_req_waterfall_pause(void) { post(RREQ_WATERFALL, -1, 0); }
 #endif
 #if CONFIG_P25_DISCOVERY
+void radio_req_p25_roam(uint32_t start, uint32_t end) { post_pair(RREQ_P25_ROAM, (int32_t)start, end, pdMS_TO_TICKS(50)); }
 void radio_req_discovery_listen(unsigned index) { post(RREQ_P25_DISCOVERY_LISTEN, (int32_t)index, pdMS_TO_TICKS(50)); }
 void radio_req_discovery(uint32_t start, uint32_t end) { post_pair(RREQ_P25_DISCOVERY, (int32_t)start, end, pdMS_TO_TICKS(50)); }
 #endif

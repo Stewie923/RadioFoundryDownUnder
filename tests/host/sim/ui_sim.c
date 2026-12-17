@@ -518,13 +518,20 @@ static const hal_baseband_t sim_pager_tap = { .rx_rate_hz = 8000, .rx_channels =
 static const hal_air_t sim_discovery_air = {0};
 static p25_discovery_status_t disc_sim;
 static void sim_discovery_listening(bool on);
+static void sim_roaming(bool on);
 void radio_req_discovery(uint32_t start, uint32_t end)
 {
 	if (start) disc_sim = (p25_discovery_status_t){ .start = start, .end = end, .hz = start, .held = true, .scanning = true, .count = 1 };
 	else {
 		disc_sim.held = disc_sim.scanning = false;
+		sim_roaming(false);
 		sim_discovery_listening(false);
 	}
+}
+void radio_req_p25_roam(uint32_t start, uint32_t end)
+{
+	radio_req_discovery(start ? start : 413112500u, end ? end : 423700000u);
+	sim_roaming(true);
 }
 void radio_req_discovery_listen(unsigned index)
 {
@@ -1456,6 +1463,12 @@ static void changed(void)
 	serial++;
 }
 #if CONFIG_P25_DISCOVERY
+static void sim_roaming(bool on)
+{
+	if (on)
+		view.p25_neighbor_count = view.p25_roam_history_count = 0;
+	view.p25_roaming = on;
+}
 static void sim_discovery_listening(bool on)
 {
 	view.discovery_listening = on;
@@ -3879,6 +3892,18 @@ static bool run_token(char *t, char *err, size_t len)
 		return true;
 	}
 #if CONFIG_P25_TRUNK
+#if CONFIG_P25_HOME_LAYOUTS
+	if (strcmp(t, "p25rate") == 0) {
+		unsigned rate;
+		if (!arg || sscanf(arg, "%u", &rate) != 1 || rate > UINT8_MAX)
+			return false;
+		view.p25.tsbk_rate = (uint8_t)rate;
+		view.p25.tsbk_rate_valid = true;
+		changed();
+		advance(100);
+		return true;
+	}
+#endif
 	if (strcmp(t, "p25site") == 0) {
 		unsigned nac, rfss, site;
 		if (!arg || sscanf(arg, "%x,%u,%u", &nac, &rfss, &site) != 3 ||
@@ -3888,6 +3913,20 @@ static bool run_token(char *t, char *err, size_t len)
 		view.p25.control_nac = (uint16_t)nac;
 		view.p25.rfss = (uint8_t)rfss;
 		view.p25.site = (uint8_t)site;
+#if CONFIG_P25_DISCOVERY
+		if (view.p25_roaming) {
+			disc_sim.scanning = false;
+			view.p25_control_hz = disc_sim.start;
+			memmove(&view.p25_roam_history[1], view.p25_roam_history,
+			        (RADIO_P25_ROAM_HISTORY - 1u) * sizeof view.p25_roam_history[0]);
+			view.p25_roam_history[0] = (p25_roam_site_t){ .hz = disc_sim.start, .rfss = rfss, .site = site };
+			if (view.p25_roam_history_count < RADIO_P25_ROAM_HISTORY)
+				view.p25_roam_history_count++;
+			view.p25_neighbors[0] = (p25_roam_site_t){ .hz = disc_sim.start + 12500u, .rfss = rfss, .site = site + 1u };
+			view.p25_neighbor_count = 1;
+			sim_discovery_listening(true);
+		}
+#endif
 		changed();
 		advance(100);
 		return true;

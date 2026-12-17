@@ -8,7 +8,7 @@
 #include <string.h>
 
 // It sits in memory the caller places, with the engine; the tightest radio lends both from its vocoder
-_Static_assert(sizeof(p25_follow_t) <= 480, "the trunking follower grew past its budget");
+_Static_assert(sizeof(p25_follow_t) <= 480 + (CONFIG_P25_HOME_LAYOUTS ? 8 : 0) + (CONFIG_P25_DISCOVERY ? 16 : 0), "the trunking follower grew past its budget");
 
 #define IDEN_VALID	0x01
 #define IDEN_PROG	0x02	// programmed: never replaced off air
@@ -18,7 +18,7 @@ _Static_assert(sizeof(p25_follow_t) <= 480, "the trunking follower grew past its
 
 #define NO_OP		0xFF	// acc.pend: nothing waiting
 
-enum { PH_DWELL, PH_IDENT, PH_BACKOFF };
+enum { PH_DWELL, PH_IDENT, PH_BACKOFF, PH_PROBE };
 // Why a voice channel is left
 enum { LEAVE_TERM, LEAVE_ENC, LEAVE_OTHER };
 
@@ -135,21 +135,60 @@ static uint32_t cc_tx_hz(const p25_follow_t *f, uint8_t i)
 	return ch ? chan_tx_hz(f, ch, cc_hz(f, i)) : 0;
 }
 
-static void cc_learn(p25_follow_t *f, uint16_t ch)
+static void cc_learn(p25_follow_t *f, uint16_t ch, uint8_t rfss, uint8_t site)
 {
+#if !CONFIG_P25_DISCOVERY
+	(void)rfss;
+	(void)site;
+#endif
 	if (!ch)
 		return;
 	for (uint8_t i = 0; i < f->cfg->ncc; i++)
 		if (f->cfg->cc[i].chan == ch)
 			return;
-	for (uint8_t i = 0; i < f->nlearn; i++)
-		if (f->learn[i] == ch)
+	uint8_t slot = 0;
+	while (slot < f->nlearn && f->learn[slot] != ch)
+		slot++;
+	if (slot == f->nlearn) {
+		if (f->nlearn < P25_FOLLOW_LEARN) {
+			f->view.learned = ++f->nlearn;
+#if CONFIG_P25_DISCOVERY
+		} else if (f->cfg->roam) {
+			// Keep the current site's channel indexed while listening.
+			if (f->cfg->ncc + f->roam_replace == f->good)
+				f->roam_replace = (uint8_t)((f->roam_replace + 1u) % P25_FOLLOW_LEARN);
+			slot = f->roam_replace;
+			if (f->probe_good == slot)
+				f->probe_good = UINT8_MAX;
+			f->roam_replace = (uint8_t)((slot + 1u) % P25_FOLLOW_LEARN);
+#endif
+		} else {
 			return;
-	if (f->nlearn < P25_FOLLOW_LEARN) {
-		f->learn[f->nlearn++] = ch;
-		f->view.learned = f->nlearn;
+		}
+		f->learn[slot] = ch;
 	}
+#if CONFIG_P25_DISCOVERY
+	if (f->cfg->roam) {
+		f->neighbor_rfss[slot] = rfss;
+		f->neighbor_site[slot] = site;
+	}
+#endif
 }
+
+#if CONFIG_P25_DISCOVERY
+uint8_t p25_follow_neighbors(const p25_follow_t *f, p25_roam_site_t out[P25_FOLLOW_LEARN])
+{
+	uint8_t count = 0;
+	for (uint8_t i = 0; i < f->nlearn; i++) {
+		if (f->cfg->ncc + i == f->good ||
+		    (f->view.rfss == f->neighbor_rfss[i] && f->view.site == f->neighbor_site[i]))
+			continue;
+		out[count++] = (p25_roam_site_t){ .hz = chan_hz(f, f->learn[i]), .channel = f->learn[i],
+			.rfss = f->neighbor_rfss[i], .site = f->neighbor_site[i] };
+	}
+	return count;
+}
+#endif
 
 // ── Hunt ──
 static void hunt_try(p25_follow_t *f, uint32_t now);
@@ -204,12 +243,25 @@ static void hunt_start(p25_follow_t *f, uint32_t now)
 	f->tried = 0;
 	f->backoff = P25_FOLLOW_BACKOFF_MS;
 	f->view.cc = f->good < cc_count(f) ? f->good : 0;
+#if CONFIG_P25_DISCOVERY
+	if (f->cfg->roam && f->probe_good < f->nlearn)
+		f->view.cc = (uint8_t)(f->cfg->ncc + f->probe_good);
+#endif
 	hunt_try(f, now);
 }
 
 static void accept(p25_follow_t *f, uint16_t nac, uint32_t now)
 {
 	f->view.state = P25_FOLLOW_CONTROL;
+#if CONFIG_P25_DISCOVERY
+	if (f->cfg->roam) {
+		f->view.rfss = f->view.site = UINT8_MAX;
+		f->phase = PH_DWELL;
+		f->tried = 0;
+		f->probe_good = UINT8_MAX;
+		f->t_state = now;
+	}
+#endif
 	f->view.nac = nac;
 	f->view.fallback = false;
 	f->good = f->view.cc;
@@ -667,6 +719,17 @@ static void on_block(p25_follow_t *f, const uint8_t blk[P25_TSBK_BYTES], uint16_
 	p25_tsbk_t m;
 	bool known = p25_tsbk_parse(blk, &m);
 
+#if CONFIG_P25_DISCOVERY
+	if (st == P25_FOLLOW_CONTROL && f->phase == PH_PROBE) {
+		// Leave the anchor and its identity intact while sampling the neighbor.
+		if (known && m.kind == P25_TSBK_NET && m.u.net.wacn == c->wacn && m.u.net.sysid == c->sysid) {
+			f->probe_good = (uint8_t)(f->tried - 1u);
+			f->phase = PH_DWELL;
+			tune(f, f->view.cc_hz, P25_FOLLOW_TUNE_CONTROL, 0);
+		}
+		return;
+	}
+#endif
 	if (st != P25_FOLLOW_HUNT && st != P25_FOLLOW_CONTROL)
 		return;
 	if (c->nac != P25_NAC_ANY && nac != c->nac) {
@@ -741,11 +804,11 @@ static void on_block(p25_follow_t *f, const uint8_t blk[P25_TSBK_BYTES], uint16_
 		break;
 	case P25_TSBK_ADJ:
 		if (any_sysid(c) || m.u.site.sysid == c->sysid)
-			cc_learn(f, m.u.site.ch);
+			cc_learn(f, m.u.site.ch, m.u.site.rfss, m.u.site.site);
 		break;
 	case P25_TSBK_SCCB:
-		cc_learn(f, m.u.sccb.ch[0]);
-		cc_learn(f, m.u.sccb.ch[1]);
+		cc_learn(f, m.u.sccb.ch[0], m.u.sccb.rfss, m.u.sccb.site);
+		cc_learn(f, m.u.sccb.ch[1], m.u.sccb.rfss, m.u.sccb.site);
 		break;
 	case P25_TSBK_GRANT: {
 		const p25_grant_t *g = &m.u.grant;
@@ -783,6 +846,9 @@ void p25_follow_begin(p25_follow_t *f, const p25_follow_cfg_t *cfg, const p25_fo
 	f->hooks = hooks;
 	f->ctx = ctx;
 	f->good = 0xFF;
+#if CONFIG_P25_DISCOVERY
+	f->probe_good = UINT8_MAX;
+#endif
 	f->view.wacn = UINT32_MAX;
 	f->view.sysid = UINT16_MAX;
 	f->view.rfss = f->view.site = f->view.slot = 0xFF;
@@ -851,6 +917,9 @@ void p25_follow_tsbk(p25_follow_t *f, const uint8_t blk[P25_TSBK_BYTES], uint16_
 		return;
 	view_begin(f);
 	f->view.blocks++;
+#if CONFIG_P25_HOME_LAYOUTS
+	f->view.good_tsbks++;
+#endif
 	f->view.unverified = false;	// a block that passed its CRC
 	on_block(f, blk, nac, now);
 	view_end(f);
@@ -882,6 +951,9 @@ void p25_follow_unit(p25_follow_t *f, const p25_rx_unit_t *u, uint32_t now)
 				f->view.crc_fail++;
 				continue;
 			}
+#if CONFIG_P25_HOME_LAYOUTS
+			f->view.good_tsbks += good;
+#endif
 			f->view.crc_taken += !good;
 			f->view.unverified = !good;
 			f->view.blocks++;
@@ -1004,6 +1076,29 @@ void p25_follow_tick(p25_follow_t *f, uint32_t now)
 		}
 		break;
 	case P25_FOLLOW_CONTROL:
+#if CONFIG_P25_DISCOVERY
+		if (f->phase == PH_PROBE) {
+			if (elapsed(now, f->t_state, 350u)) {
+				f->phase = PH_DWELL;
+				tune(f, f->view.cc_hz, P25_FOLLOW_TUNE_CONTROL, 0);
+			}
+			break;
+		}
+		if (c->roam && f->nlearn && elapsed(now, f->t_state, 15000u) &&
+		    !elapsed(now, f->t_good, 150u)) {
+			uint8_t i = (uint8_t)(f->tried % f->nlearn);
+			uint32_t hz = chan_hz(f, f->learn[i]);
+			f->tried = (uint8_t)(i + 1u);
+			f->t_state = now;
+			if (hz && hz != f->view.cc_hz) {
+				if (f->probe_good == i)
+					f->probe_good = UINT8_MAX;
+				f->phase = PH_PROBE;
+				tune(f, hz, P25_FOLLOW_TUNE_CONTROL, 0);
+			}
+			break;
+		}
+#endif
 		if (elapsed(now, f->t_good, P25_FOLLOW_CC_LOST_MS)) {
 			count(&f->view.cc_lost);
 			hunt_start(f, now);

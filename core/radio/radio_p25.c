@@ -76,6 +76,11 @@ typedef struct {
 	// PTT and the end of our transmission, for the follower at the radio task's next turn inside it
 	bool ptt, talk_end;
 	uint8_t ptt_seq, ptt_done;
+#if CONFIG_P25_HOME_LAYOUTS
+	uint32_t rate_ms, rate_blocks;
+	uint8_t tsbk_rate;
+	bool rate_active, rate_valid;
+#endif
 	bool nogo_kept;			// this system's control channels are in nogo_hz
 	uint8_t tdma_seen;		// the follower's TDMA refusal count (low byte) last seen
 	uint16_t t_tdma;		// ... when it last moved: hal_millis() in 64 ms steps
@@ -552,6 +557,9 @@ static void trunk_params(p25_trunk_t *t, const p25_trunk_cfg_t *l, bool tx, bool
 	c->iden = t->iden;
 	c->hold_ms = (uint32_t)l->sys.hold_s * 1000u;	// 0: no hold
 	c->phase2 = radio_p25_p2_able() == RADIO_P25_P2_NONE;
+#if CONFIG_P25_HOME_LAYOUTS
+	t->rate_active = t->rate_valid = false;
+#endif
 	t->nogo_kept = false;
 	t->tdma_seen = 0;	// the follower's counts start again
 	t->t_tdma = (uint16_t)((hal_millis() >> 6) - 0x8000u);	// no Phase 2 call skipped yet
@@ -845,6 +853,9 @@ static void trunk_service(p25_mem_t *m)
 	if (!enter(&t->in_radio, &t->in_prov))
 		return;
 	if (t->owed) {
+#if CONFIG_P25_HOME_LAYOUTS
+		t->rate_active = t->rate_valid = false;
+#endif
 		t->owed = false;
 		p25_follow_retuned(&t->f, now);
 	}
@@ -869,6 +880,22 @@ static void trunk_service(p25_mem_t *m)
 	p25_follow_view(&t->f, &tview.v);
 	__atomic_signal_fence(__ATOMIC_SEQ_CST);
 	tview.seq++;
+#if CONFIG_P25_HOME_LAYOUTS
+	bool control = tview.v.state == P25_FOLLOW_CONTROL;
+	uint32_t elapsed = now - t->rate_ms;
+	if (!control || !t->rate_active) {
+		t->rate_active = control;
+		t->rate_valid = false;
+		t->rate_ms = now;
+		t->rate_blocks = tview.v.good_tsbks;
+	} else if (elapsed >= 1000u) {
+		uint32_t blocks = tview.v.good_tsbks - t->rate_blocks;
+		t->tsbk_rate = (uint8_t)((blocks * 1000u + elapsed / 2) / elapsed);
+		t->rate_valid = true;
+		t->rate_ms = now;
+		t->rate_blocks = tview.v.good_tsbks;
+	}
+#endif
 	if ((uint8_t)tview.v.tdma != t->tdma_seen) {
 		t->tdma_seen = (uint8_t)tview.v.tdma;
 		t->t_tdma = (uint16_t)(now >> 6);
@@ -1042,7 +1069,7 @@ static bool discovered_config(unsigned index, p25_trunk_cfg_t *cfg)
 }
 #endif
 
-static bool p25_begin(const channel_t *ch, uint16_t number, uint32_t own_id, int discovered, bool passive)
+static bool p25_begin(const channel_t *ch, uint16_t number, uint32_t own_id, int discovered, bool passive, bool roam)
 {
 	p25_engine_cfg_t cfg;
 	static const p25_engine_hooks_t no_voice;
@@ -1050,6 +1077,7 @@ static bool p25_begin(const channel_t *ch, uint16_t number, uint32_t own_id, int
 
 #if !CONFIG_P25_DISCOVERY
 	(void)discovered;
+	(void)roam;
 #endif
 #if !CONFIG_P25_TRUNK
 	(void)passive;
@@ -1082,10 +1110,19 @@ static bool p25_begin(const channel_t *ch, uint16_t number, uint32_t own_id, int
 			stats.begin_fails++;
 			return false;
 		}
+#if CONFIG_P25_DISCOVERY
+		if (roam)
+			mem->load.sys.cc_nac = P25_NAC_ANY;
+#endif
 		// A receive-only provider, or no voice codec: listen only (no registration, no voice requests)
 		trunk_params(&mem->trunk, &mem->load,
 			     CONFIG_IMBE && !passive && !ch->rx_only && (p25_engine_fit(board.air) & AIR_FIT_TX) != 0,
 			     !passive && ch->accept_bad_crc, &cfg);
+#if CONFIG_P25_DISCOVERY
+		mem->trunk.cfg.roam = roam;
+		if (roam)
+			mem->trunk.cfg.fallback_ms = 60000u;
+#endif
 		if (passive) {
 			mem->trunk.cfg.unit_id = cfg.unit_id = 0;
 			mem->trunk.cfg.flags |= P25_FOLLOW_NO_UNIT | P25_FOLLOW_SKIP_ENC;
@@ -1148,25 +1185,34 @@ static bool p25_begin(const channel_t *ch, uint16_t number, uint32_t own_id, int
 
 bool radio_p25_begin(const channel_t *ch, uint16_t number, uint32_t own_id)
 {
-	return p25_begin(ch, number, own_id, -1, false);
+	return p25_begin(ch, number, own_id, -1, false, false);
 }
 
 #if CONFIG_PAGER_TRIGGER
 bool radio_p25_begin_passive(const channel_t *ch, uint16_t number)
 {
-	return p25_begin(ch, number, 0, -1, true);
+	return p25_begin(ch, number, 0, -1, true, false);
 }
 #endif
 
 #if CONFIG_P25_DISCOVERY
-bool radio_p25_begin_discovered(unsigned index)
+bool radio_p25_roam_neighbors(p25_roam_site_t out[], uint8_t *count)
+{
+	if (!radio_p25_trunked() || !enter(&mem->trunk.in_radio, &mem->trunk.in_prov))
+		return false;
+	*count = p25_follow_neighbors(&mem->trunk.f, out);
+	leave(&mem->trunk.in_radio);
+	return true;
+}
+
+bool radio_p25_begin_discovered(unsigned index, bool roam)
 {
 	p25_discovery_site_t site;
 	if (!p25_discovery_result(index, &site))
 		return false;
 	const channel_t ch = { .mode = RADIO_MODE_P25, .kind = CODEPLUG_KIND_P25_TRUNK,
 			      .rx_hz = site.hz, .rx_only = true };
-	return p25_begin(&ch, 0, 0, (int)index, true);
+	return p25_begin(&ch, 0, 0, (int)index, true, roam);
 }
 #endif
 
@@ -1352,6 +1398,11 @@ bool radio_p25_poll(radio_p25_view_t *v)
 	if (trunk) {
 		n.trunk = tview.v.state;
 		n.control_nac = tview.v.nac;
+#if CONFIG_P25_HOME_LAYOUTS
+		n.tsbk_rate_valid = mem->trunk.rate_valid;
+		if (n.tsbk_rate_valid)
+			n.tsbk_rate = mem->trunk.tsbk_rate;
+#endif
 		n.rfss = tview.v.rfss;
 		n.site = tview.v.site;
 		if (ttx)

@@ -95,7 +95,7 @@ static bool hub_has_last(void)
 }
 
 // Keep numbers fixed even when a feature or the whole submenu is unavailable.
-enum { CUSTOM_PAGER_RX = 1, CUSTOM_P25 = 2, CUSTOM_PAGER_TX = 3, CUSTOM_WATERFALL = 4, CUSTOM_ACARS = 5, CUSTOM_SYSTEM_STATS = 6, CUSTOM_SMARTSCAN = 7 };
+enum { CUSTOM_PAGER_RX = 1, CUSTOM_P25 = 2, CUSTOM_PAGER_TX = 3, CUSTOM_WATERFALL = 4, CUSTOM_ACARS = 5, CUSTOM_SYSTEM_STATS = 6, CUSTOM_SMARTSCAN = 7, CUSTOM_P25_ROAM = 8 };
 
 static bool custom_tool_shown(uint16_t slot)
 {
@@ -107,6 +107,7 @@ static bool custom_tool_shown(uint16_t slot)
 		       board.baseband->rx_channels == 1;
 #endif
 #if defined(CONFIG_P25_DISCOVERY) && CONFIG_P25_DISCOVERY
+	case CUSTOM_P25_ROAM:
 	case CUSTOM_P25:
 		return board.air != NULL && (ui_svc_features() & UI_FEAT_P25) != 0;
 #endif
@@ -132,14 +133,14 @@ static bool custom_tool_shown(uint16_t slot)
 static uint16_t custom_count(void)
 {
 	uint16_t n = 0;
-	for (uint16_t slot = 1; slot <= CUSTOM_SMARTSCAN; ++slot)
+	for (uint16_t slot = 1; slot <= CUSTOM_P25_ROAM; ++slot)
 		if (custom_tool_shown(slot)) ++n;
 	return n;
 }
 
 static uint16_t custom_row(uint16_t row)
 {
-	for (uint16_t slot = 1; slot <= CUSTOM_SMARTSCAN; ++slot)
+	for (uint16_t slot = 1; slot <= CUSTOM_P25_ROAM; ++slot)
 		if (custom_tool_shown(slot) && row-- == 0) return slot;
 	return 0;
 }
@@ -6842,7 +6843,7 @@ static const char *receiver_owner_name(void)
 	p25_discovery_status_t discovery;
 	radio_discovery_status(&discovery);
 	if (discovery.held || ui_view()->discovery_listening)
-		return TR(CUSTOM_P25_LABEL, "P25 Site Finder");
+		return ui_view()->p25_roaming ? TR(ROAM_TITLE, "P25T Roam") : TR(CUSTOM_P25_LABEL, "P25 Site Finder");
 #endif
 #if CONFIG_WATERFALL
 	waterfall_state_t state = ui_view()->waterfall.state;
@@ -6881,6 +6882,109 @@ enum { DISC_RUN, DISC_START, DISC_END, DISC_STEP, DISC_FREQ, DISC_CHECKED, DISC_
 enum { DS_LISTEN, DS_FREQ, DS_NAC, DS_WACN, DS_SYS, DS_RFSS, DS_SITE, DS_LRA, DS_SSC, DS_CHANNEL, DS_ADVERTISED, DS_RSSI, DS_VALID, DS_INVALID, DS_ROWS };
 static void disc_enter(void) { disc_edit = 0; disc_site = -1; disc_listen_requested = false; }
 static void disc_leave(void) { disc_edit = 0; disc_site = -1; radio_req_discovery(0, 0); }
+static uint32_t roam_start = P25_DISCOVERY_START, roam_end = P25_DISCOVERY_END;
+static bool roam_nsw;
+enum { ROAM_RUN, ROAM_SOURCE, ROAM_START, ROAM_END, ROAM_SITE, ROAM_FREQ, ROAM_NEIGHBORS, ROAM_HISTORY, ROAM_ROWS };
+static uint16_t p25_roam_count(void) { return ROAM_ROWS; }
+
+static void p25_roam_item(uint16_t i, ui_item_t *it)
+{
+	static const tr_id_t labels[] = {
+		TRN(ROAM_ACTIVE, "Receive only"), TRN(ROAM_SOURCE_LABEL, "Scan source"), TRN(DISC_START_LABEL, "Start frequency"),
+		TRN(DISC_END_LABEL, "End frequency"), TRN(ROAM_CURRENT_SITE, "Current site"),
+		TRN(HOME_STATE_P25T_CONTROL, "Control channel"),
+		TRN(ROAM_NEIGHBORS_TITLE, "Neighbors"), TRN(ROAM_HISTORY_TITLE, "Site history"),
+	};
+	const radio_view_t *v = ui_view();
+	p25_discovery_status_t st;
+	radio_discovery_status(&st);
+	sbuf_t b;
+	sb_init(&b, it->value, sizeof it->value);
+	str_copy(it->label, sizeof it->label, tr(labels[i]));
+	bool linked = v->p25_roaming && v->discovery_listening &&
+		(v->p25.trunk == RADIO_P25_TRUNK_CONTROL || v->p25.trunk == RADIO_P25_TRUNK_VOICE);
+	switch (i) {
+	case ROAM_RUN:
+		sb_str(&b, linked ? TR(VALUE_ON, "On") : st.failed ? TR(DISC_FAILED, "Failed") :
+		       v->p25_roaming ? TR(DISC_SCANNING, "Scanning") : TR(VALUE_OFF, "Off"));
+		break;
+	case ROAM_SOURCE:
+		sb_str(&b, roam_nsw ? TR(ROAM_SOURCE_NSW, "NSW Preset") : TR(ROAM_SOURCE_MANUAL, "Manual range"));
+		break;
+	case ROAM_START: case ROAM_END:
+		if (roam_nsw) sb_str(&b, "--");
+		else if (disc_edit == i + 1u) sb_str(&b, disc_digits);
+		else sb_freq(&b, i == ROAM_START ? roam_start : roam_end);
+		break;
+	case ROAM_SITE:
+		if (linked && v->p25.rfss != UINT8_MAX && v->p25.site != UINT8_MAX) {
+			sb_u32(&b, v->p25.rfss, 1);
+			sb_chr(&b, '-');
+			sb_u32(&b, v->p25.site, 1);
+		} else sb_str(&b, "--");
+		break;
+	case ROAM_FREQ:
+		if (linked && v->p25_control_hz) sb_freq(&b, v->p25_control_hz);
+		else if (v->p25_roaming && st.scanning) sb_freq(&b, st.hz);
+		else sb_str(&b, "--");
+		break;
+	case ROAM_NEIGHBORS: sb_u32(&b, v->p25_neighbor_count, 1); break;
+	case ROAM_HISTORY: sb_u32(&b, v->p25_roam_history_count, 1); break;
+	}
+}
+
+static unsigned roam_list_size(void)
+{
+	return ui_frame()->scr == SCR_P25_ROAM_HISTORY ? ui_view()->p25_roam_history_count : ui_view()->p25_neighbor_count;
+}
+
+static uint16_t roam_list_count(void)
+{
+	unsigned count = roam_list_size();
+	return (uint16_t)(count ? count : 1);
+}
+
+static void roam_list_item(uint16_t i, ui_item_t *it)
+{
+	bool history = ui_frame()->scr == SCR_P25_ROAM_HISTORY;
+	if (!roam_list_size()) {
+		str_copy(it->label, sizeof it->label, history ? TR(ROAM_HISTORY_EMPTY, "No sites visited") :
+			 TR(ROAM_NEIGHBORS_EMPTY, "No neighbors learned"));
+		return;
+	}
+	const p25_roam_site_t *site = history ? &ui_view()->p25_roam_history[i] : &ui_view()->p25_neighbors[i];
+	sbuf_t b;
+	sb_init(&b, it->label, sizeof it->label);
+	sb_u32(&b, site->rfss, 1);
+	sb_chr(&b, '-');
+	sb_u32(&b, site->site, 1);
+	sb_init(&b, it->value, sizeof it->value);
+	if (site->hz)
+		sb_freq(&b, site->hz);
+	else {
+		sb_str(&b, "CH ");
+		sb_hex(&b, site->channel, 4);
+	}
+}
+
+static void p25_roam_select(uint16_t i, bool hold)
+{
+	(void)hold;
+	if (i == ROAM_RUN) {
+		if (ui_view()->p25_roaming) radio_req_discovery(0, 0);
+		else if (!receiver_in_use()) radio_req_p25_roam(roam_nsw ? 0 : roam_start, roam_nsw ? 0 : roam_end);
+	} else if (i == ROAM_SOURCE && !ui_view()->p25_roaming) {
+		roam_nsw = !roam_nsw;
+	} else if (i == ROAM_NEIGHBORS || i == ROAM_HISTORY) {
+		ui_push(i == ROAM_HISTORY ? SCR_P25_ROAM_HISTORY : SCR_P25_ROAM_NEIGHBORS, 0);
+	} else if (!roam_nsw && !ui_view()->p25_roaming && (i == ROAM_START || i == ROAM_END)) {
+		disc_edit = (uint8_t)(i + 1u);
+		disc_digits_len = 0;
+		disc_digits[0] = 0;
+	}
+	ui_dirty();
+}
+
 static uint16_t disc_count(void)
 {
 	p25_discovery_status_t st;
@@ -7048,11 +7152,29 @@ static bool disc_key(const input_event_t *ev)
 		if (disc_digits_len) disc_digits[--disc_digits_len] = 0; else disc_edit = 0;
 	} else if (ev->action == ACT_SELECT) {
 		uint32_t hz = ui_freq_entry_hz(disc_digits, disc_digits_len);
-		if (hz) { if (disc_edit == DISC_START + 1u) disc_start = hz; else disc_end = hz; disc_edit = 0; }
+		if (hz) {
+			if (ui_frame()->scr == SCR_P25_ROAM) {
+				if (disc_edit == ROAM_START + 1u) roam_start = hz; else roam_end = hz;
+			} else if (disc_edit == DISC_START + 1u) disc_start = hz;
+			else disc_end = hz;
+			disc_edit = 0;
+		}
 	}
 	ui_dirty();
 	return true;
 }
+static const ui_scr_def_t p25_roam_neighbors_screen = {
+	.name = "p25-roam-neighbors", .flags = SF_LIST, .prefix = TRN(ROAM_NEIGHBORS_TITLE, "Neighbors"),
+	.count = roam_list_count, .item = roam_list_item,
+};
+static const ui_scr_def_t p25_roam_history_screen = {
+	.name = "p25-roam-history", .flags = SF_LIST, .prefix = TRN(ROAM_HISTORY_TITLE, "Site history"),
+	.count = roam_list_count, .item = roam_list_item,
+};
+static const ui_scr_def_t p25_roam_screen = {
+	.name = "p25-roam", .flags = SF_LIST | SF_FIELD | SF_NO_STRIP, .prefix = TRN(ROAM_TITLE, "P25T Roam"),
+	.count = p25_roam_count, .item = p25_roam_item, .select = p25_roam_select, .key = disc_key, .enter = disc_enter, .leave = disc_leave,
+};
 static const ui_scr_def_t disc_screen = {
 	.name = "p25-discovery", .flags = SF_LIST | SF_FIELD | SF_NO_STRIP, .prefix = TRN(DISC_TITLE, "P25 Site Finder"),
 	.count = disc_count, .item = disc_item, .select = disc_select, .key = disc_key, .enter = disc_enter, .leave = disc_leave,
@@ -8244,6 +8366,9 @@ static void custom_item(uint16_t row, ui_item_t *it)
 	}
 #endif
 #if defined(CONFIG_P25_DISCOVERY) && CONFIG_P25_DISCOVERY
+	case CUSTOM_P25_ROAM:
+		str_copy(it->label, sizeof it->label, TR(ROAM_TITLE, "P25T Roam"));
+		break;
 	case CUSTOM_P25: {
 		p25_discovery_status_t st;
 		radio_discovery_status(&st);
@@ -8293,6 +8418,7 @@ static void custom_select(uint16_t row, bool hold)
 	case CUSTOM_PAGER_RX: ui_push(SCR_PAGER, 0); break;
 #endif
 #if defined(CONFIG_P25_DISCOVERY) && CONFIG_P25_DISCOVERY
+	case CUSTOM_P25_ROAM: ui_push(SCR_P25_ROAM, 0); break;
 	case CUSTOM_P25: ui_push(SCR_P25_DISCOVERY, 0); break;
 #endif
 #if CONFIG_PAGER_TX
@@ -10048,6 +10174,9 @@ static const ui_scr_def_t cpf_screen = {
 const ui_scr_def_t *const ui_scr[SCR_COUNT] = {
 #if CONFIG_P25_DISCOVERY
 	[SCR_P25_DISCOVERY] = &disc_screen,
+	[SCR_P25_ROAM] = &p25_roam_screen,
+	[SCR_P25_ROAM_NEIGHBORS] = &p25_roam_neighbors_screen,
+	[SCR_P25_ROAM_HISTORY] = &p25_roam_history_screen,
 #endif
 #if CONFIG_POCSAG
 	[SCR_PAGER] = &pager_screen, [SCR_PAGER_MESSAGE] = &pager_message_screen,

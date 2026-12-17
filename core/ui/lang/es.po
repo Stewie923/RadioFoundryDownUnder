@@ -3618,6 +3618,11 @@ msgid "Pager RX"
 msgstr "Pager RX"
 
 #: core/ui/ui_menus.c
+msgctxt "ROAM_TITLE"
+msgid "P25T Roam"
+msgstr "Itinerancia P25T"
+
+#: core/ui/ui_menus.c
 msgctxt "CUSTOM_P25_LABEL"
 msgid "P25 Site Finder"
 msgstr "Buscador P25"
@@ -3638,9 +3643,14 @@ msgid "Receiver in use: "
 msgstr "Receptor en uso: "
 
 #: core/ui/ui_menus.c
-msgctxt "DISC_RUN_LABEL"
-msgid "RX-only scan"
-msgstr "Escaneo solo RX"
+msgctxt "ROAM_ACTIVE"
+msgid "Receive only"
+msgstr "Solo recepción"
+
+#: core/ui/ui_menus.c
+msgctxt "ROAM_SOURCE_LABEL"
+msgid "Scan source"
+msgstr "Origen del escaneo"
 
 #: core/ui/ui_menus.c
 msgctxt "DISC_START_LABEL"
@@ -3651,6 +3661,61 @@ msgstr "Frecuencia inicial"
 msgctxt "DISC_END_LABEL"
 msgid "End frequency"
 msgstr "Frecuencia final"
+
+#: core/ui/ui_menus.c
+msgctxt "ROAM_CURRENT_SITE"
+msgid "Current site"
+msgstr "Sitio actual"
+
+#: core/ui/ui_menus.c core/ui/ui_screens.c
+msgctxt "HOME_STATE_P25T_CONTROL"
+msgid "Control channel"
+msgstr "Canal de control"
+
+#: core/ui/ui_menus.c
+msgctxt "ROAM_NEIGHBORS_TITLE"
+msgid "Neighbors"
+msgstr "Vecinos"
+
+#: core/ui/ui_menus.c
+msgctxt "ROAM_HISTORY_TITLE"
+msgid "Site history"
+msgstr "Historial de sitios"
+
+#: core/ui/ui_menus.c
+msgctxt "DISC_FAILED"
+msgid "Failed"
+msgstr "Error"
+
+#: core/ui/ui_menus.c
+msgctxt "DISC_SCANNING"
+msgid "Scanning"
+msgstr "Escaneando"
+
+#: core/ui/ui_menus.c
+msgctxt "ROAM_SOURCE_NSW"
+msgid "NSW Preset"
+msgstr "Preajuste NSW"
+
+#: core/ui/ui_menus.c
+msgctxt "ROAM_SOURCE_MANUAL"
+msgid "Manual range"
+msgstr "Rango manual"
+
+#: core/ui/ui_menus.c
+msgctxt "ROAM_HISTORY_EMPTY"
+msgid "No sites visited"
+msgstr "No se han visitado sitios"
+
+#: core/ui/ui_menus.c
+msgctxt "ROAM_NEIGHBORS_EMPTY"
+msgid "No neighbors learned"
+msgstr "No se han detectado vecinos"
+
+#: core/ui/ui_menus.c
+msgctxt "DISC_RUN_LABEL"
+msgid "RX-only scan"
+msgstr "Escaneo solo RX"
 
 #: core/ui/ui_menus.c
 msgctxt "DISC_STEP_LABEL"
@@ -3681,16 +3746,6 @@ msgstr "Detecciones parciales"
 msgctxt "DISC_DROPPED_LABEL"
 msgid "Results dropped"
 msgstr "Resultados descartados"
-
-#: core/ui/ui_menus.c
-msgctxt "DISC_SCANNING"
-msgid "Scanning"
-msgstr "Escaneando"
-
-#: core/ui/ui_menus.c
-msgctxt "DISC_FAILED"
-msgid "Failed"
-msgstr "Error"
 
 #: core/ui/ui_menus.c
 msgctxt "DISC_DONE"
@@ -5581,11 +5636,6 @@ msgstr "Sin códec: voz apagada"
 msgctxt "HOME_STATE_P25T_PHASE2"
 msgid "{Phase 2 call skipped|Phase 2 skipped}"
 msgstr "{Llamada Fase 2 omitida|Fase 2 omitida}"
-
-#: core/ui/ui_screens.c
-msgctxt "HOME_STATE_P25T_CONTROL"
-msgid "Control channel"
-msgstr "Canal de control"
 
 #: core/ui/ui_screens.c
 msgctxt "HOME_STATE_P25T_FOLLOW"

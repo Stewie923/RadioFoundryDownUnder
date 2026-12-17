@@ -360,6 +360,7 @@ static struct {
 	uint16_t grant_tg, grant_ch;	// a group voice grant sent, 0: none
 	bool grant_enc;
 	bool iden2;
+	uint8_t discovery_site;
 	bool discovery_details;			// identifier 2 (out of the radio's bands) sent too
 	uint32_t units, rot;
 	uint8_t unit[P25_UNIT_BYTES_MAX];
@@ -8999,7 +9000,7 @@ static void site_unit(void)
 			m.u.site.lra = 1;
 			m.u.site.sysid = TS_SYSID;
 			m.u.site.rfss = 1;
-			m.u.site.site = 7;
+			m.u.site.site = site.discovery_site ? site.discovery_site : 7;
 			m.u.site.ch = 0x1001;
 			break;
 		case 4:
@@ -9185,6 +9186,9 @@ static void test_p25_trunk(void)
 	run(1500);
 	CHECK(v->trunk == RADIO_P25_TRUNK_CONTROL && hw.rx_hz == TS_CC1 && sm.view.state == RS_IDLE);
 	CHECK(v->control_nac == TS_NAC && v->rfss == 1 && v->site == 7);
+#if CONFIG_P25_HOME_LAYOUTS
+	CHECK(v->tsbk_rate_valid && v->tsbk_rate > 0 && v->tsbk_rate <= 40);
+#endif
 	p25t_view_text(buf, sizeof buf);
 	CHECK(strstr(buf, "p25t.built=1\np25t.on=1\np25t.state=2\np25t.cc=0\n") != NULL);
 	CHECK(strstr(buf, "p25t.nac=659\np25t.wacn=674849\np25t.sysid=755\np25t.rfss=1\np25t.site=7\n") != NULL);
@@ -13592,6 +13596,51 @@ static void test_discovery(void)
 	radio_sm_request(&sm, &r, now);
 	CHECK(!sm.discovery_held && hw.tx_calls == txs);
 	air_nofit = false;
+
+	// Roam acquires the first complete site and keeps the receiver passive.
+	site.on = true;
+	r.type = RREQ_P25_ROAM;
+	r.arg2 = r.arg;
+	radio_sm_request(&sm, &r, now);
+	run(7000);
+	CHECK(sm.view.p25_roaming && sm.view.discovery_listening && sm.view.p25.rfss == 1 &&
+	      sm.view.p25.site == 7 && sm.view.p25_control_hz == 419725000u);
+	CHECK(!radio_p25_trunk_tx() && hw.tx_calls == txs);
+	CHECK(sm.view.p25_neighbor_count > 0 && sm.view.p25_neighbors[0].rfss == 1 &&
+	      sm.view.p25_neighbors[0].site == 8 && sm.view.p25_neighbors[0].hz == 419875000u);
+	CHECK(sm.view.p25_roam_history_count == 1 && sm.view.p25_roam_history[0].site == 7);
+	// The original site disappears and its advertised neighbor answers.
+	site.cc_hz = 419875000u;
+	site.discovery_site = 8;
+	run(10000);
+	CHECK(sm.view.p25_roaming && sm.view.p25.trunk == RADIO_P25_TRUNK_CONTROL &&
+	      sm.view.p25.site == 8 && sm.view.p25_control_hz == site.cc_hz);
+	CHECK(sm.view.p25_roam_history_count == 2 && sm.view.p25_roam_history[0].site == 8 &&
+	      sm.view.p25_roam_history[1].site == 7);
+	req(RREQ_P25_DISCOVERY, 0);
+	CHECK(!sm.view.p25_roaming && !sm.discovery_held && hw.rx_hz == original && hw.tx_calls == txs);
+
+	// The preset walks its sparse, ordered list and finishes after 137 entries.
+	CHECK(p25_discovery_begin_nsw(board.air));
+	p25_discovery_status(&st);
+	CHECK(st.hz == 413112500u && st.end == 423700000u);
+	uint32_t previous = 0;
+	for (unsigned i = 0; i < 137; i++) {
+		p25_discovery_status(&st);
+		CHECK(st.scanning && st.checked == i && st.hz > previous && st.hz < 430000000u);
+		previous = st.hz;
+		CHECK(p25_discovery_open());
+		p25_discovery_finish_frequency(0);
+	}
+	p25_discovery_status(&st);
+	CHECK(!st.scanning && st.checked == 137 && previous == 423700000u);
+	p25_discovery_stop();
+
+	r.arg = r.arg2 = 0;
+	radio_sm_request(&sm, &r, now);
+	CHECK(sm.view.p25_roaming && hw.rx_hz == 413112500u);
+	req(RREQ_P25_DISCOVERY, 0);
+
 }
 #endif
 

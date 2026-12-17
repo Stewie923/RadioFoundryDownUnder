@@ -211,6 +211,7 @@ typedef enum {
 #if CONFIG_RADIO_DETOUR
 	RREQ_DETOUR,		// a detour: arg RADIO_DETOUR_MARK (arg2: backstop ms) or _RETURN
 #endif
+	RREQ_P25_ROAM,
 	RREQ_P25_DISCOVERY_LISTEN, // result index
 	RREQ_P25_DISCOVERY, // arg: start Hz (0 stops), arg2: end Hz
 	RREQ_PAGER_TRIGGER, // capcode and saved P25 trunked channel, or channel zero to disarm
@@ -350,6 +351,8 @@ typedef struct {
 #if CONFIG_P25_DISCOVERY
 	bool discovery_held, discovery_open, discovery_exit;
 	uint32_t discovery_since;
+	uint32_t roam_start, roam_end, roam_wacn;
+	uint16_t roam_sysid;
 #endif
 #if CONFIG_POCSAG
 	bool pager_held, pager_stopping;

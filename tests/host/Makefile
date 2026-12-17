@@ -413,7 +413,7 @@ radioCoreTestDiscovery: Makefile $(RCP25T) $(CORE)/pocsag/pager.c $(CORE)/pocsag
 radioCoreTestP25T: $(RCP25T) $(wildcard $(CORE)/radio/*.h) $(wildcard $(CORE)/dmr/call/*.h) $(CORE)/dmr/dmrDataService.h \
                    $(CORE)/ui/ui_svc.h $(wildcard $(CORE)/p25/*.h) $(wildcard $(CORE)/air/*.h)
 	$(CC) $(CFLAGS) $(CORE_HAL) -I. -DDMR_RX_TRACE=0 -DCONFIG_DMR_IP_GATEWAY=0 -DCONFIG_SFR=1 -DCONFIG_APRS=0 \
-		-DCONFIG_P25=1 -DCONFIG_P25_TRUNK=1 -DCONFIG_AIR_RAW=1 -DHAL_VOCODER_LEND_BYTES=0x4000 -o $@ $(RCP25T) -lm
+		-DCONFIG_P25=1 -DCONFIG_P25_TRUNK=1 -DCONFIG_UI_COLOR=1 -DCONFIG_UI_SETTINGS=1 -DCONFIG_AIR_RAW=1 -DHAL_VOCODER_LEND_BYTES=0x4000 -o $@ $(RCP25T) -lm
 
 # The same with P25 Phase 2 (CONFIG_P25_PHASE2): the site's TDMA grants are followed on a board whose air receives them.
 # No vocoder lends memory
@@ -2322,8 +2322,11 @@ uiFlowTestCustomTools: uiFlowTest.c $(UIDEPS)
 	$(CC) $(UIFLAGS) -DCONFIG_PAGER_TRIGGER=1 -DCONFIG_SMARTSCAN=1 -DCONFIG_SYSTEM_STATS=1 -DCONFIG_ACARS=1 -DCONFIG_AM_RX=1 -DCONFIG_WATERFALL=1 -DCONFIG_AIR_RAW=1 -DCONFIG_PAGER_TX=1 -DCONFIG_POCSAG=1 -DCONFIG_P25=1 -DCONFIG_P25_TRUNK=1 -DCONFIG_P25_DISCOVERY=1 -DCONFIG_SATELLITE_TLE=1 -o $@ uiFlowTest.c $(UIAPP) -lz
 
 ui-gallery-custom-tools: uiSimCustomTools
-	./uiSimCustomTools --geom 240x320i10x5 --map K --script 'chkind:0,p25,Demo_P25 up down ok 7 2 up up ok back back back p25t:3,201 p25site:ABC,253,247 p25rx:9991234,201 expect:screen=home expect:shows=Detected_site' --out $(ROOT)/docs/ux/screens/240x320i10x5/p25_home_call.png
-	./uiSimCustomTools --geom 240x320i10x5 --map K --script 'chkind:0,p25,Demo_P25 up down ok 7 2 up up ok ok back back back p25t:3,201 p25site:ABC,253,247 p25rx:9991234,201 expect:screen=home expect:shows=Voice_channel' --out $(ROOT)/docs/ux/screens/240x320i10x5/p25_home_site.png
+	./uiSimCustomTools --geom 240x320i10x5 --map K --script 'p25 ok 8 8 expect:screen=p25-roam ok p25t:2 p25site:ABC,253,247 expect:shows=253-247' --out $(ROOT)/docs/ux/screens/240x320i10x5/p25_roam.png
+	./uiSimCustomTools --geom 240x320i10x5 --map K --script 'p25 ok 8 8 ok p25t:2 p25site:ABC,253,247 down down down down down down ok expect:screen=p25-roam-neighbors expect:shows=253-248' --out $(ROOT)/docs/ux/screens/240x320i10x5/p25_roam_neighbors.png
+	./uiSimCustomTools --geom 240x320i10x5 --map K --script 'p25 ok 8 8 ok p25t:2 p25site:ABC,253,247 p25site:ABD,253,248 down down down down down down down ok expect:screen=p25-roam-history expect:shows=253-247 expect:shows=253-248' --out $(ROOT)/docs/ux/screens/240x320i10x5/p25_roam_history.png
+	./uiSimCustomTools --geom 240x320i10x5 --map K --script 'chkind:0,p25,Demo_P25 up down ok 7 2 up up ok back back back p25t:3,201 p25site:ABC,253,247 p25rx:9991234,201 expect:screen=home p25rxend p25t:2,201 p25site:ABC,253,247 p25rate:40 expect:shows=40_TSBK/s' --out $(ROOT)/docs/ux/screens/240x320i10x5/p25_home_call.png
+	./uiSimCustomTools --geom 240x320i10x5 --map K --script 'chkind:0,p25,Demo_P25 up down ok 7 2 up up ok ok back back back p25t:3,201 p25site:ABC,253,247 p25rx:9991234,201 expect:screen=home p25rxend p25t:2,201 p25site:ABC,253,247 p25rate:40 expect:shows=40_TSBK/s' --out $(ROOT)/docs/ux/screens/240x320i10x5/p25_home_site.png
 	./uiSimCustomTools --geom 240x320i10x5 --map K --script 'pagertriggerfm ok 8 1 ok down down down ok down ok 1 2 3 4 5 6 7 ok down ok 3 ok up up ok pagerpage:CREW_MEETING_AT_14_30 expect:screen=pager-trigger-page' --out $(ROOT)/docs/ux/screens/240x320i10x5/pager_trigger.png
 	./uiSimCustomTools --geom 240x320i10x5 --map K --script 'ok 8 7 ok back back back expect:screen=home' --out $(ROOT)/docs/ux/screens/240x320i10x5/smartscan_home.png
 	./uiSimCustomTools --geom 240x320i10x5 --map K --script 'ok 8 7 expect:screen=smartscan' --out $(ROOT)/docs/ux/screens/240x320i10x5/smartscan.png

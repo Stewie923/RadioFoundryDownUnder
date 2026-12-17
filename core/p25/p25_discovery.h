@@ -37,6 +37,7 @@ typedef struct {
 
 // Radio task owns these operations. Provider callbacks only modify the private candidate.
 bool p25_discovery_begin(const hal_air_t *air, uint32_t start, uint32_t end);
+bool p25_discovery_begin_nsw(const hal_air_t *air);
 bool p25_discovery_open(void);
 bool p25_discovery_signal(void);
 void p25_discovery_finish_frequency(int16_t rssi);

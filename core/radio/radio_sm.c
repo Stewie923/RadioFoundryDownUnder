@@ -10396,7 +10396,8 @@ static bool discovery_tune(radio_sm_t *sm, uint32_t now)
 	p25_discovery_status(&st);
 	sm->discovery_open = false;
 	sm->discovery_since = now;
-	return board.radio->rx(st.hz, RADIO_BW_12K5, &none);
+	return board_in_band(st.hz, false) && !radio_listen_band(st.hz) &&
+	       board.radio->rx(st.hz, RADIO_BW_12K5, &none);
 }
 
 static void discovery_stop_audio(radio_sm_t *sm)
@@ -10413,10 +10414,21 @@ static void discovery_leave(radio_sm_t *sm, uint32_t now)
 {
 	discovery_stop_audio(sm);
 	sm->view.discovery_listen_failed = false;
+	sm->view.p25_roaming = false;
 	p25_discovery_stop();
 	sm->discovery_open = sm->discovery_held = sm->discovery_exit = false;
 	tune(sm, now);
 	changed(sm);
+}
+
+static bool discovery_sweep_begin(uint32_t start, uint32_t end)
+{
+	if (!start && !end)
+		return p25_discovery_begin_nsw(board.air);
+	return start <= end && (end - start) % P25_DISCOVERY_STEP == 0 &&
+	       board_in_band(start, false) && board_in_band(end, false) &&
+	       !radio_listen_band(start) && !radio_listen_band(end) &&
+	       p25_discovery_begin(board.air, start, end);
 }
 
 static void discovery_enter(radio_sm_t *sm, uint32_t start, uint32_t end, uint32_t now)
@@ -10428,10 +10440,7 @@ static void discovery_enter(radio_sm_t *sm, uint32_t start, uint32_t end, uint32
 #if CONFIG_SATELLITE_TLE
 	    sm->satellite_session || sm->satellite_pending ||
 #endif
-	    sm->view.scan || start > end || (end - start) % P25_DISCOVERY_STEP ||
-	    !board_in_band(start, false) || !board_in_band(end, false) ||
-	    radio_listen_band(start) || radio_listen_band(end) ||
-	    !p25_discovery_begin(board.air, start, end)) {
+	    sm->view.scan || !discovery_sweep_begin(start, end)) {
 		if (!sm->discovery_held) { p25_discovery_fail(); changed(sm); }
 		return;
 	}
@@ -10466,7 +10475,7 @@ static void discovery_listen(radio_sm_t *sm, unsigned index, uint32_t now)
 		passive_receive(sm, RADIO_MODE_DMR, now);
 	}
 	static const subtone_t none = { TONE_NONE, 0 };
-	if (!board.radio->rx(site.hz, RADIO_BW_12K5, &none) || !radio_p25_begin_discovered(index)) {
+	if (!board.radio->rx(site.hz, RADIO_BW_12K5, &none) || !radio_p25_begin_discovered(index, sm->view.p25_roaming)) {
 		if (sm->ptt)
 			sm->discovery_exit = true;
 		else
@@ -10479,10 +10488,58 @@ static void discovery_listen(radio_sm_t *sm, unsigned index, uint32_t now)
 	changed(sm);
 }
 
+static void roam_restart_scan(radio_sm_t *sm, uint32_t now)
+{
+	discovery_stop_audio(sm);
+	p25_discovery_stop();
+	if (!discovery_sweep_begin(sm->roam_start, sm->roam_end) || !discovery_tune(sm, now))
+		p25_discovery_fail();
+	changed(sm);
+}
+
+static void roam_log_site(radio_sm_t *sm, const p25_follow_view_t *trunk)
+{
+	radio_view_t *v = &sm->view;
+	if (trunk->state != P25_FOLLOW_CONTROL && trunk->state != P25_FOLLOW_VOICE)
+		return;
+	if (trunk->rfss == UINT8_MAX || trunk->site == UINT8_MAX || !trunk->cc_hz)
+		return;
+	const p25_roam_site_t *last = &v->p25_roam_history[0];
+	if (v->p25_roam_history_count && last->rfss == trunk->rfss && last->site == trunk->site &&
+	    last->hz == trunk->cc_hz)
+		return;
+	if (v->p25_roam_history_count < RADIO_P25_ROAM_HISTORY)
+		v->p25_roam_history_count++;
+	memmove(&v->p25_roam_history[1], v->p25_roam_history,
+		(v->p25_roam_history_count - 1u) * sizeof v->p25_roam_history[0]);
+	v->p25_roam_history[0] = (p25_roam_site_t){ .hz = trunk->cc_hz, .rfss = trunk->rfss, .site = trunk->site };
+	changed(sm);
+}
+
 static void discovery_tick(radio_sm_t *sm, uint32_t now)
 {
 	if (sm->view.discovery_listening) {
 		air_tick(sm, now);
+		if (sm->view.p25_roaming) {
+			radio_p25_trunk_view_t trunk;
+			radio_p25_trunk_view(&trunk);
+			if (sm->view.p25_control_hz != trunk.v.cc_hz) {
+				sm->view.p25_control_hz = trunk.v.cc_hz;
+				changed(sm);
+			}
+			roam_log_site(sm, &trunk.v);
+			p25_roam_site_t neighbors[P25_FOLLOW_LEARN];
+			uint8_t count;
+			if (radio_p25_roam_neighbors(neighbors, &count) &&
+			    (count != sm->view.p25_neighbor_count ||
+			     memcmp(neighbors, sm->view.p25_neighbors, count * sizeof neighbors[0]))) {
+				memcpy(sm->view.p25_neighbors, neighbors, count * sizeof neighbors[0]);
+				sm->view.p25_neighbor_count = count;
+				changed(sm);
+			}
+			if (trunk.v.fallback && trunk.v.state == P25_FOLLOW_HUNT)
+				roam_restart_scan(sm, now);
+		}
 		return;
 	}
 	p25_discovery_status_t st;
@@ -10502,7 +10559,24 @@ static void discovery_tick(radio_sm_t *sm, uint32_t now)
 	p25_discovery_finish_frequency(rx_status.rssi_dbm);
 	sm->discovery_open = false;
 	p25_discovery_status(&st);
-	if (st.scanning && (!board_in_band(st.hz, false) || radio_listen_band(st.hz) || !discovery_tune(sm, now)))
+	if (sm->view.p25_roaming) {
+		for (unsigned i = 0; i < st.count; i++) {
+			p25_discovery_site_t site;
+			if (!p25_discovery_result(i, &site) ||
+			    (sm->roam_wacn != UINT32_MAX &&
+			     (site.wacn != sm->roam_wacn || site.sysid != sm->roam_sysid)))
+				continue;
+			sm->roam_wacn = site.wacn;
+			sm->roam_sysid = site.sysid;
+			discovery_listen(sm, i, now);
+			return;
+		}
+		if (!st.scanning) {
+			roam_restart_scan(sm, now);
+			return;
+		}
+	}
+	if (st.scanning && !discovery_tune(sm, now))
 		p25_discovery_fail();
 	changed(sm);
 }
@@ -10944,6 +11018,20 @@ void radio_sm_request(radio_sm_t *sm, const radio_req_t *req, uint32_t now_ms)
 	}
 #endif
 #if CONFIG_P25_DISCOVERY
+	if (req->type == RREQ_P25_ROAM) {
+		if (!sm->discovery_held && (req->arg > 0 || (!req->arg && !req->arg2))) {
+			discovery_enter(sm, (uint32_t)req->arg, req->arg2, now_ms);
+			if (sm->discovery_held) {
+				sm->roam_start = (uint32_t)req->arg;
+				sm->roam_end = req->arg2;
+				sm->roam_wacn = UINT32_MAX;
+				sm->view.p25_neighbor_count = sm->view.p25_roam_history_count = 0;
+				sm->view.p25_roaming = true;
+				changed(sm);
+			}
+		}
+		return;
+	}
 	if (req->type == RREQ_P25_DISCOVERY_LISTEN) {
 		discovery_listen(sm, (unsigned)req->arg, now_ms);
 		return;

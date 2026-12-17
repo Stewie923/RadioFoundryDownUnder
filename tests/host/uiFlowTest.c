@@ -2714,6 +2714,24 @@ static int check_satellite_path_endpoint_colors(void)
 }
 #endif
 
+#if CONFIG_P25_DISCOVERY && CONFIG_P25_HOME_LAYOUTS
+static int check_p25_roam_screen(void)
+{
+	char err[200] = "";
+	sim_reset(sim_geom_find("240x320i10x5"), SIM_MAP_K);
+	if (!sim_run("p25 ok 8 8 expect:screen=p25-roam expect:shows=Current_site ok expect:shows=Scanning p25t:2 p25site:ABC,253,247 expect:shows=253-247 p25site:ABD,253,248 expect:shows=253-248 down down down down down down ok expect:screen=p25-roam-neighbors expect:shows=253-249 back down ok expect:screen=p25-roam-history expect:shows=253-248 expect:shows=253-247", err, sizeof err)) {
+		printf("FAIL P25T Roam: %s\n", err);
+		return 1;
+	}
+	sim_reset(sim_geom_find("240x320i10x5"), SIM_MAP_K);
+	if (!sim_run("p25 ok 8 8 expect:shows=Manual_range down ok expect:shows=NSW_Preset up ok expect:shows=Scanning expect:shows=413.112 ok down ok expect:shows=Manual_range", err, sizeof err)) {
+		printf("FAIL P25T Roam scan source: %s\n", err);
+		return 1;
+	}
+	return 0;
+}
+#endif
+
 #if CONFIG_P25_HOME_LAYOUTS
 static int check_p25_home_layouts(void)
 {
@@ -2726,13 +2744,14 @@ static int check_p25_home_layouts(void)
 	    !sim_run("ok 7 2 up up expect:shows=Classic ok back back back", err, sizeof err) ||
 	    !sim_run("expect:screen=home expect:shows=Detected_site expect:shows=Main_Ops expect:shows=Q1ABC",
 		     err, sizeof err) ||
-	    !sim_run("p25rxend p25t:2,201 p25site:ABC,253,247 wait:17000 expect:shows=Last_heard expect:shows=ago",
+	    !sim_run("p25rxend p25t:2,201 p25site:ABC,253,247 wait:17000 expect:shows=Last_heard expect:shows=ago expect:shows=--_TSBK/s p25rate:40 expect:shows=40_TSBK/s",
 		     err, sizeof err) ||
 	    !sim_run("ok 7 2 up up ok back back back reboot", err, sizeof err) ||
 	    !sim_run(setup, err, sizeof err) ||
-	    !sim_run("expect:shows=Detected_site expect:shows=Voice_channel expect:shows=Receiving",
+	    !sim_run("expect:shows=Detected_site expect:shows=Voice_channel expect:shows=Receiving expect:hides=TSBK/s",
 		     err, sizeof err) ||
 	    ui_svc_setting_get(UI_SET_P25_HOME_LAYOUT) != UI_P25_HOME_SITE ||
+	    !sim_run("p25rxend p25t:2,201 p25rate:0 expect:shows=0_TSBK/s", err, sizeof err) ||
 	    !sim_run("p25rx:9991234,201,e expect:shows=Encrypted", err, sizeof err) ||
 	    !sim_run("ok 7 2 up up ok back back back expect:shows=Heard_NAC", err, sizeof err)) {
 		printf("FAIL P25T Home layout: %s\n", err);
@@ -2746,6 +2765,9 @@ int main(void)
 {
 	if (check_name_is_id() != 0)
 		return 1;
+#if CONFIG_P25_DISCOVERY && CONFIG_P25_HOME_LAYOUTS
+	fails += check_p25_roam_screen();
+#endif
 #if CONFIG_P25_HOME_LAYOUTS
 	if (check_p25_home_layouts() != 0)
 		return 1;

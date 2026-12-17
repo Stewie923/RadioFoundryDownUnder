@@ -255,6 +255,24 @@ Select **Listen** again or press **Back** to return to your previous channel. Th
 
 
 
+## P25T Roam
+
+Open **Custom Tools > P25T Roam** and select a **Scan source**. **Manual range** scans from the first to the last
+frequency in 6.25 kHz steps. A narrower range helps the radio find a site sooner. **NSW Preset** scans the 137
+listed control frequencies below 430 MHz, from 413.1125 to 423.7000 MHz. Turn on **Receive only** to start.
+The radio locks to the WACN and System ID of the first verified site. **Current site** shows the RFSS and Site ID together, and **Control channel**
+shows the frequency. **Neighbors** lists the learned RFSS and Site IDs with their control frequencies, or the
+advertised channel number while the band plan is unknown. **Site history** shows the last six site visits, newest
+first. The list records sites the radio acquired for listening. Turn Receive only off or leave the tool to restore
+the previous channel. Starting Roam again clears both lists.
+
+The radio keeps a usable site, learns advertised control channels, and briefly samples a neighbor about every 15
+seconds while on the control channel. If the site drops out, it tries learned channels before resuming the range
+scan for the same system. The radio follows supported unencrypted voice calls passively. It sends no affiliation or
+registration. A call grant can be missed during a neighbor check.
+
+![P25T Roam showing the current RFSS and Site ID](../ux/screens/240x320i10x5/p25_roam.png)
+
 ## Waterfall
 
 Open **8 Custom Tools → 4 Waterfall** on a build with `CONFIG_WATERFALL=y`. Set **Center frequency** and **Span**,

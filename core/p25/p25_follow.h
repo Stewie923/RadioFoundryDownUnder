@@ -21,6 +21,14 @@
 #define P25_FOLLOW_WACN_ANY	0xFFFFFFu	// any value over 20 bits
 #define P25_FOLLOW_SYSID_ANY	0xFFFFu		// any value over 12 bits
 #define P25_FOLLOW_IDENS	16
+#if CONFIG_P25_DISCOVERY
+typedef struct {
+	uint32_t hz;
+	uint16_t channel;
+	uint8_t rfss, site;
+} p25_roam_site_t;
+#endif
+
 #define P25_FOLLOW_LEARN	4		// control channels learned off air (secondary, adjacent sites)
 
 // Timers, ms
@@ -90,6 +98,9 @@ typedef struct {
 	uint32_t voice_lost_ms;	// no voice for this long on a voice channel: back; 0 default
 	uint32_t call_max_ms;	// on a voice channel at most; 0 default
 	uint32_t fallback_ms;	// no control channel for this long: the fallback hook; 0 never
+#if CONFIG_P25_DISCOVERY
+	bool roam;
+#endif
 	bool phase2;		// the caller receives two-slot (Phase 2) voice channels: their grants are followed
 				// (view.slot says which slot), else refused (P25_REFUSE_TDMA)
 } p25_follow_cfg_t;
@@ -163,6 +174,9 @@ typedef struct {
 	uint8_t learned;	// control channels learned
 	uint8_t mbt_op;		// the last multi-block trunking opcode
 	uint32_t blocks, crc_fail;
+#if CONFIG_P25_HOME_LAYOUTS
+	uint32_t good_tsbks;	// CRC-valid signaling blocks
+#endif
 	uint16_t crc_taken;	// blocks taken with a failed CRC (P25_FOLLOW_BAD_CRC)
 	bool unverified;	// ... and the last block taken was one
 	bool sys_ok;		// a network status broadcast verified the control channel held: nothing is sent before
@@ -224,6 +238,11 @@ typedef struct {
 	uint8_t nlearn;
 	uint8_t good;		// the last control channel that answered, 0xFF none
 	uint8_t tried;		// candidates tried in this pass
+#if CONFIG_P25_DISCOVERY
+	uint8_t neighbor_rfss[P25_FOLLOW_LEARN], neighbor_site[P25_FOLLOW_LEARN];
+	uint8_t roam_replace;	// the next learned channel slot eligible for replacement
+	uint8_t probe_good;	// the last verified neighbor, or UINT8_MAX
+#endif
 	uint8_t phase;		// in a hunt: dwell, identity wait, backoff
 	bool left_enc;		// left_ch / left_tg is an encrypted call skipped
 	bool tuning;		// a tune was asked: units are of the old channel until p25_follow_retuned
@@ -256,6 +275,9 @@ void p25_follow_tsbk(p25_follow_t *f, const uint8_t blk[P25_TSBK_BYTES], uint16_
 void p25_follow_tick(p25_follow_t *f, uint32_t now);
 // A copy of the view for another task
 void p25_follow_view(const p25_follow_t *f, p25_follow_view_t *out);
+#if CONFIG_P25_DISCOVERY
+uint8_t p25_follow_neighbors(const p25_follow_t *f, p25_roam_site_t out[P25_FOLLOW_LEARN]);
+#endif
 
 // ── The transmit side (cfg.flags P25_FOLLOW_TX) ──
 // Whether PTT can ask for a voice channel now, from a view: P25_TALK_*
