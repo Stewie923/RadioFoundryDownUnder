@@ -2783,6 +2783,11 @@ msgid "OK choose  Back cancel"
 msgstr "OK choix  Ret annule"
 
 #: core/ui/ui_menus.c
+msgctxt "ROAM_GROUP_ALL"
+msgid "All talkgroups"
+msgstr "Tous les groupes"
+
+#: core/ui/ui_menus.c
 msgctxt "CHAN_TITLE_TX_CONTACT"
 msgid "TX Contact"
 msgstr "Contact TX"

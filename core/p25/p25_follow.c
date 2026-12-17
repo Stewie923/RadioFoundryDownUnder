@@ -8,7 +8,7 @@
 #include <string.h>
 
 // It sits in memory the caller places, with the engine; the tightest radio lends both from its vocoder
-_Static_assert(sizeof(p25_follow_t) <= 480 + (CONFIG_P25_TSBK_RATE ? 8 : 0) + (CONFIG_P25_DISCOVERY ? 16 : 0), "the trunking follower grew past its budget");
+_Static_assert(sizeof(p25_follow_t) <= 480 + (CONFIG_P25_TSBK_RATE ? 8 : 0) + (CONFIG_P25_DISCOVERY ? 32 : 0), "the trunking follower grew past its budget");
 
 #define IDEN_VALID	0x01
 #define IDEN_PROG	0x02	// programmed: never replaced off air
@@ -107,6 +107,15 @@ static uint8_t cc_count(const p25_follow_t *f)
 	return (uint8_t)(f->cfg->ncc + f->nlearn);
 }
 
+static uint32_t learned_hz(const p25_follow_t *f, uint8_t i)
+{
+#if CONFIG_P25_DISCOVERY
+	if (f->neighbor_hz[i])
+		return f->neighbor_hz[i];
+#endif
+	return chan_hz(f, f->learn[i]);
+}
+
 static uint32_t cc_hz(const p25_follow_t *f, uint8_t i)
 {
 	if (i < f->cfg->ncc) {
@@ -114,7 +123,7 @@ static uint32_t cc_hz(const p25_follow_t *f, uint8_t i)
 
 		return c->hz ? c->hz : c->chan ? chan_hz(f, c->chan) : 0;
 	}
-	return chan_hz(f, f->learn[i - f->cfg->ncc]);
+	return learned_hz(f, (uint8_t)(i - f->cfg->ncc));
 }
 
 // The inbound frequency of control channel i: programmed, else its receive frequency plus its identifier's offset (its
@@ -166,9 +175,15 @@ static void cc_learn(p25_follow_t *f, uint16_t ch, uint8_t rfss, uint8_t site)
 			return;
 		}
 		f->learn[slot] = ch;
+#if CONFIG_P25_DISCOVERY
+		f->neighbor_hz[slot] = 0;
+#endif
 	}
 #if CONFIG_P25_DISCOVERY
 	if (f->cfg->roam) {
+		// Keep the confirmed frequency for the channel we are already using.
+		if (f->cfg->ncc + slot != f->good && chan_hz(f, ch))
+			f->neighbor_hz[slot] = 0;
 		f->neighbor_rfss[slot] = rfss;
 		f->neighbor_site[slot] = site;
 	}
@@ -176,6 +191,16 @@ static void cc_learn(p25_follow_t *f, uint16_t ch, uint8_t rfss, uint8_t site)
 }
 
 #if CONFIG_P25_DISCOVERY
+void p25_follow_seed_neighbors(p25_follow_t *f, const p25_roam_site_t *sites, uint8_t count)
+{
+	for (uint8_t i = 0; i < count; i++) {
+		uint8_t slot = f->nlearn;
+		cc_learn(f, sites[i].channel, sites[i].rfss, sites[i].site);
+		if (f->nlearn > slot)
+			f->neighbor_hz[slot] = sites[i].hz;
+	}
+}
+
 uint8_t p25_follow_neighbors(const p25_follow_t *f, p25_roam_site_t out[P25_FOLLOW_LEARN])
 {
 	uint8_t count = 0;
@@ -183,7 +208,7 @@ uint8_t p25_follow_neighbors(const p25_follow_t *f, p25_roam_site_t out[P25_FOLL
 		if (f->cfg->ncc + i == f->good ||
 		    (f->view.rfss == f->neighbor_rfss[i] && f->view.site == f->neighbor_site[i]))
 			continue;
-		out[count++] = (p25_roam_site_t){ .hz = chan_hz(f, f->learn[i]), .channel = f->learn[i],
+		out[count++] = (p25_roam_site_t){ .hz = learned_hz(f, i), .channel = f->learn[i],
 			.rfss = f->neighbor_rfss[i], .site = f->neighbor_site[i] };
 	}
 	return count;
@@ -1087,7 +1112,7 @@ void p25_follow_tick(p25_follow_t *f, uint32_t now)
 		if (c->roam && f->nlearn && elapsed(now, f->t_state, 15000u) &&
 		    !elapsed(now, f->t_good, 150u)) {
 			uint8_t i = (uint8_t)(f->tried % f->nlearn);
-			uint32_t hz = chan_hz(f, f->learn[i]);
+			uint32_t hz = learned_hz(f, i);
 			f->tried = (uint8_t)(i + 1u);
 			f->t_state = now;
 			if (hz && hz != f->view.cc_hz) {

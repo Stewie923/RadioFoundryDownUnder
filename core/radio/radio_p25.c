@@ -9,6 +9,7 @@
 #include "radio/voice_gain.h"
 #include "radio/radio_p25.h"
 #include "p25/p25_codeplug.h"
+#include "p25/p25_follow.h"
 #include "codeplug/codeplug_modes.h"
 #include "radio/radio_bands.h"
 #if CONFIG_P25_DISCOVERY
@@ -60,6 +61,9 @@ typedef struct {
 typedef struct {
 	p25_follow_t f;
 	p25_follow_cfg_t cfg;
+#if CONFIG_P25_DISCOVERY && CONFIG_DMR
+	uint16_t roam_groups[CODEPLUG_LIST_LEN];
+#endif
 	p25_follow_cc_t cc[P25_CP_CTL_MAX];
 	p25_follow_iden_t iden[P25_FOLLOW_IDENS];
 	// The last retune the follower asked (its tune hook, from either task): want moves past done until the radio
@@ -1069,7 +1073,27 @@ static bool discovered_config(unsigned index, p25_trunk_cfg_t *cfg)
 }
 #endif
 
-static bool p25_begin(const channel_t *ch, uint16_t number, uint32_t own_id, int discovered, bool passive, bool roam)
+#if CONFIG_P25_DISCOVERY && CONFIG_DMR
+static void trunk_roam_groups(p25_trunk_t *t, uint16_t index)
+{
+	if (!index)
+		return;
+	p25_follow_cfg_t *cfg = &t->cfg;
+	listen_list_t list;
+	cfg->flags &= (uint8_t)~P25_FOLLOW_ALL_GROUPS;
+	cfg->groups = t->roam_groups;
+	if (!codeplug_listen_list(index, &list))
+		return;
+	for (uint8_t i = 0; i < list.count && i < CODEPLUG_LIST_LEN; i++) {
+		contact_t c;
+		if (codeplug_contact(list.contacts[i], &c) && c.type == CONTACT_GROUP && c.id && c.id <= UINT16_MAX)
+			t->roam_groups[cfg->ngroups++] = (uint16_t)c.id;
+	}
+}
+#endif
+
+static bool p25_begin(const channel_t *ch, uint16_t number, uint32_t own_id, int discovered, bool passive, bool roam,
+		      const p25_roam_site_t *neighbors, uint8_t neighbor_count, uint16_t rx_group)
 {
 	p25_engine_cfg_t cfg;
 	static const p25_engine_hooks_t no_voice;
@@ -1078,6 +1102,11 @@ static bool p25_begin(const channel_t *ch, uint16_t number, uint32_t own_id, int
 #if !CONFIG_P25_DISCOVERY
 	(void)discovered;
 	(void)roam;
+	(void)neighbors;
+	(void)neighbor_count;
+#endif
+#if !CONFIG_P25_DISCOVERY || !CONFIG_DMR
+	(void)rx_group;
 #endif
 #if !CONFIG_P25_TRUNK
 	(void)passive;
@@ -1120,6 +1149,10 @@ static bool p25_begin(const channel_t *ch, uint16_t number, uint32_t own_id, int
 			     !passive && ch->accept_bad_crc, &cfg);
 #if CONFIG_P25_DISCOVERY
 		mem->trunk.cfg.roam = roam;
+#if CONFIG_DMR
+		if (roam)
+			trunk_roam_groups(&mem->trunk, rx_group);
+#endif
 		if (roam)
 			mem->trunk.cfg.fallback_ms = 60000u;
 #endif
@@ -1158,6 +1191,10 @@ static bool p25_begin(const channel_t *ch, uint16_t number, uint32_t own_id, int
 		memset(&tview, 0, sizeof(tview));
 		// Before the engine: its first unit may come at once. Its first tune is carried out below
 		p25_follow_begin(&t->f, &t->cfg, &follow_hooks, t, hal_millis());
+#if CONFIG_P25_DISCOVERY
+		if (roam)
+			p25_follow_seed_neighbors(&t->f, neighbors, neighbor_count);
+#endif
 	}
 #endif
 	if (!p25_engine_begin(&mem->eng, board.air, &cfg, hooks, NULL)) {
@@ -1185,13 +1222,13 @@ static bool p25_begin(const channel_t *ch, uint16_t number, uint32_t own_id, int
 
 bool radio_p25_begin(const channel_t *ch, uint16_t number, uint32_t own_id)
 {
-	return p25_begin(ch, number, own_id, -1, false, false);
+	return p25_begin(ch, number, own_id, -1, false, false, NULL, 0, 0);
 }
 
 #if CONFIG_PAGER_TRIGGER
 bool radio_p25_begin_passive(const channel_t *ch, uint16_t number)
 {
-	return p25_begin(ch, number, 0, -1, true, false);
+	return p25_begin(ch, number, 0, -1, true, false, NULL, 0, 0);
 }
 #endif
 
@@ -1205,14 +1242,15 @@ bool radio_p25_roam_neighbors(p25_roam_site_t out[], uint8_t *count)
 	return true;
 }
 
-bool radio_p25_begin_discovered(unsigned index, bool roam)
+bool radio_p25_begin_discovered(unsigned index, bool roam, const p25_roam_site_t *neighbors, uint8_t count,
+				uint16_t rx_group)
 {
 	p25_discovery_site_t site;
 	if (!p25_discovery_result(index, &site))
 		return false;
 	const channel_t ch = { .mode = RADIO_MODE_P25, .kind = CODEPLUG_KIND_P25_TRUNK,
 			      .rx_hz = site.hz, .rx_only = true };
-	return p25_begin(&ch, 0, 0, (int)index, true, roam);
+	return p25_begin(&ch, 0, 0, (int)index, true, roam, neighbors, count, rx_group);
 }
 #endif
 

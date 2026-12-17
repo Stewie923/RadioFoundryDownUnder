@@ -1035,7 +1035,13 @@ void radio_req_waterfall(uint32_t center_hz, uint32_t step_hz)
 void radio_req_waterfall_pause(void) { post(RREQ_WATERFALL, -1, 0); }
 #endif
 #if CONFIG_P25_DISCOVERY
-void radio_req_p25_roam(uint32_t start, uint32_t end) { post_pair(RREQ_P25_ROAM, (int32_t)start, end, pdMS_TO_TICKS(50)); }
+void radio_req_p25_roam(uint32_t start, uint32_t end, uint16_t rx_group)
+{
+	if (!requests)
+		return;
+	radio_req_t req = { .type = RREQ_P25_ROAM, .p25_roam_group = rx_group, .arg = (int32_t)start, .arg2 = end };
+	send(&req, pdMS_TO_TICKS(50));
+}
 void radio_req_discovery_listen(unsigned index) { post(RREQ_P25_DISCOVERY_LISTEN, (int32_t)index, pdMS_TO_TICKS(50)); }
 void radio_req_discovery(int32_t start, uint32_t end) { post_pair(RREQ_P25_DISCOVERY, start, end, pdMS_TO_TICKS(50)); }
 #endif

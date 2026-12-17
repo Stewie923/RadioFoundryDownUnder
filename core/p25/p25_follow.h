@@ -21,13 +21,11 @@
 #define P25_FOLLOW_WACN_ANY	0xFFFFFFu	// any value over 20 bits
 #define P25_FOLLOW_SYSID_ANY	0xFFFFu		// any value over 12 bits
 #define P25_FOLLOW_IDENS	16
-#if CONFIG_P25_DISCOVERY
 typedef struct {
 	uint32_t hz;
 	uint16_t channel;
 	uint8_t rfss, site;
 } p25_roam_site_t;
-#endif
 
 #define P25_FOLLOW_LEARN	4		// control channels learned off air (secondary, adjacent sites)
 
@@ -239,6 +237,7 @@ typedef struct {
 	uint8_t good;		// the last control channel that answered, 0xFF none
 	uint8_t tried;		// candidates tried in this pass
 #if CONFIG_P25_DISCOVERY
+	uint32_t neighbor_hz[P25_FOLLOW_LEARN];
 	uint8_t neighbor_rfss[P25_FOLLOW_LEARN], neighbor_site[P25_FOLLOW_LEARN];
 	uint8_t roam_replace;	// the next learned channel slot eligible for replacement
 	uint8_t probe_good;	// the last verified neighbor, or UINT8_MAX
@@ -276,6 +275,7 @@ void p25_follow_tick(p25_follow_t *f, uint32_t now);
 // A copy of the view for another task
 void p25_follow_view(const p25_follow_t *f, p25_follow_view_t *out);
 #if CONFIG_P25_DISCOVERY
+void p25_follow_seed_neighbors(p25_follow_t *f, const p25_roam_site_t *sites, uint8_t count);
 uint8_t p25_follow_neighbors(const p25_follow_t *f, p25_roam_site_t out[P25_FOLLOW_LEARN]);
 #endif
 

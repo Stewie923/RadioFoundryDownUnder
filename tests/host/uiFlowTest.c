@@ -2732,6 +2732,11 @@ static int check_p25_roam_screen(void)
 		printf("FAIL P25T Roam scan source: %s\n", err);
 		return 1;
 	}
+	sim_reset(sim_geom_find("240x320i10x5"), SIM_MAP_K);
+	if (!sim_run("p25 ok 8 8 up expect:shows=All_talkgroups ok expect:screen=chpick down ok expect:screen=p25-roam expect:shows=County ok up ok expect:shows=All_talkgroups", err, sizeof err)) {
+		printf("FAIL P25T Roam RX group: %s\n", err);
+		return 1;
+	}
 	return 0;
 }
 #endif

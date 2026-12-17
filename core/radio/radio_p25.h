@@ -186,7 +186,8 @@ bool radio_p25_in_force(radio_p25_settings_t *out);
 // no fit (P25 then receives nothing and refuses PTT)
 #if CONFIG_P25_DISCOVERY
 bool radio_p25_roam_neighbors(p25_roam_site_t out[], uint8_t *count);
-bool radio_p25_begin_discovered(unsigned index, bool roam);
+bool radio_p25_begin_discovered(unsigned index, bool roam, const p25_roam_site_t *neighbors, uint8_t count,
+				uint16_t rx_group);
 #endif
 #if CONFIG_PAGER_TRIGGER
 bool radio_p25_begin_passive(const channel_t *ch, uint16_t number);

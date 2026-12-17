@@ -13601,6 +13601,7 @@ static void test_discovery(void)
 	// Roam acquires the first complete site and keeps the receiver passive.
 	site.on = true;
 	r.type = RREQ_P25_ROAM;
+	r.p25_roam_group = 1;
 	r.arg2 = r.arg;
 	radio_sm_request(&sm, &r, now);
 	run(7000);
@@ -13610,6 +13611,32 @@ static void test_discovery(void)
 	CHECK(sm.view.p25_neighbor_count > 0 && sm.view.p25_neighbors[0].rfss == 1 &&
 	      sm.view.p25_neighbors[0].site == 8 && sm.view.p25_neighbors[0].hz == 419875000u);
 	CHECK(sm.view.p25_roam_history_count == 1 && sm.view.p25_roam_history[0].site == 7);
+	// A grant outside the selected list stays on the control channel.
+	site.grant_tg = 202;
+	run(1400);
+	CHECK(sm.view.p25.trunk == RADIO_P25_TRUNK_CONTROL && hw.rx_hz == site.cc_hz);
+	// The same clear grant for the list's Main Ops group is followed and played.
+	site.grant_tg = 201;
+	far_begin(TS_NAC, 1001, false, 201);
+	CHECK(p25_engine_tx_prepare(&far_eng) && p25_engine_tx_go(&far_eng));
+	far_tx = true;
+	run(800);
+	CHECK(hw.rx_hz == site.voice_hz && (sm.view.p25.flags & RADIO_P25_PLAYED) && sm.view.p25.dst == 201);
+	site.grant_tg = 0;
+	p25_engine_tx_stop(&far_eng);
+	run(1500);
+	CHECK(!far_tx && hw.rx_hz == site.cc_hz);
+
+	// A long outage starts a new sweep. The original site returns without advertising neighbors.
+	site.on = false;
+	run(65000);
+	CHECK(sm.view.p25_roaming && !sm.view.discovery_listening && sm.view.p25_neighbor_count > 0);
+	site.discovery_details = false;
+	site.on = true;
+	run(7000);
+	CHECK(sm.view.discovery_listening && sm.view.p25.site == 7 &&
+	      sm.view.p25_neighbor_count > 0 && sm.view.p25_neighbors[0].hz == 419875000u);
+
 	// The original site disappears and its advertised neighbor answers.
 	site.cc_hz = 419875000u;
 	site.discovery_site = 8;
@@ -13618,6 +13645,8 @@ static void test_discovery(void)
 	      sm.view.p25.site == 8 && sm.view.p25_control_hz == site.cc_hz);
 	CHECK(sm.view.p25_roam_history_count == 2 && sm.view.p25_roam_history[0].site == 8 &&
 	      sm.view.p25_roam_history[1].site == 7);
+	for (uint8_t i = 0; i < sm.view.p25_neighbor_count; i++)
+		CHECK(sm.view.p25_neighbors[i].site != 8);
 	req(RREQ_P25_DISCOVERY, 0);
 	CHECK(!sm.view.p25_roaming && !sm.discovery_held && hw.rx_hz == original && hw.tx_calls == txs);
 

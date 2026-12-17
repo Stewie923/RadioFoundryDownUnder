@@ -263,6 +263,8 @@ Select **Listen** again or press **Back** to return to your previous channel. Th
 Open **Custom Tools > P25T Roam** and select a **Scan source**. **Manual range** scans from the first to the last
 frequency in 6.25 kHz steps. A narrower range helps the radio find a site sooner. **NSW Preset** scans the 137
 listed control frequencies below 430 MHz, from 413.1125 to 423.7000 MHz. Turn on **Receive only** to start.
+Before starting, choose an **RX group list** from the codeplug to hear only its group talkgroups. **All talkgroups**
+is the default. Stop Roam before changing lists. The selected list applies across site handoffs.
 The radio locks to the WACN and System ID of the first verified site. **Current site** shows the RFSS and Site ID together, and **Control channel**
 shows the frequency. **Neighbors** lists the learned RFSS and Site IDs with their control frequencies, or the
 advertised channel number while the band plan is unknown. **Site history** shows the last six site visits, newest

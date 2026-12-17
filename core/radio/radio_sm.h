@@ -247,6 +247,9 @@ static inline uint32_t radio_dual_arg(const radio_dual_ref_t *r, bool sel)
 
 typedef struct {
 	uint8_t type;		// radio_req_type_t
+#if CONFIG_P25_DISCOVERY
+	uint16_t p25_roam_group;
+#endif
 	int32_t arg;
 	uint32_t arg2;
 #if CONFIG_SMARTSCAN
@@ -352,7 +355,7 @@ typedef struct {
 	bool discovery_held, discovery_open, discovery_exit;
 	uint32_t discovery_since;
 	uint32_t roam_start, roam_end, roam_wacn;
-	uint16_t roam_sysid;
+	uint16_t roam_sysid, roam_rx_group;
 #endif
 #if CONFIG_POCSAG
 	bool pager_held, pager_stopping;

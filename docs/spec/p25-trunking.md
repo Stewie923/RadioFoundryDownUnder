@@ -23,7 +23,9 @@ control channels and prioritizes the last verified neighbor during reacquisition
 returning to the current site and runs only on the control channel. After 60 seconds without acquisition, the radio
 resumes the configured discovery sweep for the same network. Roam publishes up to four learned neighbor control
 channels with their advertised RFSS and Site ID, and tracks the six most recent confirmed site acquisitions. A probe
-does not add a history entry. The radio clears the lists when a new roaming session starts.
+does not add a history entry. Learned neighbors and resolved frequencies survive a fallback sweep and seed the
+next follower. The radio clears the lists when a new roaming session starts. An optional codeplug RX group list
+restricts grant following to its group contacts with valid 16-bit P25 talkgroup IDs.
 
 State:
 

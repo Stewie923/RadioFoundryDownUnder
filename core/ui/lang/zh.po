@@ -2785,6 +2785,11 @@ msgid "OK choose  Back cancel"
 msgstr "OK 选  返回取消"
 
 #: core/ui/ui_menus.c
+msgctxt "ROAM_GROUP_ALL"
+msgid "All talkgroups"
+msgstr "所有通话组"
+
+#: core/ui/ui_menus.c
 msgctxt "CHAN_TITLE_TX_CONTACT"
 msgid "TX Contact"
 msgstr "发射联系人"

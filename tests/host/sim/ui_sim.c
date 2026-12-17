@@ -534,8 +534,9 @@ void radio_req_discovery(int32_t start, uint32_t end)
 		sim_discovery_listening(false);
 	}
 }
-void radio_req_p25_roam(uint32_t start, uint32_t end)
+void radio_req_p25_roam(uint32_t start, uint32_t end, uint16_t rx_group)
 {
+	(void)rx_group;
 	radio_req_discovery(start ? (int32_t)start : RADIO_P25_DISCOVERY_NSW, end);
 	sim_roaming(true);
 }

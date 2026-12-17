@@ -4782,6 +4782,11 @@ static const ui_scr_def_t zdel_screen = {
 // ======================= A channel's TX contact or RX group list (arg 0 / 1) =======================
 // Raw row 0 is None, raw r the contact or list with index r
 
+#if CONFIG_P25_DISCOVERY
+enum { CHPICK_ROAM_RX_GROUP = 2 };
+static uint16_t roam_rx_group;
+#endif
+
 static uint16_t chpick_raw_count(void)
 {
 	return (uint16_t)((ui_frame()->arg == 0 ? CODEPLUG_CONTACTS_MAX : CODEPLUG_LISTS_MAX) + 1u);
@@ -4793,6 +4798,10 @@ static bool chpick_raw_label(uint16_t raw, char *buf, uint8_t len)
 {
 	static listen_list_t l;
 	const char *name = TR(VALUE_NONE, "None");
+#if CONFIG_P25_DISCOVERY
+	if (ui_frame()->arg == CHPICK_ROAM_RX_GROUP)
+		name = TR(ROAM_GROUP_ALL, "All talkgroups");
+#endif
 	if (raw != 0) {
 		if (ui_frame()->arg == 0 ? !codeplug_contact(raw, &chpick_c) : !codeplug_listen_list(raw, &l))
 			return false;
@@ -4821,6 +4830,10 @@ static void chpick_raw_each(ui_raw_fn fn, void *ctx, bool labels)
 
 static uint16_t chpick_current(void)
 {
+	#if CONFIG_P25_DISCOVERY
+	if (ui_frame()->arg == CHPICK_ROAM_RX_GROUP)
+		return roam_rx_group;
+#endif
 	return ui_frame()->arg == 0 ? ced_ch.contact : ced_ch.listen_list;
 }
 
@@ -4850,6 +4863,10 @@ static void chpick_select(uint16_t i, bool hold)
 	uint16_t raw = ui_filter_raw(i);
 	if (ui_frame()->arg == 0)
 		ced_ch.contact = raw;
+#if CONFIG_P25_DISCOVERY
+	else if (ui_frame()->arg == CHPICK_ROAM_RX_GROUP)
+		roam_rx_group = raw;
+#endif
 	else
 		ced_ch.listen_list = raw;
 	ui_pop();
@@ -6885,8 +6902,8 @@ static void disc_enter(void) { disc_edit = 0; disc_site = -1; disc_listen_reques
 static void disc_leave(void) { disc_edit = 0; disc_site = -1; radio_req_discovery(0, 0); }
 static uint32_t roam_start = P25_DISCOVERY_START, roam_end = P25_DISCOVERY_END;
 static bool roam_nsw;
-enum { ROAM_RUN, ROAM_SOURCE, ROAM_START, ROAM_END, ROAM_SITE, ROAM_FREQ, ROAM_NEIGHBORS, ROAM_HISTORY, ROAM_ROWS };
-static uint16_t p25_roam_count(void) { return ROAM_ROWS; }
+enum { ROAM_RUN, ROAM_SOURCE, ROAM_START, ROAM_END, ROAM_SITE, ROAM_FREQ, ROAM_NEIGHBORS, ROAM_HISTORY, ROAM_GROUP, ROAM_ROWS };
+static uint16_t p25_roam_count(void) { return CONFIG_DMR ? ROAM_ROWS : ROAM_GROUP; }
 
 static void p25_roam_item(uint16_t i, ui_item_t *it)
 {
@@ -6895,6 +6912,7 @@ static void p25_roam_item(uint16_t i, ui_item_t *it)
 		TRN(DISC_END_LABEL, "End frequency"), TRN(ROAM_CURRENT_SITE, "Current site"),
 		TRN(HOME_STATE_P25T_CONTROL, "Control channel"),
 		TRN(ROAM_NEIGHBORS_TITLE, "Neighbors"), TRN(ROAM_HISTORY_TITLE, "Site history"),
+		TRN(CHAN_LABEL_RX_GROUP_LIST, "RX group list"),
 	};
 	const radio_view_t *v = ui_view();
 	p25_discovery_status_t st;
@@ -6931,6 +6949,18 @@ static void p25_roam_item(uint16_t i, ui_item_t *it)
 		break;
 	case ROAM_NEIGHBORS: sb_u32(&b, v->p25_neighbor_count, 1); break;
 	case ROAM_HISTORY: sb_u32(&b, v->p25_roam_history_count, 1); break;
+#if CONFIG_DMR
+	case ROAM_GROUP: {
+		listen_list_t list;
+		if (!roam_rx_group)
+			sb_str(&b, TR(ROAM_GROUP_ALL, "All talkgroups"));
+		else if (codeplug_listen_list(roam_rx_group, &list))
+			sb_str(&b, list.name);
+		else
+			sb_str(&b, TR(DISC_FAILED, "Failed"));
+		break;
+	}
+#endif
 	}
 }
 
@@ -6973,7 +7003,17 @@ static void p25_roam_select(uint16_t i, bool hold)
 	(void)hold;
 	if (i == ROAM_RUN) {
 		if (ui_view()->p25_roaming) radio_req_discovery(0, 0);
-		else if (!receiver_in_use()) radio_req_p25_roam(roam_nsw ? 0 : roam_start, roam_nsw ? 0 : roam_end);
+		else if (!receiver_in_use()) {
+			uint16_t group = 0;
+#if CONFIG_DMR
+			group = roam_rx_group;
+#endif
+			radio_req_p25_roam(roam_nsw ? 0 : roam_start, roam_nsw ? 0 : roam_end, group);
+		}
+#if CONFIG_DMR
+	} else if (i == ROAM_GROUP && !ui_view()->p25_roaming) {
+		ui_push(SCR_CHPICK, CHPICK_ROAM_RX_GROUP);
+#endif
 	} else if (i == ROAM_SOURCE && !ui_view()->p25_roaming) {
 		roam_nsw = !roam_nsw;
 	} else if (i == ROAM_NEIGHBORS || i == ROAM_HISTORY) {
