@@ -174,7 +174,7 @@ typedef struct {
 	uint8_t learned;	// control channels learned
 	uint8_t mbt_op;		// the last multi-block trunking opcode
 	uint32_t blocks, crc_fail;
-#if CONFIG_P25_HOME_LAYOUTS
+#if CONFIG_P25_TSBK_RATE
 	uint32_t good_tsbks;	// CRC-valid signaling blocks
 #endif
 	uint16_t crc_taken;	// blocks taken with a failed CRC (P25_FOLLOW_BAD_CRC)

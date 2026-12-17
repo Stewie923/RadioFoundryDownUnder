@@ -8,7 +8,7 @@
 #include <string.h>
 
 // It sits in memory the caller places, with the engine; the tightest radio lends both from its vocoder
-_Static_assert(sizeof(p25_follow_t) <= 480 + (CONFIG_P25_HOME_LAYOUTS ? 8 : 0) + (CONFIG_P25_DISCOVERY ? 16 : 0), "the trunking follower grew past its budget");
+_Static_assert(sizeof(p25_follow_t) <= 480 + (CONFIG_P25_TSBK_RATE ? 8 : 0) + (CONFIG_P25_DISCOVERY ? 16 : 0), "the trunking follower grew past its budget");
 
 #define IDEN_VALID	0x01
 #define IDEN_PROG	0x02	// programmed: never replaced off air
@@ -917,7 +917,7 @@ void p25_follow_tsbk(p25_follow_t *f, const uint8_t blk[P25_TSBK_BYTES], uint16_
 		return;
 	view_begin(f);
 	f->view.blocks++;
-#if CONFIG_P25_HOME_LAYOUTS
+#if CONFIG_P25_TSBK_RATE
 	f->view.good_tsbks++;
 #endif
 	f->view.unverified = false;	// a block that passed its CRC
@@ -951,7 +951,7 @@ void p25_follow_unit(p25_follow_t *f, const p25_rx_unit_t *u, uint32_t now)
 				f->view.crc_fail++;
 				continue;
 			}
-#if CONFIG_P25_HOME_LAYOUTS
+#if CONFIG_P25_TSBK_RATE
 			f->view.good_tsbks += good;
 #endif
 			f->view.crc_taken += !good;

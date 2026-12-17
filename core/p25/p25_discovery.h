@@ -29,7 +29,7 @@ typedef struct {
 } p25_discovery_detail_t;
 
 typedef struct {
-	uint32_t start, end, hz, checked;
+	uint32_t start, end, hz, checked, total;
 	uint16_t partial, dropped;
 	uint8_t count;
 	bool held, scanning, failed;

@@ -6878,8 +6878,9 @@ static uint8_t disc_edit, disc_digits_len;
 static char disc_digits[12];
 static int disc_site = -1;
 static bool disc_listen_requested;
-enum { DISC_RUN, DISC_START, DISC_END, DISC_STEP, DISC_FREQ, DISC_CHECKED, DISC_FOUND, DISC_PARTIAL, DISC_DROPPED, DISC_ROWS };
-enum { DS_LISTEN, DS_FREQ, DS_NAC, DS_WACN, DS_SYS, DS_RFSS, DS_SITE, DS_LRA, DS_SSC, DS_CHANNEL, DS_ADVERTISED, DS_RSSI, DS_VALID, DS_INVALID, DS_ROWS };
+static bool disc_nsw;
+enum { DISC_RUN, DISC_SOURCE, DISC_START, DISC_END, DISC_STEP, DISC_FREQ, DISC_CHECKED, DISC_FOUND, DISC_PARTIAL, DISC_DROPPED, DISC_ROWS };
+enum { DS_LISTEN, DS_RATE, DS_TALKGROUP, DS_FREQ, DS_NAC, DS_WACN, DS_SYS, DS_RFSS, DS_SITE, DS_LRA, DS_SSC, DS_CHANNEL, DS_ADVERTISED, DS_RSSI, DS_VALID, DS_INVALID, DS_ROWS };
 static void disc_enter(void) { disc_edit = 0; disc_site = -1; disc_listen_requested = false; }
 static void disc_leave(void) { disc_edit = 0; disc_site = -1; radio_req_discovery(0, 0); }
 static uint32_t roam_start = P25_DISCOVERY_START, roam_end = P25_DISCOVERY_END;
@@ -6993,7 +6994,7 @@ static uint16_t disc_count(void)
 	p25_discovery_detail_t d;
 	uint16_t n = 0;
 	while (radio_discovery_detail((unsigned)disc_site, n, &d)) ++n;
-	return DS_ROWS + n * 3u;
+	return DS_ROWS + n * 3u - (ui_view()->discovery_listening ? 0u : 2u);
 }
 // Resolve an advertised channel only with a plan learned for this site.
 static uint32_t disc_channel_hz(unsigned site, uint16_t ch)
@@ -7015,7 +7016,7 @@ static void disc_item(uint16_t i, ui_item_t *it)
 	sb_init(&b, it->value, sizeof it->value);
 	sb_init(&l, it->label, sizeof it->label);
 	if (disc_site < 0) {
-		static const tr_id_t names[] = { TRN(DISC_RUN_LABEL, "RX-only scan"), TRN(DISC_START_LABEL, "Start frequency"),
+		static const tr_id_t names[] = { TRN(DISC_RUN_LABEL, "RX-only scan"), TRN(ROAM_SOURCE_LABEL, "Scan source"), TRN(DISC_START_LABEL, "Start frequency"),
 			TRN(DISC_END_LABEL, "End frequency"), TRN(DISC_STEP_LABEL, "Step"), TRN(DISC_FREQ_LABEL, "Scanning frequency"),
 			TRN(DISC_CHECKED_LABEL, "Frequencies checked"), TRN(DISC_FOUND_LABEL, "Sites found"), TRN(DISC_PARTIAL_LABEL, "Partial detections"), TRN(DISC_DROPPED_LABEL, "Results dropped") };
 		if (i < DISC_ROWS) {
@@ -7023,16 +7024,20 @@ static void disc_item(uint16_t i, ui_item_t *it)
 			switch (i) {
 			case DISC_RUN: sb_str(&b, st.scanning ? TR(DISC_SCANNING, "Scanning") : st.failed ? TR(DISC_FAILED, "Failed") :
 				st.held ? TR(DISC_DONE, "Done - RX only") : TR(VALUE_OFF, "Off")); break;
+			case DISC_SOURCE:
+				sb_str(&b, disc_nsw ? TR(ROAM_SOURCE_NSW, "NSW Preset") : TR(ROAM_SOURCE_MANUAL, "Manual range"));
+				break;
 			case DISC_START: case DISC_END:
-				if (disc_edit == i + 1u) sb_str(&b, disc_digits);
+				if (disc_nsw) sb_str(&b, "--");
+				else if (disc_edit == i + 1u) sb_str(&b, disc_digits);
 				else sb_freq(&b, i == DISC_START ? disc_start : disc_end);
 				break;
-			case DISC_STEP: sb_str(&b, "6.25 kHz"); break;
+			case DISC_STEP: sb_str(&b, disc_nsw ? "--" : "6.25 kHz"); break;
 			case DISC_FREQ: if (st.hz) sb_freq(&b, st.hz); break;
 			case DISC_CHECKED:
 				sb_u32(&b, st.checked, 1);
-				if (st.start && st.end >= st.start) {
-					sb_chr(&b, '/'); sb_u32(&b, (st.end - st.start) / P25_DISCOVERY_STEP + 1u, 1);
+				if (st.total) {
+					sb_chr(&b, '/'); sb_u32(&b, st.total, 1);
 				}
 				break;
 			case DISC_FOUND: sb_u32(&b, st.count, 1); break;
@@ -7050,7 +7055,11 @@ static void disc_item(uint16_t i, ui_item_t *it)
 	}
 	p25_discovery_site_t s;
 	if (!radio_discovery_result((unsigned)disc_site, &s)) return;
-	static const tr_id_t labels[] = { TRN(DISC_LISTEN_LABEL, "Listen"), TRN(DISC_OBS_FREQ, "Observed frequency"), TRN(DISC_NAC, "NAC"), TRN(DISC_WACN, "WACN"),
+	const radio_view_t *v = ui_view();
+	if (i > DS_LISTEN && !v->discovery_listening)
+		i += 2;
+	static const tr_id_t labels[] = { TRN(DISC_LISTEN_LABEL, "Listen"), TRX(DISC_TSBK_RATE, "TSBK/s"),
+		TRN(CONTACT_VALUE_TALKGROUP, "Talkgroup"), TRN(DISC_OBS_FREQ, "Observed frequency"), TRN(DISC_NAC, "NAC"), TRN(DISC_WACN, "WACN"),
 		TRN(DISC_SYS, "System ID"), TRN(DISC_RFSS, "RFSS"), TRN(DISC_SITE, "Site ID"), TRN(DISC_LRA, "LRA"),
 		TRN(DISC_SSC, "Service class"), TRN(DISC_CHANNEL, "Control channel"), TRN(DISC_ADVERTISED, "Advertised frequency"), TRN(DISC_RSSI, "RSSI"),
 		TRN(DISC_VALID, "Valid blocks"), TRN(DISC_INVALID, "CRC failures") };
@@ -7060,6 +7069,20 @@ static void disc_item(uint16_t i, ui_item_t *it)
 		case DS_LISTEN:
 			sb_str(&b, ui_view()->discovery_listening ? TR(VALUE_ON, "On") :
 				ui_view()->discovery_listen_failed ? TR(DISC_FAILED, "Failed") : TR(VALUE_OFF, "Off"));
+			break;
+		case DS_RATE:
+			if (v->p25.trunk == RADIO_P25_TRUNK_CONTROL && v->p25.tsbk_rate_valid)
+				sb_u32(&b, v->p25.tsbk_rate, 1);
+			else
+				sb_str(&b, "--");
+			break;
+		case DS_TALKGROUP:
+			if (v->p25.trunk == RADIO_P25_TRUNK_VOICE && (v->p25.flags & RADIO_P25_PLAYED) &&
+			    !(v->p25.flags & (RADIO_P25_ENC | RADIO_P25_UNIT)) && v->p25.dst) {
+				const char *name = ui_p25_contact_name(v->p25.dst, true);
+				if (*name) sb_str(&b, name);
+				else sb_u32(&b, v->p25.dst, 1);
+			} else sb_str(&b, "--");
 			break;
 		case DS_FREQ: sb_freq(&b, s.hz); break;
 		case DS_NAC: sb_hex(&b, s.nac, 3); break;
@@ -7129,9 +7152,13 @@ static void disc_select(uint16_t i, bool hold)
 		return;
 	}
 	if (i == DISC_RUN) {
-		if (st.held || !receiver_in_use())
-			radio_req_discovery(st.held ? 0 : disc_start, disc_end);
-	} else if (!st.held && (i == DISC_START || i == DISC_END)) {
+		if (st.held)
+			radio_req_discovery(0, 0);
+		else if (!receiver_in_use())
+			radio_req_discovery(disc_nsw ? RADIO_P25_DISCOVERY_NSW : (int32_t)disc_start, disc_end);
+	} else if (!st.held && i == DISC_SOURCE) {
+		disc_nsw = !disc_nsw;
+	} else if (!st.held && !disc_nsw && (i == DISC_START || i == DISC_END)) {
 		disc_edit = (uint8_t)(i + 1u); disc_digits_len = 0; disc_digits[0] = 0;
 	} else if (i >= DISC_ROWS) { disc_site = i - DISC_ROWS; ui_frame()->focus = ui_frame()->top = 0; }
 	ui_dirty();

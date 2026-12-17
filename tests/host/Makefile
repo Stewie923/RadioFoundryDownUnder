@@ -972,8 +972,8 @@ uiSimDiscovery: uiSim.c $(UIDEPS) $(CJK)
 
 ui-gallery-discovery: uiSimDiscovery
 	./uiSimDiscovery --geom 240x320i10x5 --map K --script 'p25t:3,201 p25site:2D2,2,106 p25rx:9991234,201 expect:shows=Q1ABC expect:shows=Main_Ops expect:shows=2-106' --out $(ROOT)/docs/ux/screens/240x320i10x5/p25_trunk_group.png
-	./uiSimDiscovery --geom 240x320i10x5 --map K --script 'p25 ok 8 2 ok expect:screen=p25-discovery' --out $(ROOT)/docs/ux/screens/240x320i10x5/p25_discovery.png
-	./uiSimDiscovery --geom 240x320i10x5 --map K --script 'p25 ok 8 2 ok down down down down down down down down down ok ok expect:screen=p25-discovery expect:shows=P25T ok expect:shows=DMR expect:hides=P25T ok expect:shows=P25T' --out $(ROOT)/docs/ux/screens/240x320i10x5/p25_discovery_site.png
+	./uiSimDiscovery --geom 240x320i10x5 --map K --script 'p25 ok 8 2 down ok up ok expect:screen=p25-discovery expect:shows=NSW_Preset' --out $(ROOT)/docs/ux/screens/240x320i10x5/p25_discovery.png
+	./uiSimDiscovery --geom 240x320i10x5 --map K --script 'p25 ok 8 2 ok down down down down down down down down down down ok ok expect:screen=p25-discovery expect:shows=P25T ok expect:shows=DMR expect:hides=P25T ok expect:shows=P25T p25t:3 p25rx:9991234,201 expect:shows=TSBK/s expect:shows=Main_Ops' --out $(ROOT)/docs/ux/screens/240x320i10x5/p25_discovery_site.png
 
 ui-gallery-pager: uiSimPager
 	./uiSimPager --geom 240x320i10x5 --map K --script 'ok 8 1 expect:screen=pager' --out $(ROOT)/docs/ux/screens/240x320i10x5/pager.png

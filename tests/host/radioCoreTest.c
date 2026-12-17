@@ -13559,6 +13559,7 @@ static void test_discovery(void)
 	site.grant_enc = true;
 	run(1500);
 	CHECK(hw.rx_hz == site.cc_hz && !(sm.view.p25.flags & RADIO_P25_PLAYED));
+	CHECK(sm.view.p25.tsbk_rate_valid && sm.view.p25.tsbk_rate > 0);
 	site.grant_tg = 201;
 	site.grant_enc = false;
 	far_begin(TS_NAC, 1001, false, 201);
@@ -13639,6 +13640,16 @@ static void test_discovery(void)
 	r.arg = r.arg2 = 0;
 	radio_sm_request(&sm, &r, now);
 	CHECK(sm.view.p25_roaming && hw.rx_hz == 413112500u);
+	req(RREQ_P25_DISCOVERY, 0);
+
+	site.on = false;
+	req(RREQ_P25_DISCOVERY, RADIO_P25_DISCOVERY_NSW);
+	p25_discovery_status(&st);
+	CHECK(st.held && st.scanning && st.total == 137 && hw.rx_hz == 413112500u && !sm.view.p25_roaming);
+	run(40000);
+	p25_discovery_status(&st);
+	CHECK(st.held && !st.scanning && !st.failed && st.checked == 137 && st.count == 0 &&
+	      hw.rx_hz == 423700000u && hw.tx_calls == txs);
 	req(RREQ_P25_DISCOVERY, 0);
 
 }

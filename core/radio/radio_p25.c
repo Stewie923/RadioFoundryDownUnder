@@ -76,7 +76,7 @@ typedef struct {
 	// PTT and the end of our transmission, for the follower at the radio task's next turn inside it
 	bool ptt, talk_end;
 	uint8_t ptt_seq, ptt_done;
-#if CONFIG_P25_HOME_LAYOUTS
+#if CONFIG_P25_TSBK_RATE
 	uint32_t rate_ms, rate_blocks;
 	uint8_t tsbk_rate;
 	bool rate_active, rate_valid;
@@ -557,7 +557,7 @@ static void trunk_params(p25_trunk_t *t, const p25_trunk_cfg_t *l, bool tx, bool
 	c->iden = t->iden;
 	c->hold_ms = (uint32_t)l->sys.hold_s * 1000u;	// 0: no hold
 	c->phase2 = radio_p25_p2_able() == RADIO_P25_P2_NONE;
-#if CONFIG_P25_HOME_LAYOUTS
+#if CONFIG_P25_TSBK_RATE
 	t->rate_active = t->rate_valid = false;
 #endif
 	t->nogo_kept = false;
@@ -853,7 +853,7 @@ static void trunk_service(p25_mem_t *m)
 	if (!enter(&t->in_radio, &t->in_prov))
 		return;
 	if (t->owed) {
-#if CONFIG_P25_HOME_LAYOUTS
+#if CONFIG_P25_TSBK_RATE
 		t->rate_active = t->rate_valid = false;
 #endif
 		t->owed = false;
@@ -880,7 +880,7 @@ static void trunk_service(p25_mem_t *m)
 	p25_follow_view(&t->f, &tview.v);
 	__atomic_signal_fence(__ATOMIC_SEQ_CST);
 	tview.seq++;
-#if CONFIG_P25_HOME_LAYOUTS
+#if CONFIG_P25_TSBK_RATE
 	bool control = tview.v.state == P25_FOLLOW_CONTROL;
 	uint32_t elapsed = now - t->rate_ms;
 	if (!control || !t->rate_active) {
@@ -1398,7 +1398,7 @@ bool radio_p25_poll(radio_p25_view_t *v)
 	if (trunk) {
 		n.trunk = tview.v.state;
 		n.control_nac = tview.v.nac;
-#if CONFIG_P25_HOME_LAYOUTS
+#if CONFIG_P25_TSBK_RATE
 		n.tsbk_rate_valid = mem->trunk.rate_valid;
 		if (n.tsbk_rate_valid)
 			n.tsbk_rate = mem->trunk.tsbk_rate;

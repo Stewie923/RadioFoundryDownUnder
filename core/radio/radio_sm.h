@@ -213,7 +213,7 @@ typedef enum {
 #endif
 	RREQ_P25_ROAM,
 	RREQ_P25_DISCOVERY_LISTEN, // result index
-	RREQ_P25_DISCOVERY, // arg: start Hz (0 stops), arg2: end Hz
+	RREQ_P25_DISCOVERY, // arg: start Hz, RADIO_P25_DISCOVERY_NSW, or 0 to stop; arg2: end Hz
 	RREQ_PAGER_TRIGGER, // capcode and saved P25 trunked channel, or channel zero to disarm
 	RREQ_PAGER_RESUME,
 	RREQ_PAGER,	// arg: receive Hz (0 = stop), arg2: baud

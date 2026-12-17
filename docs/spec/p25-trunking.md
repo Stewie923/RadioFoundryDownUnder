@@ -11,13 +11,14 @@ talk group, asks for a voice channel on PTT and transmits on the one granted. Sw
 `core/p25/p25_follow.c` (the follower and its transmit side), the trunking hooks of `core/p25/p25_rx.c` and
 `core/p25/p25_engine.c`, `core/radio/radio_p25.c` and `core/radio/radio_sm.c` (the radio core).
 
-Call focus and Site focus show the per-second rate of CRC-valid TSBKs. The radio samples the follower’s
+Call focus, Site focus, and P25 Site Finder’s Listen view show the per-second rate of CRC-valid TSBKs. The radio samples the follower’s
 block counter over intervals of at least one second, restarting the measurement after a retune or departure
 from the control channel. Multi-block packet data units are excluded.
 
 P25T Roam uses the optional P25 discovery scanner for initial acquisition and range recovery. It locks to the first
 verified WACN and System ID and permits site-specific NACs. The sweep uses either the manual frequency range or
-the NSW preset of 137 discrete control frequencies. The selected source applies again during range recovery. The follower reuses the learned adjacent and secondary
+the NSW preset of 137 discrete control frequencies. Site Finder offers the same sweep sources. Roam reuses its
+selected source during range recovery. The follower reuses the learned adjacent and secondary
 control channels and prioritizes the last verified neighbor during reacquisition. A probe lasts up to 350 ms before
 returning to the current site and runs only on the control channel. After 60 seconds without acquisition, the radio
 resumes the configured discovery sweep for the same network. Roam publishes up to four learned neighbor control

@@ -87,7 +87,7 @@ typedef struct {
 	uint16_t rx_nac;	// configured receive NAC (0xF7E: any)
 #if CONFIG_P25_TRUNK
 	uint16_t control_nac;	// received control NAC, valid in CONTROL or VOICE
-#if CONFIG_P25_HOME_LAYOUTS
+#if CONFIG_P25_TSBK_RATE
 	uint8_t tsbk_rate;
 	bool tsbk_rate_valid;
 #endif

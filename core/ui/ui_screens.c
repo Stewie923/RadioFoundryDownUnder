@@ -1117,7 +1117,7 @@ static void draw_place(const radio_view_t *v, const ui_state_t *s)
 
 #if CONFIG_P25
 // A contact lookup scans the codeplug. Reuse the result across redraws and refresh it after a codeplug edit.
-static const char *p25_contact_name(uint32_t id, bool group)
+const char *ui_p25_contact_name(uint32_t id, bool group)
 {
 	static struct {
 		uint32_t id, serial, iddb_serial;
@@ -1216,7 +1216,7 @@ static void draw_talk(const radio_view_t *v, bool label_first)
 			sb_u32(&b, v->p25.talk, 1);
 		} else {
 			bool unit = (v->p25.flags & RADIO_P25_UNIT) != 0;
-			const char *name = unit ? "" : p25_contact_name(v->p25.dst, true);
+			const char *name = unit ? "" : ui_p25_contact_name(v->p25.dst, true);
 			const char *following = TR(HOME_STATE_P25T_FOLLOW, "Following");
 			sb_str(&b, following);
 			if (*name) {
@@ -2270,9 +2270,9 @@ static bool air_call(const radio_view_t *v, air_call_t *c)
 		c->caller_name = c->group_name = "";
 		if (c->played) {
 			if (c->src)
-				c->caller_name = p25_contact_name(c->src, false);
+				c->caller_name = ui_p25_contact_name(c->src, false);
 			if (!c->unit)
-				c->group_name = p25_contact_name(c->dst, true);
+				c->group_name = ui_p25_contact_name(c->dst, true);
 		}
 		return true;
 	}
@@ -2824,8 +2824,8 @@ static void __attribute__((noinline)) p25_home_call(const radio_view_t *v, const
 		call.src = v->p25_last.src;
 		call.dst = v->p25_last.dst;
 		call.unit = v->p25_last.unit;
-		call.caller_name = call.src ? p25_contact_name(call.src, false) : "";
-		call.group_name = call.unit ? "" : p25_contact_name(call.dst, true);
+		call.caller_name = call.src ? ui_p25_contact_name(call.src, false) : "";
+		call.group_name = call.unit ? "" : ui_p25_contact_name(call.dst, true);
 	}
 	gfx_round_fill(7, y, width - 14, height, panel);
 	y += 6;

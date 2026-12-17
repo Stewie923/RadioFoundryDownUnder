@@ -519,10 +519,16 @@ static const hal_air_t sim_discovery_air = {0};
 static p25_discovery_status_t disc_sim;
 static void sim_discovery_listening(bool on);
 static void sim_roaming(bool on);
-void radio_req_discovery(uint32_t start, uint32_t end)
+void radio_req_discovery(int32_t start, uint32_t end)
 {
-	if (start) disc_sim = (p25_discovery_status_t){ .start = start, .end = end, .hz = start, .held = true, .scanning = true, .count = 1 };
-	else {
+	if (start) {
+		bool nsw = start == RADIO_P25_DISCOVERY_NSW;
+		uint32_t first = nsw ? 413112500u : (uint32_t)start;
+		uint32_t last = nsw ? 423700000u : end;
+		disc_sim = (p25_discovery_status_t){ .start = first, .end = last, .hz = first,
+			.total = nsw ? 137u : (last - first) / P25_DISCOVERY_STEP + 1u,
+			.held = true, .scanning = true, .count = 1 };
+	} else {
 		disc_sim.held = disc_sim.scanning = false;
 		sim_roaming(false);
 		sim_discovery_listening(false);
@@ -530,7 +536,7 @@ void radio_req_discovery(uint32_t start, uint32_t end)
 }
 void radio_req_p25_roam(uint32_t start, uint32_t end)
 {
-	radio_req_discovery(start ? start : 413112500u, end ? end : 423700000u);
+	radio_req_discovery(start ? (int32_t)start : RADIO_P25_DISCOVERY_NSW, end);
 	sim_roaming(true);
 }
 void radio_req_discovery_listen(unsigned index)
@@ -3892,7 +3898,7 @@ static bool run_token(char *t, char *err, size_t len)
 		return true;
 	}
 #if CONFIG_P25_TRUNK
-#if CONFIG_P25_HOME_LAYOUTS
+#if CONFIG_P25_TSBK_RATE
 	if (strcmp(t, "p25rate") == 0) {
 		unsigned rate;
 		if (!arg || sscanf(arg, "%u", &rate) != 1 || rate > UINT8_MAX)

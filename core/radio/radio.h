@@ -693,7 +693,8 @@ void radio_core_start(void);
 void radio_get_view(radio_view_t *v);
 #if CONFIG_P25_DISCOVERY
 #include "p25/p25_discovery.h"
-void radio_req_discovery(uint32_t start, uint32_t end);
+enum { RADIO_P25_DISCOVERY_NSW = -1 };
+void radio_req_discovery(int32_t start, uint32_t end);
 void radio_req_p25_roam(uint32_t start, uint32_t end); // both zero selects NSW Preset
 void radio_req_discovery_listen(unsigned index);
 void radio_discovery_status(p25_discovery_status_t *out);

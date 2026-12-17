@@ -241,8 +241,9 @@ the channel. Pager TX still uses the normal transmit checks.
 
 ## P25 Site Finder
 
-On builds with the optional P25 discovery feature, open **Custom Tools > P25 Site Finder** from an FM or digital channel. Stop other receiver services first. Set the start and end frequencies (default 400–430 MHz,
-6.25 kHz step), then select **RX-only scan**. A sweep can take 20 minutes or more. Confirmed control channels appear
+On builds with the optional P25 discovery feature, open **Custom Tools > P25 Site Finder** from an FM or digital channel. Stop other receiver services first. Under **Scan source**, choose **Manual range** to sweep the start and end
+frequencies in 6.25 kHz steps (default 400–430 MHz), or **NSW Preset** to check the same 137 frequencies used by
+P25T Roam. Select **RX-only scan** to start. A wide manual sweep can take 20 minutes or more. Confirmed control channels appear
 below the counters; select a result to view the NAC, WACN, system, RFSS, site, signal level, received and advertised
 frequency, and any decoded channel plans, neighbors and secondary control channels. Neighbor advertisements are
 not independent reception confirmations. Results are held in RAM until the next scan or power cycle.
@@ -250,6 +251,8 @@ The finder remains receive-only after the sweep completes. Select the scan row a
 restore your previous channel.
 
 From a site result, select **Listen** to stop the sweep and hear clear group calls from that site.
+While listening, **TSBK/s** shows the rate of control signaling blocks received with a valid checksum.
+During playback, **Talkgroup** shows the saved group name or the numeric ID.
 The status bar shows **P25T** while you listen. The radio follows grants from the observed control channel and returns there between calls.
 Select **Listen** again or press **Back** to return to your previous channel. The site results remain available.
 

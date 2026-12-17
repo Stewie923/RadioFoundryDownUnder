@@ -139,7 +139,8 @@ bool p25_discovery_begin(const hal_air_t *air, uint32_t start, uint32_t end)
 	receive_only.open = air->open;
 	receive_only.close = air->close;
 	receive_only.rx_restart = air->rx_restart;
-	status = (p25_discovery_status_t){ .start = start, .end = end, .hz = start, .held = true, .scanning = true };
+	status = (p25_discovery_status_t){ .start = start, .end = end, .hz = start,
+		.total = (end - start) / P25_DISCOVERY_STEP + 1u, .held = true, .scanning = true };
 	used = 0;
 	nsw_scan = false;
 	return true;
@@ -149,6 +150,7 @@ bool p25_discovery_begin_nsw(const hal_air_t *air)
 {
 	if (!p25_discovery_begin(air, nsw_control_hz[0], nsw_control_hz[NSW_CONTROL_COUNT - 1]))
 		return false;
+	status.total = NSW_CONTROL_COUNT;
 	nsw_scan = true;
 	return true;
 }
@@ -203,7 +205,7 @@ void p25_discovery_finish_frequency(int16_t rssi)
 	} else if (p25_discovery_signal()) ++status.partial;
 	++status.checked;
 	if (nsw_scan) {
-		if (status.checked < NSW_CONTROL_COUNT)
+		if (status.checked < status.total)
 			status.hz = nsw_control_hz[status.checked];
 		else
 			status.scanning = false;
