@@ -354,8 +354,8 @@ typedef struct {
 #if CONFIG_P25_DISCOVERY
 	bool discovery_held, discovery_open, discovery_exit;
 	uint32_t discovery_since;
-	uint32_t roam_start, roam_end, roam_wacn;
-	uint16_t roam_sysid, roam_rx_group;
+	uint32_t roam_start, roam_end;
+	uint16_t roam_rx_group;
 #endif
 #if CONFIG_POCSAG
 	bool pager_held, pager_stopping;

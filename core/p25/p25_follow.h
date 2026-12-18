@@ -27,7 +27,8 @@ typedef struct {
 	uint8_t rfss, site;
 } p25_roam_site_t;
 
-#define P25_FOLLOW_LEARN	4		// control channels learned off air (secondary, adjacent sites)
+#define P25_FOLLOW_LEARN_DEFAULT 4
+#define P25_FOLLOW_LEARN (CONFIG_P25_DISCOVERY ? 12 : P25_FOLLOW_LEARN_DEFAULT)
 
 // Timers, ms
 #define P25_FOLLOW_DWELL_MS	600	// a control channel candidate with nothing decoded: the next
@@ -239,7 +240,7 @@ typedef struct {
 #if CONFIG_P25_DISCOVERY
 	uint32_t neighbor_hz[P25_FOLLOW_LEARN];
 	uint8_t neighbor_rfss[P25_FOLLOW_LEARN], neighbor_site[P25_FOLLOW_LEARN];
-	uint8_t roam_replace;	// the next learned channel slot eligible for replacement
+	uint8_t roam_rfss, roam_site;	// last confirmed site, kept during a hunt
 	uint8_t probe_good;	// the last verified neighbor, or UINT8_MAX
 #endif
 	uint8_t phase;		// in a hunt: dwell, identity wait, backoff

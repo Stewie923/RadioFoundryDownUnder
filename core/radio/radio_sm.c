@@ -10474,9 +10474,15 @@ static void discovery_listen(radio_sm_t *sm, unsigned index, uint32_t now)
 		sm->discovery_held = true;
 		passive_receive(sm, RADIO_MODE_DMR, now);
 	}
+	uint8_t neighbor_count = sm->view.p25_neighbor_count;
+	if (sm->view.p25_roaming && sm->view.p25_roam_history_count) {
+		const p25_roam_site_t *previous = &sm->view.p25_roam_history[0];
+		if (site.rfss != previous->rfss || site.site != previous->site)
+			neighbor_count = 0;
+	}
 	static const subtone_t none = { TONE_NONE, 0 };
 	if (!board.radio->rx(site.hz, RADIO_BW_12K5, &none) || !radio_p25_begin_discovered(index, sm->view.p25_roaming,
-					  sm->view.p25_neighbors, sm->view.p25_neighbor_count, sm->roam_rx_group)) {
+					  sm->view.p25_neighbors, neighbor_count, sm->roam_rx_group)) {
 		if (sm->ptt)
 			sm->discovery_exit = true;
 		else
@@ -10531,7 +10537,8 @@ static void discovery_tick(radio_sm_t *sm, uint32_t now)
 			roam_log_site(sm, &trunk.v);
 			p25_roam_site_t neighbors[P25_FOLLOW_LEARN];
 			uint8_t count;
-			if (trunk.v.state == P25_FOLLOW_CONTROL && radio_p25_roam_neighbors(neighbors, &count) &&
+			if (trunk.v.state == P25_FOLLOW_CONTROL && trunk.v.site != UINT8_MAX &&
+			    radio_p25_roam_neighbors(neighbors, &count) &&
 			    (count != sm->view.p25_neighbor_count ||
 			     memcmp(neighbors, sm->view.p25_neighbors, count * sizeof neighbors[0]))) {
 				memcpy(sm->view.p25_neighbors, neighbors, count * sizeof neighbors[0]);
@@ -10564,11 +10571,11 @@ static void discovery_tick(radio_sm_t *sm, uint32_t now)
 		for (unsigned i = 0; i < st.count; i++) {
 			p25_discovery_site_t site;
 			if (!p25_discovery_result(i, &site) ||
-			    (sm->roam_wacn != UINT32_MAX &&
-			     (site.wacn != sm->roam_wacn || site.sysid != sm->roam_sysid)))
+			    (sm->view.p25_roam_wacn != UINT32_MAX &&
+			     (site.wacn != sm->view.p25_roam_wacn || site.sysid != sm->view.p25_roam_sysid)))
 				continue;
-			sm->roam_wacn = site.wacn;
-			sm->roam_sysid = site.sysid;
+			sm->view.p25_roam_wacn = site.wacn;
+			sm->view.p25_roam_sysid = site.sysid;
 			discovery_listen(sm, i, now);
 			return;
 		}
@@ -11026,7 +11033,7 @@ void radio_sm_request(radio_sm_t *sm, const radio_req_t *req, uint32_t now_ms)
 				sm->roam_start = (uint32_t)req->arg;
 				sm->roam_end = req->arg2;
 				sm->roam_rx_group = req->p25_roam_group;
-				sm->roam_wacn = UINT32_MAX;
+				sm->view.p25_roam_wacn = UINT32_MAX;
 				sm->view.p25_neighbor_count = sm->view.p25_roam_history_count = 0;
 				sm->view.p25_roaming = true;
 				changed(sm);

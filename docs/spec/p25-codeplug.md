@@ -121,6 +121,8 @@ Authentication and traffic keys are appended later; keys use the traffic key fam
 
 Generic entries ([channel-modes.md](channel-modes.md) 7.2) of class 1, one per site; the group is the site's number
 in the system (0-254). Body: RFSS (1), site (1), 0xFF = not known. Both are for display and roaming only.
+An optional 16-octet codeplug name follows at offset 2. Shorter records have no label. Roam matches a label by
+WACN, System ID, RFSS, and Site ID.
 
 ### 3.2 Control channels
 

@@ -6905,6 +6905,47 @@ static bool roam_nsw;
 enum { ROAM_RUN, ROAM_SOURCE, ROAM_START, ROAM_END, ROAM_SITE, ROAM_FREQ, ROAM_NEIGHBORS, ROAM_HISTORY, ROAM_GROUP, ROAM_ROWS };
 static uint16_t p25_roam_count(void) { return CONFIG_DMR ? ROAM_ROWS : ROAM_GROUP; }
 
+static void roam_site_text(sbuf_t *b, uint8_t rfss, uint8_t site)
+{
+	if (rfss == UINT8_MAX || site == UINT8_MAX) {
+		sb_str(b, "--");
+		return;
+	}
+	// Cache the matches and misses so drawing the lists does not repeatedly scan the codeplug.
+	static struct {
+		uint16_t id;
+		char label[CODEPLUG_NAME_LEN + 1];
+	} cache[P25_FOLLOW_LEARN + RADIO_P25_ROAM_HISTORY + 1];
+	static uint32_t serial, wacn;
+	static uint16_t sysid;
+	static unsigned next;
+	const radio_view_t *v = ui_view();
+	if (serial != codeplug_serial() || wacn != v->p25_roam_wacn || sysid != v->p25_roam_sysid) {
+		serial = codeplug_serial();
+		wacn = v->p25_roam_wacn;
+		sysid = v->p25_roam_sysid;
+		next = 0;
+		memset(cache, 0, sizeof cache);
+	}
+	uint16_t id = (uint16_t)((rfss << 8) | site);
+	unsigned slot = 0;
+	while (slot < sizeof cache / sizeof cache[0] && cache[slot].id != id + 1u)
+		slot++;
+	if (slot == sizeof cache / sizeof cache[0]) {
+		slot = next++ % (sizeof cache / sizeof cache[0]);
+		cache[slot].id = id + 1u;
+		p25_codeplug_site_label(wacn, sysid, rfss, site, cache[slot].label);
+	}
+	const char *name = cache[slot].label;
+	sb_u32(b, rfss, 1);
+	sb_chr(b, '-');
+	sb_u32(b, site, 1);
+	if (*name) {
+		sb_chr(b, ' ');
+		sb_str(b, name);
+	}
+}
+
 static void p25_roam_item(uint16_t i, ui_item_t *it)
 {
 	static const tr_id_t labels[] = {
@@ -6937,9 +6978,7 @@ static void p25_roam_item(uint16_t i, ui_item_t *it)
 		break;
 	case ROAM_SITE:
 		if (linked && v->p25.rfss != UINT8_MAX && v->p25.site != UINT8_MAX) {
-			sb_u32(&b, v->p25.rfss, 1);
-			sb_chr(&b, '-');
-			sb_u32(&b, v->p25.site, 1);
+			roam_site_text(&b, v->p25.rfss, v->p25.site);
 		} else sb_str(&b, "--");
 		break;
 	case ROAM_FREQ:
@@ -6986,9 +7025,7 @@ static void roam_list_item(uint16_t i, ui_item_t *it)
 	const p25_roam_site_t *site = history ? &ui_view()->p25_roam_history[i] : &ui_view()->p25_neighbors[i];
 	sbuf_t b;
 	sb_init(&b, it->label, sizeof it->label);
-	sb_u32(&b, site->rfss, 1);
-	sb_chr(&b, '-');
-	sb_u32(&b, site->site, 1);
+	roam_site_text(&b, site->rfss, site->site);
 	sb_init(&b, it->value, sizeof it->value);
 	if (site->hz)
 		sb_freq(&b, site->hz);

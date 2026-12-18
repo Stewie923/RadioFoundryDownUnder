@@ -326,6 +326,15 @@ static void test_trunk_load(void)
 	sh[2] = 1;
 	sb[1] = 7;
 	put(CODEPLUG_KEY_SYS_CHAN + 1, sh, 4, sb, 2);
+#if CONFIG_P25_DISCOVERY
+	uint8_t labeled[2 + CODEPLUG_NAME_LEN] = { 1, 7, 'R', 'i', 'd', 'g', 'e' };
+	put(CODEPLUG_KEY_SYS_CHAN + 1, sh, 4, labeled, sizeof labeled);
+	char label[CODEPLUG_NAME_LEN + 1];
+	CHECK(p25_codeplug_site_label(0xBEE00, 0x3A1, 1, 7, label) && strcmp(label, "Ridge") == 0);
+	CHECK(!p25_codeplug_site_label(0xBEE00, 0x3A1, 1, 4, label) && !label[0]);
+	CHECK(!p25_codeplug_site_label(0xBEE00, 0x3A2, 1, 7, label) && !label[0]);
+#endif
+
 	put_ctl(9, 1, 851500000);
 	put_ctl(3, 0, 851012500);
 	put_ctl(4, 0, 851025000);

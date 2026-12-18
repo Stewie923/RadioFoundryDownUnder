@@ -361,6 +361,7 @@ static struct {
 	bool grant_enc;
 	bool iden2;
 	uint8_t discovery_site;
+	bool discovery_many_neighbors;
 	bool discovery_details;			// identifier 2 (out of the radio's bands) sent too
 	uint32_t units, rot;
 	uint8_t unit[P25_UNIT_BYTES_MAX];
@@ -8987,7 +8988,8 @@ static void site_unit(void)
 	}
 	while (n < 2) {
 		p25_tsbk_t m = { 0 };
-		switch (site.rot++ % (site.discovery_details ? 7 : 4)) {
+		unsigned broadcast = site.rot++ % (site.discovery_details ? (site.discovery_many_neighbors ? 14 : 7) : 4);
+		switch (broadcast) {
 		case 0:
 			m.kind = P25_TSBK_NET;
 			m.u.net.lra = 1;
@@ -9034,6 +9036,13 @@ static void site_unit(void)
 			m.u.iden.base = 851006250u / 5;
 			m.u.iden.spacing = 50;
 			m.u.iden.bw_khz8 = 100;
+			break;
+		case 7: case 8: case 9: case 10: case 11: case 12: case 13:
+			m.kind = P25_TSBK_ADJ;
+			m.u.site.sysid = TS_SYSID;
+			m.u.site.rfss = 1;
+			m.u.site.site = (uint8_t)(broadcast + 2u);
+			m.u.site.ch = (uint16_t)(0x1000u + broadcast);
 			break;
 		default:
 			m.kind = P25_TSBK_SYS_SRV;
@@ -13600,6 +13609,7 @@ static void test_discovery(void)
 
 	// Roam acquires the first complete site and keeps the receiver passive.
 	site.on = true;
+	site.discovery_many_neighbors = true;
 	r.type = RREQ_P25_ROAM;
 	r.p25_roam_group = 1;
 	r.arg2 = r.arg;
@@ -13611,6 +13621,7 @@ static void test_discovery(void)
 	CHECK(sm.view.p25_neighbor_count > 0 && sm.view.p25_neighbors[0].rfss == 1 &&
 	      sm.view.p25_neighbors[0].site == 8 && sm.view.p25_neighbors[0].hz == 419875000u);
 	CHECK(sm.view.p25_roam_history_count == 1 && sm.view.p25_roam_history[0].site == 7);
+	CHECK(sm.view.p25_neighbor_count == 8);
 	// A grant outside the selected list stays on the control channel.
 	site.grant_tg = 202;
 	run(1400);
@@ -13630,12 +13641,12 @@ static void test_discovery(void)
 	// A long outage starts a new sweep. The original site returns without advertising neighbors.
 	site.on = false;
 	run(65000);
-	CHECK(sm.view.p25_roaming && !sm.view.discovery_listening && sm.view.p25_neighbor_count > 0);
+	CHECK(sm.view.p25_roaming && !sm.view.discovery_listening && sm.view.p25_neighbor_count == 8);
 	site.discovery_details = false;
 	site.on = true;
 	run(7000);
 	CHECK(sm.view.discovery_listening && sm.view.p25.site == 7 &&
-	      sm.view.p25_neighbor_count > 0 && sm.view.p25_neighbors[0].hz == 419875000u);
+	      sm.view.p25_neighbor_count == 8 && sm.view.p25_neighbors[0].hz == 419875000u);
 
 	// The original site disappears and its advertised neighbor answers.
 	site.cc_hz = 419875000u;
@@ -13645,8 +13656,7 @@ static void test_discovery(void)
 	      sm.view.p25.site == 8 && sm.view.p25_control_hz == site.cc_hz);
 	CHECK(sm.view.p25_roam_history_count == 2 && sm.view.p25_roam_history[0].site == 8 &&
 	      sm.view.p25_roam_history[1].site == 7);
-	for (uint8_t i = 0; i < sm.view.p25_neighbor_count; i++)
-		CHECK(sm.view.p25_neighbors[i].site != 8);
+	CHECK(sm.view.p25_neighbor_count == 0);
 	req(RREQ_P25_DISCOVERY, 0);
 	CHECK(!sm.view.p25_roaming && !sm.discovery_held && hw.rx_hz == original && hw.tx_calls == txs);
 

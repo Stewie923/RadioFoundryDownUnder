@@ -182,6 +182,40 @@ void p25_site_decode(const uint8_t *b, int len, p25_site_t *out)
 	out->site = len >= 2 ? b[1] : P25_CP_UNKNOWN;
 }
 
+#if CONFIG_P25_DISCOVERY
+bool p25_codeplug_site_label(uint32_t wacn, uint16_t sysid, uint8_t rfss, uint8_t site, char *label)
+{
+	label[0] = 0;
+	if (rfss == P25_CP_UNKNOWN || site == P25_CP_UNKNOWN)
+		return false;
+	uint8_t body[CODEPLUG_SYS_HDR + 2 + CODEPLUG_NAME_LEN];
+	for (uint8_t i = 0; i < CODEPLUG_SYSTEMS_RUN; i++) {
+		codeplug_system_t system;
+		int len = codeplug_system(i, &system, body, 2 + CODEPLUG_NAME_LEN);
+		if (len < 5 || system.type != CODEPLUG_SYSTYPE_P25_TRUNK)
+			continue;
+		p25_tsys_t identity;
+		p25_tsys_decode(body, len, &identity);
+		if (identity.wacn != wacn || identity.sysid != sysid)
+			continue;
+		int at = -1;
+		codeplug_sys_entry_t entry;
+		while (codeplug_sys_entry_next(&at, i, CODEPLUG_ENTRY_SITE, &entry, body, 2 + CODEPLUG_NAME_LEN) >= 0) {
+			if (entry.len <= 2 || body[0] != rfss || body[1] != site || !body[2] || body[2] == 0xFF)
+				continue;
+			unsigned n = 0;
+			while (n < CODEPLUG_NAME_LEN && n + 2u < entry.len && body[n + 2u] && body[n + 2u] != 0xFF) {
+				label[n] = (char)body[n + 2u];
+				n++;
+			}
+			label[n] = 0;
+			return true;
+		}
+	}
+	return false;
+}
+#endif
+
 void p25_ctl_decode(const uint8_t *b, int len, p25_ctl_t *out)
 {
 	out->chan = rd16(b, len, 0);

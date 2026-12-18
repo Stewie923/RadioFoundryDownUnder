@@ -519,6 +519,12 @@ static const hal_air_t sim_discovery_air = {0};
 static p25_discovery_status_t disc_sim;
 static void sim_discovery_listening(bool on);
 static void sim_roaming(bool on);
+bool p25_codeplug_site_label(uint32_t wacn, uint16_t sysid, uint8_t rfss, uint8_t site, char *label)
+{
+	bool match = rfss == 253 && site == 247;
+	strcpy(label, match ? "Ridge" : "");
+	return match;
+}
 void radio_req_discovery(int32_t start, uint32_t end)
 {
 	if (start) {

@@ -8,7 +8,7 @@
 #include <string.h>
 
 // It sits in memory the caller places, with the engine; the tightest radio lends both from its vocoder
-_Static_assert(sizeof(p25_follow_t) <= 480 + (CONFIG_P25_TSBK_RATE ? 8 : 0) + (CONFIG_P25_DISCOVERY ? 32 : 0), "the trunking follower grew past its budget");
+_Static_assert(sizeof(p25_follow_t) <= 480 + (CONFIG_P25_TSBK_RATE ? 8 : 0) + (CONFIG_P25_DISCOVERY ? 96 : 0), "the trunking follower grew past its budget");
 
 #define IDEN_VALID	0x01
 #define IDEN_PROG	0x02	// programmed: never replaced off air
@@ -159,21 +159,14 @@ static void cc_learn(p25_follow_t *f, uint16_t ch, uint8_t rfss, uint8_t site)
 	while (slot < f->nlearn && f->learn[slot] != ch)
 		slot++;
 	if (slot == f->nlearn) {
-		if (f->nlearn < P25_FOLLOW_LEARN) {
-			f->view.learned = ++f->nlearn;
+		unsigned limit = P25_FOLLOW_LEARN_DEFAULT;
 #if CONFIG_P25_DISCOVERY
-		} else if (f->cfg->roam) {
-			// Keep the current site's channel indexed while listening.
-			if (f->cfg->ncc + f->roam_replace == f->good)
-				f->roam_replace = (uint8_t)((f->roam_replace + 1u) % P25_FOLLOW_LEARN);
-			slot = f->roam_replace;
-			if (f->probe_good == slot)
-				f->probe_good = UINT8_MAX;
-			f->roam_replace = (uint8_t)((slot + 1u) % P25_FOLLOW_LEARN);
+		if (f->cfg->roam)
+			limit = P25_FOLLOW_LEARN;
 #endif
-		} else {
+		if (f->nlearn >= limit)
 			return;
-		}
+		f->view.learned = ++f->nlearn;
 		f->learn[slot] = ch;
 #if CONFIG_P25_DISCOVERY
 		f->neighbor_hz[slot] = 0;
@@ -191,6 +184,29 @@ static void cc_learn(p25_follow_t *f, uint16_t ch, uint8_t rfss, uint8_t site)
 }
 
 #if CONFIG_P25_DISCOVERY
+static void roam_confirm_site(p25_follow_t *f, uint8_t rfss, uint8_t site)
+{
+	if (f->roam_site != UINT8_MAX && (f->roam_rfss != rfss || f->roam_site != site)) {
+		// Keep the tuned control channel indexed so calls can still return to it.
+		if (f->good >= f->cfg->ncc && f->good < cc_count(f)) {
+			uint8_t i = (uint8_t)(f->good - f->cfg->ncc);
+			f->learn[0] = f->learn[i];
+			f->neighbor_hz[0] = f->view.cc_hz;
+			f->neighbor_rfss[0] = rfss;
+			f->neighbor_site[0] = site;
+			f->good = f->view.cc = f->cfg->ncc;
+			f->nlearn = 1;
+		} else {
+			f->nlearn = 0;
+		}
+		f->view.learned = f->nlearn;
+		f->probe_good = UINT8_MAX;
+		f->tried = 0;
+	}
+	f->roam_rfss = rfss;
+	f->roam_site = site;
+}
+
 void p25_follow_seed_neighbors(p25_follow_t *f, const p25_roam_site_t *sites, uint8_t count)
 {
 	for (uint8_t i = 0; i < count; i++) {
@@ -819,6 +835,13 @@ static void on_block(p25_follow_t *f, const uint8_t blk[P25_TSBK_BYTES], uint16_
 		f->acc.cc_chan = m.u.net.ch;
 		break;
 	case P25_TSBK_RFSS:
+#if CONFIG_P25_DISCOVERY
+		if (c->roam) {
+			if (m.u.site.sysid != c->sysid)
+				break;
+			roam_confirm_site(f, m.u.site.rfss, m.u.site.site);
+		}
+#endif
 		if (p25_sysid_no_tx(m.u.site.sysid))
 			sys_block(f);
 		f->view.sysid = m.u.site.sysid;
@@ -828,10 +851,18 @@ static void on_block(p25_follow_t *f, const uint8_t blk[P25_TSBK_BYTES], uint16_
 		acc_site(f);
 		break;
 	case P25_TSBK_ADJ:
+#if CONFIG_P25_DISCOVERY
+		if (c->roam && f->view.site == UINT8_MAX)
+			break;
+#endif
 		if (any_sysid(c) || m.u.site.sysid == c->sysid)
 			cc_learn(f, m.u.site.ch, m.u.site.rfss, m.u.site.site);
 		break;
 	case P25_TSBK_SCCB:
+#if CONFIG_P25_DISCOVERY
+		if (c->roam && f->view.site == UINT8_MAX)
+			break;
+#endif
 		cc_learn(f, m.u.sccb.ch[0], m.u.sccb.rfss, m.u.sccb.site);
 		cc_learn(f, m.u.sccb.ch[1], m.u.sccb.rfss, m.u.sccb.site);
 		break;
@@ -872,7 +903,7 @@ void p25_follow_begin(p25_follow_t *f, const p25_follow_cfg_t *cfg, const p25_fo
 	f->ctx = ctx;
 	f->good = 0xFF;
 #if CONFIG_P25_DISCOVERY
-	f->probe_good = UINT8_MAX;
+	f->probe_good = f->roam_rfss = f->roam_site = UINT8_MAX;
 #endif
 	f->view.wacn = UINT32_MAX;
 	f->view.sysid = UINT16_MAX;

@@ -653,7 +653,8 @@ typedef struct {
 	bool pager_trigger_failed;
 #endif
 #if CONFIG_P25_DISCOVERY
-	uint32_t p25_control_hz;
+	uint32_t p25_control_hz, p25_roam_wacn;
+	uint16_t p25_roam_sysid;
 	p25_roam_site_t p25_neighbors[P25_FOLLOW_LEARN], p25_roam_history[RADIO_P25_ROAM_HISTORY];
 	uint8_t p25_neighbor_count, p25_roam_history_count;
 	bool discovery_listening, discovery_listen_failed, p25_roaming;

@@ -267,7 +267,9 @@ Before starting, choose an **RX group list** from the codeplug to hear only its 
 is the default. Stop Roam before changing lists. The selected list applies across site handoffs.
 The radio locks to the WACN and System ID of the first verified site. **Current site** shows the RFSS and Site ID together, and **Control channel**
 shows the frequency. **Neighbors** lists the learned RFSS and Site IDs with their control frequencies, or the
-advertised channel number while the band plan is unknown. **Site history** shows the last six site visits, newest
+advertised channel number while the band plan is unknown. A signal dropout keeps the list until Roam confirms a
+different site. To label a site, open the P25 system in the Codeplug Editor and enter its name on the site row.
+Roam shows that label alongside the RFSS and Site ID when the configured network and site IDs match. **Site history** shows the last six site visits, newest
 first. The list records sites the radio acquired for listening. Turn Receive only off or leave the tool to restore
 the previous channel. Starting Roam again clears both lists.
 

@@ -4,6 +4,7 @@
 // and system type 3 on the channel-mode layer (channelmodes.js). Bytes to fields and back, and the fields the pages
 // show, as data. Talk targets are the contact list's: a group contact is a talk group, a private one a unit.
 
+import { getName, putName } from "./fields.js";
 import { u8, u16, u24, u32, s8, put16, put24, put32, grow } from "./modebytes.js";
 
 export const NAC_DEFAULT = 0x293, NAC_ANY = 0xF7E, NAC_REPEAT_ANY = 0xF7F, NAC_SET = 0x8000;
@@ -186,15 +187,18 @@ export const p25System = {
 	classes: [
 		{
 			cls: 1, name: "sites", group: true, groupLabel: "editor.p25.site_no", groupMax: 254,
-			newEntry: (list) => ({ group: Math.min(254, list.reduce((n, e) => Math.max(n, e.group + 1), 0)), rfss: null, site: null }),
-			decode: (body) => ({ rfss: u8(body, 0) === P25_UNKNOWN || !body.length ? null : body[0], site: u8(body, 1) === P25_UNKNOWN || body.length < 2 ? null : body[1] }),
+			newEntry: (list) => ({ group: Math.min(254, list.reduce((n, e) => Math.max(n, e.group + 1), 0)), rfss: null, site: null, label: "" }),
+			decode: (body) => ({ rfss: u8(body, 0) === P25_UNKNOWN || !body.length ? null : body[0], site: u8(body, 1) === P25_UNKNOWN || body.length < 2 ? null : body[1], label: getName(body, 2, Math.max(0, Math.min(16, body.length - 2))) }),
 			encode: (e, body) => {
-				const v = grow(body, 2);
+				const v = grow(body, e.label ? 18 : 2);
 				v[0] = e.rfss ?? P25_UNKNOWN;
 				v[1] = e.site ?? P25_UNKNOWN;
+				if (v.length > 2) putName(v, 2, Math.min(16, v.length - 2), e.label ?? "");
 				return v;
 			},
-			fields: [{ ...byteOrUnknown("rfss", "editor.p25.rfss"), help: "editor.p25.unknown_help" }, { ...byteOrUnknown("site", "editor.p25.site"), help: "editor.p25.unknown_help" }],
+			fields: [{ ...byteOrUnknown("rfss", "editor.p25.rfss"), help: "editor.p25.unknown_help" },
+				{ ...byteOrUnknown("site", "editor.p25.site"), help: "editor.p25.unknown_help" },
+				{ key: "label", label: "editor.col.name", type: "text" }],
 		},
 		{
 			cls: 0, name: "control", group: true, groupLabel: "editor.p25.site_no", groupMax: 254, control: true,
