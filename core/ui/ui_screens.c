@@ -14,6 +14,9 @@
 #include "config.h"
 #include "codeplug/dmr_iddb.h"
 #include "codeplug/codeplug_modes.h"	// channel kinds: the mode word
+#if CONFIG_P25_DISCOVERY || CONFIG_P25_HOME_LAYOUTS
+#include "p25/p25_codeplug.h"
+#endif
 #if CONFIG_SMARTSCAN
 #include "radio/scan.h"
 #endif
@@ -2739,6 +2742,27 @@ static void inbox_home_large(const radio_view_t *v, const ui_state_t *s)
 }
 #endif
 
+#if CONFIG_P25_DISCOVERY || CONFIG_P25_HOME_LAYOUTS
+const char *ui_p25_site_label(uint32_t wacn, uint16_t sysid, uint8_t rfss, uint8_t site)
+{
+	if (wacn > 0xFFFFFu || sysid > 0xFFFu || rfss == UINT8_MAX || site == UINT8_MAX)
+		return "";
+	static uint32_t serial, network;
+	static uint16_t system, id;
+	static char label[CODEPLUG_NAME_LEN + 1];
+	uint32_t current_serial = codeplug_serial();
+	uint16_t current_id = (uint16_t)((rfss << 8) | site);
+	if (serial != current_serial || network != wacn || system != sysid || id != current_id) {
+		serial = current_serial;
+		network = wacn;
+		system = sysid;
+		id = current_id;
+		p25_codeplug_site_label(wacn, sysid, rfss, site, label);
+	}
+	return label;
+}
+#endif
+
 #if CONFIG_P25_HOME_LAYOUTS
 bool ui_p25_home_available(void)
 {
@@ -2785,7 +2809,23 @@ static void p25_home_site(const radio_p25_view_t *p, int y, int width, color_t p
 		gfx_text(L->tiny, width - 8 - tw, y, rate, ui_col.fg);
 		room -= tw + L->tiny->w;
 	}
-	p25_home_text(L->tiny, 8, y, room, TR(HOME_P25_DETECTED_SITE, "Detected site"), ui_col.dim);
+	const char *name = acquired ? ui_p25_site_label(p->control_wacn, p->control_sysid, p->rfss, p->site) : "";
+	if (*name) {
+		const font_t *font = &font_6x12;
+#if CONFIG_LANG_ZH
+		for (const char *ch = name; *ch;) {
+			int len;
+			if (gfx_utf8_next(ch, &len) > 0xFF) {
+				font = L->tiny;
+				break;
+			}
+			ch += len;
+		}
+#endif
+		p25_home_text(font, 8, y + (L->tiny->h - font->h) / 2, room, name, ui_col.fg);
+	} else {
+		p25_home_text(L->tiny, 8, y, room, TR(HOME_P25_DETECTED_SITE, "Detected site"), ui_col.dim);
+	}
 	y += L->tiny->h + 1;
 	for (unsigned i = 0; i < 3; i++) {
 		int pitch = (width - 12) / 3;

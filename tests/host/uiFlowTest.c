@@ -2728,6 +2728,11 @@ static int check_p25_roam_screen(void)
 		return 1;
 	}
 	sim_reset(sim_geom_find("240x320i10x5"), SIM_MAP_K);
+	if (!sim_run("p25 ok 8 8 p25neighbors down down down down down down ok expect:screen=p25-roam-neighbors expect:shows=2-101 up expect:shows=2-112", err, sizeof err)) {
+		printf("FAIL P25T Roam full neighbor list: %s\n", err);
+		return 1;
+	}
+	sim_reset(sim_geom_find("240x320i10x5"), SIM_MAP_K);
 	if (!sim_run("p25 ok 8 8 expect:shows=Manual_range down ok expect:shows=NSW_Preset up ok expect:shows=Scanning expect:shows=413.112 ok down ok expect:shows=Manual_range", err, sizeof err)) {
 		printf("FAIL P25T Roam scan source: %s\n", err);
 		return 1;
@@ -2744,22 +2749,23 @@ static int check_p25_roam_screen(void)
 #if CONFIG_P25_HOME_LAYOUTS
 static int check_p25_home_layouts(void)
 {
-	static const char setup[] = "p25t:3,201 p25site:ABC,253,247 p25rx:9991234,201";
+	static const char setup[] = "p25t:3,201 p25site:ABC,253,247,ABCDE,123 p25rx:9991234,201";
 	const sim_geom_t *geom = sim_geom_find("240x320i10x5");
 	char err[200] = "";
 	sim_reset(geom, SIM_MAP_K);
 	if (!sim_run(setup, err, sizeof err) ||
 	    !sim_run("expect:shows=Heard_NAC expect:hides=Detected_site", err, sizeof err) ||
 	    !sim_run("ok 7 2 up up expect:shows=Classic ok back back back", err, sizeof err) ||
-	    !sim_run("expect:screen=home expect:shows=Detected_site expect:shows=Main_Ops expect:shows=Q1ABC",
+	    !sim_run("expect:screen=home expect:shows=Cabbage_Tree_Mtn expect:hides=Detected_site expect:shows=Main_Ops expect:shows=Q1ABC",
 		     err, sizeof err) ||
-	    !sim_run("p25rxend p25t:2,201 p25site:ABC,253,247 wait:17000 expect:shows=Last_heard expect:shows=ago expect:shows=--_TSBK/s p25rate:40 expect:shows=40_TSBK/s",
+	    !sim_run("p25rxend p25t:2,201 p25site:ABC,253,247,ABCDE,123 wait:17000 expect:shows=Last_heard expect:shows=ago expect:shows=--_TSBK/s p25rate:40 expect:shows=40_TSBK/s expect:shows=Cabbage_Tree_Mtn",
 		     err, sizeof err) ||
 	    !sim_run("ok 7 2 up up ok back back back reboot", err, sizeof err) ||
 	    !sim_run(setup, err, sizeof err) ||
-	    !sim_run("expect:shows=Detected_site expect:shows=Voice_channel expect:shows=Receiving expect:hides=TSBK/s",
+	    !sim_run("expect:shows=Cabbage_Tree_Mtn expect:hides=Detected_site expect:shows=Voice_channel expect:shows=Receiving expect:hides=TSBK/s",
 		     err, sizeof err) ||
 	    ui_svc_setting_get(UI_SET_P25_HOME_LAYOUT) != UI_P25_HOME_SITE ||
+	    !sim_run("p25site:ABC,253,247,ABCDE,124 expect:shows=Detected_site expect:hides=Cabbage_Tree_Mtn", err, sizeof err) ||
 	    !sim_run("p25rxend p25t:2,201 p25rate:0 expect:shows=0_TSBK/s", err, sizeof err) ||
 	    !sim_run("p25rx:9991234,201,e expect:shows=Encrypted", err, sizeof err) ||
 	    !sim_run("ok 7 2 up up ok back back back expect:shows=Heard_NAC", err, sizeof err)) {

@@ -193,6 +193,37 @@ int codeplug_kv_next(codeplug_kv_cursor_t *c, uint16_t *key, void *buf, uint16_t
 	return found;
 }
 
+#if CONFIG_P25_DISCOVERY || CONFIG_P25_HOME_LAYOUTS
+bool codeplug_kv_visit(uint16_t lo, uint16_t hi, codeplug_kv_visit_fn visit, void *ctx)
+{
+	uint32_t addr;
+	if (!area_addr(&addr))
+		return false;
+	storage_lock();
+	uint8_t *sector = storage_buffer_acquire();
+	bool ok = sector && board.flash->read(addr, sector, STORAGE_SECTOR) && codeplug_kv_check(sector) == CODEPLUG_KV_VALID;
+	if (ok) {
+		const uint8_t *start = sector + sector[5];
+		const uint8_t *end = start + get16(&sector[6]);
+		for (const uint8_t *p = start; p < end; p += ENTRY_HDR + get16(p + 2)) {
+			uint16_t key = get16(p);
+			if (key < lo || key > hi)
+				continue;
+			const uint8_t *first = start;
+			while (first < p && get16(first) != key)
+				first += ENTRY_HDR + get16(first + 2);
+			if (first == p)
+				visit(key, p + ENTRY_HDR, get16(p + 2), ctx);
+		}
+	}
+	if (sector)
+		storage_buffer_release();
+	storage_unlock();
+	return ok;
+}
+
+#endif
+
 static uint8_t kv_serial;	// codeplug_kv_serial(): one byte, only compared for a change
 
 uint8_t codeplug_kv_serial(void)

@@ -284,6 +284,9 @@ bool ui_p25_home_available(void);
 #if CONFIG_P25
 const char *ui_p25_contact_name(uint32_t id, bool group);
 #endif
+#if CONFIG_P25_DISCOVERY || CONFIG_P25_HOME_LAYOUTS
+const char *ui_p25_site_label(uint32_t wacn, uint16_t sysid, uint8_t rfss, uint8_t site);
+#endif
 void ui_draw_home(const radio_view_t *v, const ui_state_t *s);
 #if CONFIG_DUAL_WATCH
 // Home while dual watch runs: both channels, each with its frequency, which one PTT uses (PTT) and which one a call is

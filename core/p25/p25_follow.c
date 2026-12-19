@@ -278,6 +278,11 @@ static void acc_lost(p25_follow_t *f);
 static void hunt_start(p25_follow_t *f, uint32_t now)
 {
 	acc_lost(f);
+#if CONFIG_P25_HOME_LAYOUTS
+	// The next site label needs the network identity from the new control channel.
+	f->view.wacn = UINT32_MAX;
+	f->view.sysid = UINT16_MAX;
+#endif
 	f->view.state = P25_FOLLOW_HUNT;
 	count(&f->view.hunts);
 	f->t_nocc = now;

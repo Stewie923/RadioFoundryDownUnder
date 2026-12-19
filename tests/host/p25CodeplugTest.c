@@ -333,6 +333,14 @@ static void test_trunk_load(void)
 	CHECK(p25_codeplug_site_label(0xBEE00, 0x3A1, 1, 7, label) && strcmp(label, "Ridge") == 0);
 	CHECK(!p25_codeplug_site_label(0xBEE00, 0x3A1, 1, 4, label) && !label[0]);
 	CHECK(!p25_codeplug_site_label(0xBEE00, 0x3A2, 1, 7, label) && !label[0]);
+	p25_site_label_t labels[12] = {0};
+	for (unsigned i = 0; i < sizeof labels / sizeof labels[0]; i++)
+		labels[i].id = (uint16_t)(0x100u + i);
+	p25_codeplug_site_labels(0xBEE00, 0x3A1, labels, sizeof labels / sizeof labels[0]);
+	CHECK(strcmp(labels[7].label, "Ridge") == 0);
+	for (unsigned i = 0; i < sizeof labels / sizeof labels[0]; i++)
+		CHECK(i == 7 || labels[i].label[0] == 0);
+
 #endif
 
 	put_ctl(9, 1, 851500000);

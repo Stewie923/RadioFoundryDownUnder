@@ -6905,38 +6905,12 @@ static bool roam_nsw;
 enum { ROAM_RUN, ROAM_SOURCE, ROAM_START, ROAM_END, ROAM_SITE, ROAM_FREQ, ROAM_NEIGHBORS, ROAM_HISTORY, ROAM_GROUP, ROAM_ROWS };
 static uint16_t p25_roam_count(void) { return CONFIG_DMR ? ROAM_ROWS : ROAM_GROUP; }
 
-static void roam_site_text(sbuf_t *b, uint8_t rfss, uint8_t site)
+static void roam_site_text(sbuf_t *b, uint8_t rfss, uint8_t site, const char *name)
 {
 	if (rfss == UINT8_MAX || site == UINT8_MAX) {
 		sb_str(b, "--");
 		return;
 	}
-	// Cache the matches and misses so drawing the lists does not repeatedly scan the codeplug.
-	static struct {
-		uint16_t id;
-		char label[CODEPLUG_NAME_LEN + 1];
-	} cache[P25_FOLLOW_LEARN + RADIO_P25_ROAM_HISTORY + 1];
-	static uint32_t serial, wacn;
-	static uint16_t sysid;
-	static unsigned next;
-	const radio_view_t *v = ui_view();
-	if (serial != codeplug_serial() || wacn != v->p25_roam_wacn || sysid != v->p25_roam_sysid) {
-		serial = codeplug_serial();
-		wacn = v->p25_roam_wacn;
-		sysid = v->p25_roam_sysid;
-		next = 0;
-		memset(cache, 0, sizeof cache);
-	}
-	uint16_t id = (uint16_t)((rfss << 8) | site);
-	unsigned slot = 0;
-	while (slot < sizeof cache / sizeof cache[0] && cache[slot].id != id + 1u)
-		slot++;
-	if (slot == sizeof cache / sizeof cache[0]) {
-		slot = next++ % (sizeof cache / sizeof cache[0]);
-		cache[slot].id = id + 1u;
-		p25_codeplug_site_label(wacn, sysid, rfss, site, cache[slot].label);
-	}
-	const char *name = cache[slot].label;
 	sb_u32(b, rfss, 1);
 	sb_chr(b, '-');
 	sb_u32(b, site, 1);
@@ -6978,7 +6952,8 @@ static void p25_roam_item(uint16_t i, ui_item_t *it)
 		break;
 	case ROAM_SITE:
 		if (linked && v->p25.rfss != UINT8_MAX && v->p25.site != UINT8_MAX) {
-			roam_site_text(&b, v->p25.rfss, v->p25.site);
+			roam_site_text(&b, v->p25.rfss, v->p25.site,
+				       ui_p25_site_label(v->p25_roam_wacn, v->p25_roam_sysid, v->p25.rfss, v->p25.site));
 		} else sb_str(&b, "--");
 		break;
 	case ROAM_FREQ:
@@ -7003,29 +6978,62 @@ static void p25_roam_item(uint16_t i, ui_item_t *it)
 	}
 }
 
-static unsigned roam_list_size(void)
+static unsigned roam_list_size(bool history)
 {
-	return ui_frame()->scr == SCR_P25_ROAM_HISTORY ? ui_view()->p25_roam_history_count : ui_view()->p25_neighbor_count;
+	const radio_view_t *v = ui_view();
+	unsigned count = history ? v->p25_roam_history_count : v->p25_neighbor_count;
+	unsigned limit = history ? RADIO_P25_ROAM_HISTORY : P25_FOLLOW_LEARN;
+	return count < limit ? count : limit;
 }
 
 static uint16_t roam_list_count(void)
 {
-	unsigned count = roam_list_size();
+	unsigned count = roam_list_size(ui_frame()->scr == SCR_P25_ROAM_HISTORY);
 	return (uint16_t)(count ? count : 1);
+}
+
+static const p25_site_label_t *roam_list_labels(const p25_roam_site_t *sites, unsigned count)
+{
+	static p25_site_label_t cached[P25_FOLLOW_LEARN > RADIO_P25_ROAM_HISTORY ? P25_FOLLOW_LEARN : RADIO_P25_ROAM_HISTORY];
+	static uint32_t serial, wacn;
+	static uint16_t sysid;
+	static unsigned cached_count;
+	const radio_view_t *v = ui_view();
+	uint32_t current_serial = codeplug_serial();
+	bool refresh = count != cached_count || serial != current_serial ||
+		wacn != v->p25_roam_wacn || sysid != v->p25_roam_sysid;
+	for (unsigned i = 0; i < count; i++) {
+		uint16_t id = (uint16_t)((sites[i].rfss << 8) | sites[i].site);
+		refresh |= cached[i].id != id;
+		cached[i].id = id;
+	}
+	if (refresh) {
+		cached_count = count;
+		serial = current_serial;
+		wacn = v->p25_roam_wacn;
+		sysid = v->p25_roam_sysid;
+		// Resolve all rows together so a cold redraw checks the codeplug once per record family.
+		p25_codeplug_site_labels(wacn, sysid, cached, (uint8_t)count);
+	}
+	return cached;
 }
 
 static void roam_list_item(uint16_t i, ui_item_t *it)
 {
 	bool history = ui_frame()->scr == SCR_P25_ROAM_HISTORY;
-	if (!roam_list_size()) {
-		str_copy(it->label, sizeof it->label, history ? TR(ROAM_HISTORY_EMPTY, "No sites visited") :
-			 TR(ROAM_NEIGHBORS_EMPTY, "No neighbors learned"));
+	unsigned count = roam_list_size(history);
+	if (i >= count) {
+		if (!count)
+			str_copy(it->label, sizeof it->label, history ? TR(ROAM_HISTORY_EMPTY, "No sites visited") :
+				 TR(ROAM_NEIGHBORS_EMPTY, "No neighbors learned"));
 		return;
 	}
-	const p25_roam_site_t *site = history ? &ui_view()->p25_roam_history[i] : &ui_view()->p25_neighbors[i];
+	const radio_view_t *v = ui_view();
+	const p25_roam_site_t *sites = history ? v->p25_roam_history : v->p25_neighbors;
+	const p25_roam_site_t *site = &sites[i];
 	sbuf_t b;
 	sb_init(&b, it->label, sizeof it->label);
-	roam_site_text(&b, site->rfss, site->site);
+	roam_site_text(&b, site->rfss, site->site, roam_list_labels(sites, count)[i].label);
 	sb_init(&b, it->value, sizeof it->value);
 	if (site->hz)
 		sb_freq(&b, site->hz);

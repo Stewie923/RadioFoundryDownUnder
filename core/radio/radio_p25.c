@@ -1441,6 +1441,10 @@ bool radio_p25_poll(radio_p25_view_t *v)
 		if (n.tsbk_rate_valid)
 			n.tsbk_rate = mem->trunk.tsbk_rate;
 #endif
+#if CONFIG_P25_HOME_LAYOUTS
+		n.control_wacn = tview.v.wacn;
+		n.control_sysid = tview.v.sysid;
+#endif
 		n.rfss = tview.v.rfss;
 		n.site = tview.v.site;
 		if (ttx)

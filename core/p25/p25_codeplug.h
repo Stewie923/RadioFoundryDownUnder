@@ -101,7 +101,12 @@ typedef struct {
 	uint8_t type;		// P25_IDEN_*
 	uint8_t slots;		// TDMA: slots per carrier
 } p25_iden_t;
-#if CONFIG_P25_DISCOVERY
+#if CONFIG_P25_DISCOVERY || CONFIG_P25_HOME_LAYOUTS
+typedef struct {
+	uint16_t id; // RFSS in the high byte, site in the low byte
+	char label[CODEPLUG_NAME_LEN + 1];
+} p25_site_label_t;
+void p25_codeplug_site_labels(uint32_t wacn, uint16_t sysid, p25_site_label_t *sites, uint8_t count);
 bool p25_codeplug_site_label(uint32_t wacn, uint16_t sysid, uint8_t rfss, uint8_t site, char *label);
 #endif
 void p25_site_decode(const uint8_t *b, int len, p25_site_t *out);

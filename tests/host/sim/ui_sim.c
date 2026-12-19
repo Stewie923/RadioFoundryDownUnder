@@ -514,17 +514,24 @@ static void sim_pager_rx_stop(void) { }
 static const hal_baseband_t sim_pager_tap = { .rx_rate_hz = 8000, .rx_channels = 1,
 	.rx_start = sim_pager_rx_start, .rx_read = sim_pager_rx_read, .rx_stop = sim_pager_rx_stop };
 #endif
+#if CONFIG_P25_DISCOVERY || CONFIG_P25_HOME_LAYOUTS
+bool p25_codeplug_site_label(uint32_t wacn, uint16_t sysid, uint8_t rfss, uint8_t site, char *label)
+{
+	bool match = rfss == 253 && site == 247 && (!wacn || (wacn == 0xABCDE && sysid == 0x123));
+	strcpy(label, match ? (wacn ? "Cabbage Tree Mtn" : "Ridge") : "");
+	return match;
+}
+void p25_codeplug_site_labels(uint32_t wacn, uint16_t sysid, p25_site_label_t *sites, uint8_t count)
+{
+	for (uint8_t i = 0; i < count; i++)
+		p25_codeplug_site_label(wacn, sysid, sites[i].id >> 8, sites[i].id & 0xFFu, sites[i].label);
+}
+#endif
 #if CONFIG_P25_DISCOVERY
 static const hal_air_t sim_discovery_air = {0};
 static p25_discovery_status_t disc_sim;
 static void sim_discovery_listening(bool on);
 static void sim_roaming(bool on);
-bool p25_codeplug_site_label(uint32_t wacn, uint16_t sysid, uint8_t rfss, uint8_t site, char *label)
-{
-	bool match = rfss == 253 && site == 247;
-	strcpy(label, match ? "Ridge" : "");
-	return match;
-}
 void radio_req_discovery(int32_t start, uint32_t end)
 {
 	if (start) {
@@ -3917,15 +3924,29 @@ static bool run_token(char *t, char *err, size_t len)
 		return true;
 	}
 #endif
+#if CONFIG_P25_DISCOVERY
+	if (strcmp(t, "p25neighbors") == 0) {
+		view.p25_neighbor_count = P25_FOLLOW_LEARN;
+		for (uint8_t i = 0; i < P25_FOLLOW_LEARN; i++)
+			view.p25_neighbors[i] = (p25_roam_site_t){ .hz = 419500000u + 12500u * i, .rfss = 2, .site = (uint8_t)(101 + i) };
+		changed();
+		advance(100);
+		return true;
+	}
+#endif
 	if (strcmp(t, "p25site") == 0) {
-		unsigned nac, rfss, site;
-		if (!arg || sscanf(arg, "%x,%u,%u", &nac, &rfss, &site) != 3 ||
+		unsigned nac, rfss, site, wacn = UINT32_MAX, sysid = UINT16_MAX;
+		if (!arg || sscanf(arg, "%x,%u,%u,%x,%x", &nac, &rfss, &site, &wacn, &sysid) < 3 ||
 		    nac > 0xFFF || rfss > 255 || site > 255)
 			return false;
 		view.p25.rx_nac = P25_NAC_ANY;
 		view.p25.control_nac = (uint16_t)nac;
 		view.p25.rfss = (uint8_t)rfss;
 		view.p25.site = (uint8_t)site;
+#if CONFIG_P25_HOME_LAYOUTS
+		view.p25.control_wacn = wacn;
+		view.p25.control_sysid = (uint16_t)sysid;
+#endif
 #if CONFIG_P25_DISCOVERY
 		if (view.p25_roaming) {
 			disc_sim.scanning = false;

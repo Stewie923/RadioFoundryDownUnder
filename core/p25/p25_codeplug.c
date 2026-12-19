@@ -6,6 +6,7 @@
 #include "p25/p25_codeplug.h"
 #include "codeplug/codeplug_tag.h"
 #include "codeplug/codeplug_records.h"
+#include "codeplug/codeplug_kv.h"
 
 #if CONFIG_P25
 
@@ -182,37 +183,76 @@ void p25_site_decode(const uint8_t *b, int len, p25_site_t *out)
 	out->site = len >= 2 ? b[1] : P25_CP_UNKNOWN;
 }
 
-#if CONFIG_P25_DISCOVERY
+#if CONFIG_P25_DISCOVERY || CONFIG_P25_HOME_LAYOUTS
+typedef struct {
+	uint32_t wacn;
+	uint16_t sysid;
+	uint8_t systems;
+	uint8_t count;
+	p25_site_label_t *sites;
+	uint16_t *rank;
+} site_labels_t;
+
+static void label_system(uint16_t key, const uint8_t *value, uint16_t len, void *ctx)
+{
+	site_labels_t *m = ctx;
+	if (len < CODEPLUG_SYS_HDR + 5u || value[0] != CODEPLUG_SYSTYPE_P25_TRUNK)
+		return;
+	p25_tsys_t identity;
+	p25_tsys_decode(value + CODEPLUG_SYS_HDR, len - CODEPLUG_SYS_HDR, &identity);
+	if (identity.wacn == m->wacn && identity.sysid == m->sysid)
+		m->systems |= (uint8_t)(1u << (key - CODEPLUG_KEY_SYSTEM));
+}
+
+static void label_site(uint16_t key, const uint8_t *value, uint16_t len, void *ctx)
+{
+	site_labels_t *m = ctx;
+	if (len <= CODEPLUG_SYS_ENTRY_HDR + 2u || value[0] >= CODEPLUG_SYSTEMS_RUN ||
+	    !(m->systems & (1u << value[0])) || value[1] != CODEPLUG_ENTRY_SITE)
+		return;
+	const uint8_t *body = value + CODEPLUG_SYS_ENTRY_HDR;
+	if (!body[2] || body[2] == 0xFF)
+		return;
+	uint16_t id = (uint16_t)((body[0] << 8) | body[1]);
+	uint16_t rank = (uint16_t)((value[0] << 8) | (key - CODEPLUG_KEY_SYS_CHAN));
+	for (uint8_t i = 0; i < m->count; i++) {
+		if (m->sites[i].id != id || m->rank[i] <= rank)
+			continue;
+		unsigned n = 0;
+		while (n < CODEPLUG_NAME_LEN && CODEPLUG_SYS_ENTRY_HDR + n + 2u < len &&
+		       body[n + 2u] && body[n + 2u] != 0xFF) {
+			m->sites[i].label[n] = (char)body[n + 2u];
+			n++;
+		}
+		m->sites[i].label[n] = 0;
+		m->rank[i] = rank;
+	}
+}
+
+void p25_codeplug_site_labels(uint32_t wacn, uint16_t sysid, p25_site_label_t *sites, uint8_t count)
+{
+	if (!count)
+		return;
+	uint16_t rank[count];
+	for (uint8_t i = 0; i < count; i++) {
+		sites[i].label[0] = 0;
+		rank[i] = UINT16_MAX;
+	}
+	site_labels_t match = { .wacn = wacn, .sysid = sysid, .sites = sites, .count = count, .rank = rank };
+	if (codeplug_kv_visit(CODEPLUG_KEY_SYSTEM, CODEPLUG_KEY_SYSTEM + CODEPLUG_SYSTEMS_RUN - 1u, label_system, &match) &&
+	    match.systems)
+		codeplug_kv_visit(CODEPLUG_KEY_SYS_CHAN, CODEPLUG_KEY_SYS_CHAN + 0xFFu, label_site, &match);
+}
+
 bool p25_codeplug_site_label(uint32_t wacn, uint16_t sysid, uint8_t rfss, uint8_t site, char *label)
 {
 	label[0] = 0;
 	if (rfss == P25_CP_UNKNOWN || site == P25_CP_UNKNOWN)
 		return false;
-	uint8_t body[CODEPLUG_SYS_HDR + 2 + CODEPLUG_NAME_LEN];
-	for (uint8_t i = 0; i < CODEPLUG_SYSTEMS_RUN; i++) {
-		codeplug_system_t system;
-		int len = codeplug_system(i, &system, body, 2 + CODEPLUG_NAME_LEN);
-		if (len < 5 || system.type != CODEPLUG_SYSTYPE_P25_TRUNK)
-			continue;
-		p25_tsys_t identity;
-		p25_tsys_decode(body, len, &identity);
-		if (identity.wacn != wacn || identity.sysid != sysid)
-			continue;
-		int at = -1;
-		codeplug_sys_entry_t entry;
-		while (codeplug_sys_entry_next(&at, i, CODEPLUG_ENTRY_SITE, &entry, body, 2 + CODEPLUG_NAME_LEN) >= 0) {
-			if (entry.len <= 2 || body[0] != rfss || body[1] != site || !body[2] || body[2] == 0xFF)
-				continue;
-			unsigned n = 0;
-			while (n < CODEPLUG_NAME_LEN && n + 2u < entry.len && body[n + 2u] && body[n + 2u] != 0xFF) {
-				label[n] = (char)body[n + 2u];
-				n++;
-			}
-			label[n] = 0;
-			return true;
-		}
-	}
-	return false;
+	p25_site_label_t result = { .id = (uint16_t)((rfss << 8) | site) };
+	p25_codeplug_site_labels(wacn, sysid, &result, 1);
+	memcpy(label, result.label, strlen(result.label) + 1u);
+	return *label != 0;
 }
 #endif
 

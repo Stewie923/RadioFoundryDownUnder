@@ -91,6 +91,10 @@ typedef struct {
 	uint8_t tsbk_rate;
 	bool tsbk_rate_valid;
 #endif
+#if CONFIG_P25_HOME_LAYOUTS
+	uint32_t control_wacn;
+	uint16_t control_sysid;
+#endif
 	uint8_t rfss, site;	// received RFSS and site IDs, 0xFF until known
 #endif
 	uint8_t trunk;		// RADIO_P25_TRUNK_*

@@ -141,6 +141,12 @@ void codeplug_kv_begin(codeplug_kv_cursor_t *c, uint16_t lo, uint16_t hi);
 // the area isn't valid or changed since the walk began. max 0 (buf may be NULL) walks the keys only
 int codeplug_kv_next(codeplug_kv_cursor_t *c, uint16_t *key, void *buf, uint16_t max);
 
+#if CONFIG_P25_DISCOVERY || CONFIG_P25_HOME_LAYOUTS
+// Read the sector once and visit keys in the given range. The callback must not call storage APIs.
+typedef void (*codeplug_kv_visit_fn)(uint16_t key, const uint8_t *value, uint16_t len, void *ctx);
+bool codeplug_kv_visit(uint16_t lo, uint16_t hi, codeplug_kv_visit_fn visit, void *ctx);
+#endif
+
 // One change of a batch (codeplug_kv_write): set key to len bytes at value, or with len CODEPLUG_KV_REMOVE remove it.
 // len | CODEPLUG_KV_HEAD sets the first len bytes and keeps what the stored value has after them: a record's fields
 // from a writer that knows fewer than the value holds (docs/spec/codeplug-settings.md 4). A scalar is set whole
