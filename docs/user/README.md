@@ -29,6 +29,7 @@ and the radio supports it. Unavailable tools keep their shortcut numbers reserve
 | 5 | [ACARS RX](10-messages-and-signaling.md#acars-rx), experimental and may miss or fail to decode live traffic |
 | 6 | [System Stats](05-keys-and-navigation.md#system-stats) |
 | 7 | [SmartScan](05-keys-and-navigation.md#smartscan) |
+| 8 | [P25T Roam](10-messages-and-signaling.md#p25t-roam) |
 
 See the [build flags](../../README.md#build-with-custom-tools) to enable the tools on a supported build.
 

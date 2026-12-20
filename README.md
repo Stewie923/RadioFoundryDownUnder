@@ -16,15 +16,23 @@ and remains [MIT licensed](LICENSE).
 From **Home**, press **OK** to open the main menu, then choose **8 Custom Tools**. The radio shows the tools
 enabled in your build and supported by its hardware.
 
-| Menu item | What it does | Build flags |
+The [DM-32UV release firmware](https://github.com/penguinzephyr/RadioFoundryDownUnder/releases/latest)
+enables every Custom Tools entry below. The optional RT3S build script uses a separate P25-focused profile.
+
+| Menu item | What it does and how to use it | Build flags |
 |---|---|---|
-| **1 Pager RX** | Receives POCSAG pages at 512, 1200, or 2400 baud. Read received pages on Home while listening or open the inbox from Messages. | `CONFIG_POCSAG=y` |
-| **2 P25 Site Finder** | Sweeps a frequency range for P25 control channels. Open a result to see identifiers such as the NAC, WACN, system, and site, plus any decoded neighbor information. Select **Listen** to follow clear group calls from that site. | `CONFIG_P25_DISCOVERY=y` |
-| **3 Pager TX** | Composes and sends a POCSAG text page directly from the radio. Set the recipient RIC, frequency, baud rate, and transmit power. Defaults to 439.9875 MHz, 1200 baud, and the lowest power. | `CONFIG_BENCH_DIAG=y CONFIG_PAGER_TX=y` |
-| **4 Waterfall** (experimental) | Plots received signal strength over time across a selectable center frequency and span. Brighter marks indicate stronger signals. Press **OK** to pause or resume. | `CONFIG_WATERFALL=y` |
-| **5 ACARS RX** (experimental) | Decodes VHF aircraft ACARS messages using regional frequency presets. Defaults to Australia at 131.550 MHz. Read messages on Home while listening or in Messages. | `CONFIG_ACARS=y` |
-| **6 System Stats** | Shows CPU load, heap and codeplug usage, uptime, last reset, and battery readings. Open Details for storage, stack, and modem counters. | `CONFIG_SYSTEM_STATS=y` |
-| **7 SmartScan** | Scans selected zones and revisits recently active channels more often. By default, a channel stays hot for 5 minutes, and the scanner inserts a hot check after 4 normal stops. Home shows a green SmartScan indicator while it runs. | `CONFIG_SMARTSCAN=y` |
+| **1 Pager RX** | Set the receive frequency and baud rate (512, 1200, or 2400), then turn on **Receive only**. Read POCSAG pages on Home or under Messages. | `CONFIG_POCSAG=y` |
+| **2 P25 Site Finder** | Choose **Manual range** or **NSW Preset**, then start **RX-only scan**. Open a result for the detected site details. Select **Listen** to follow unencrypted group calls and see **TSBK/s** and the active talkgroup. | `CONFIG_P25_DISCOVERY=y` |
+| **3 Pager TX** | Set the recipient capcode, message, frequency, baud rate, and power, then send the page. Defaults to 439.9875 MHz, 1200 baud, and the lowest power. | `CONFIG_BENCH_DIAG=y CONFIG_PAGER_TX=y` |
+| **4 Waterfall** (experimental) | Set **Center frequency** and **Span**, then choose **Start sweep**. Brighter marks show stronger signals. Press **OK** to pause or resume. | `CONFIG_WATERFALL=y` |
+| **5 ACARS RX** (experimental) | Choose a regional frequency preset and turn on **Receive only**. The Australian preset at 131.550 MHz is the default. Read aircraft messages on Home or under Messages. | `CONFIG_ACARS=y` |
+| **6 System Stats** | Open the tool to see CPU load, heap and codeplug usage, uptime, last reset, and battery readings. Open **Details** for storage, stack, and modem counters. | `CONFIG_SYSTEM_STATS=y` |
+| **7 SmartScan** | Select **Zones**, then toggle **Scanning**. Recently active channels stay hot for five minutes by default and get an extra check after every four normal stops. | `CONFIG_SMARTSCAN=y` |
+| **8 P25T Roam** | Choose **Manual range** or **NSW Preset** and optionally select an **RX group list**. Turn on **Receive only** to follow unencrypted group calls across sites on the same system. Open **Neighbors** or **Site history** to see learned sites and recent visits. | `CONFIG_P25_DISCOVERY=y` |
+
+**POCSAG Trigger:** In **Pager RX → POCSAG Trigger**, enter a capcode and a saved channel number, then select
+**Arm trigger**. A matching page displays in full and pauses paging while the radio listens on the saved channel.
+Select **Resume paging** to switch back. The capcode and channel are saved across reboots.
 
 **ACARS RX is experimental and may miss or fail to decode live traffic.** Tests with synthetic audio pass,
 but radio testing has produced audio samples without any detected frames. Open **ACARS RX → Diagnostics**
@@ -58,9 +66,27 @@ for the menu paths and controls.
 
 <sub>Custom Tools on the DM-32UV display, rendered by the UI simulator with sample data.</sub>
 
+## Radio controls and P25 displays
+
+- **Top knob on DM-32UV and RT3S.** Open **Settings → Keys → Top knob** and choose **Channel** (default) or
+  **Zone** for memory mode. In VFO mode, the knob adjusts frequency with either setting.
+- **P25T Home layouts.** On a supported color display, open **Settings → Display → P25T Home layout**. Choose
+  **Classic**, **Call focus** for a larger caller and talkgroup display, or **Site focus** for control-channel
+  details and signal strength. The expanded layouts show **TSBK/s** and use the saved site label when it matches
+  the detected site. Enter labels on the site rows of a P25 system in the Codeplug Editor.
+- **P25 caller and talkgroup names.** Add talkgroup IDs as group contacts in the Codeplug Editor. For caller
+  names on conventional and trunked P25, add unit IDs as private contacts or import them into the DMR ID
+  database. The radio checks private contacts first, then the database, then displays the numeric ID.
+- **DM-32UV revision B P25 reception.** The firmware detects the board revision and applies the updated digital
+  receive filter automatically on revision B. Revision A keeps its existing filter.
+- **RT3S stack headroom.** The startup and UI tasks have more stack space. Install the updated RT3S build to
+  test extended P25 trunked listening.
+
+<img src="docs/ux/screens/240x320i10x5/settings_top_knob.png" width="180" alt="Top knob setting with the Zone option">
+
 ### Build with Custom Tools
 
-With the DM-32UV toolchain installed, build this checkout with all seven tools enabled. See the
+With the DM-32UV toolchain installed, build this checkout with all Custom Tools enabled. See the
 [build guide](docs/dev/building.md) for toolchain and Docker setup.
 
 ```sh
@@ -71,10 +97,14 @@ make BOARD=dm32 CONFIG_POCSAG=y CONFIG_P25_DISCOVERY=y \
 
 The image is written to `build/dm32/rfoundry_dm32.bin`.
 
-Version tags such as `v0.1` on `downunder` build the same configuration in GitHub Actions.
-Development tags such as `v0.2.2-dev1` build the same firmware and publish it as a GitHub prerelease.
-Download the codec-free DM-32UV image and its SHA-256 checksum from the fork's Releases page.
+GitHub Actions builds this configuration for release tags. Download the codec-free DM-32UV firmware
+and SHA-256 checksum from the [Releases page](https://github.com/penguinzephyr/RadioFoundryDownUnder/releases).
 The radio displays the build commit at startup.
+
+For the **5 W Retevis RT3S**, [build_radiofoundry_rt3s.sh](build_radiofoundry_rt3s.sh) defaults to a
+P25-focused profile with P25, P25 trunking, and diagnostics enabled. The script disables P25 discovery
+(Site Finder and Roam), Pager RX, POCSAG Trigger, Pager TX, Waterfall, System Stats, SmartScan, and USB networking.
+These defaults apply only to the RT3S script. The DM-32UV release includes all Custom Tools.
 
 ## About the base firmware
 
