@@ -77,8 +77,9 @@ for the menu paths and controls.
 - **P25 caller and talkgroup names.** Add talkgroup IDs as group contacts in the Codeplug Editor. For caller
   names on conventional and trunked P25, add unit IDs as private contacts or import them into the DMR ID
   database. The radio checks private contacts first, then the database, then displays the numeric ID.
-- **DM-32UV revision B P25 reception.** The firmware detects the board revision and applies the updated digital
-  receive filter automatically on revision B. Revision A keeps its existing filter.
+- **P25 Phase 2 audio on the DM-32UV Model B.** Starting with v0.5.8, the digital DM-32UV Model B
+  (hardware revision B) supports reception of unencrypted P25 Phase 2 (TDMA) voice on trunked systems.
+  The firmware detects revision B and applies its digital receive filter automatically.
 - **RT3S stack headroom.** The startup and UI tasks have more stack space. Install the updated RT3S build to
   test extended P25 trunked listening.
 
@@ -150,7 +151,7 @@ by the UI simulator (`make -C tests/host ui-gallery`).</sub>
 <!-- generated: tools/boards.py docs radios; edit boards/*/board.toml [status] and docs/spec/radios.md -->
 | Radio | Builds | Host tests | On the radio | Support |
 |---|:---:|:---:|:---:|---|
-| [Baofeng DM-32UV](docs/testing/dm32-bringup.md) | ● | ● | ● | FM and DMR voice both ways, CTCSS/DCS, APRS both ways, GPS data, the hotspot and each split duplex half work on air. Open: FM deviation at 12.5 kHz and an outdoor GPS fix. |
+| [Baofeng DM-32UV](docs/testing/dm32-bringup.md) | ● | ● | ● | FM and DMR voice both ways, CTCSS/DCS, APRS both ways, GPS data, the hotspot and each split duplex half work on air. The Down Under release supports unencrypted P25 Phase 2 voice reception on Model B. Open: FM deviation at 12.5 kHz and an outdoor GPS fix. |
 | [Baofeng DM-1701](docs/spec/hardware-dm1701.md), Retevis RT84 | ● | ● | ● | FM, DMR voice and data, text messages, alerts, emergency, scan, the hotspot, single frequency repeating, each split duplex half and the USB network services work on air. Open: standalone SFR and a two-radio split duplex pair. |
 | [Baofeng DM-1801 Pro](docs/testing/dm1801pro-bringup.md), DM-1801 | ● | ● | ● | FM with CTCSS/DCS, DMR voice with the radio's own codec, DMR data and text, the hotspot, single frequency repeating, the PPP network services and each split duplex half work on air. Open: VHF transmit and VOX. |
 | [Radioddity DB25-D PRO](docs/spec/hardware-db25d.md), Kydera CDR-300UV (mobile) | ● | ● | ● | FM and DMR voice both ways, the hotspot, the DMR VFO, the PPP network services, cable programming and settings storage work on the radio. The older FD6818 batches run the same image, untested on a radio. Open: the Retevis RT73. |
