@@ -494,6 +494,7 @@ typedef enum {
 #if CONFIG_P25_HOME_LAYOUTS
 	UI_SET_P25_HOME_LAYOUT,	// Settings > Display, settings_t.p25_home_layout
 #endif
+	UI_SET_TOP_KNOB_ZONE,	// Settings > Keys > Top knob
 	UI_SET_COUNT
 } ui_setting_t;
 

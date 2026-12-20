@@ -403,7 +403,8 @@ static inline void settings_set_crash_contact(settings_t *s, uint16_t num)
 	s->updown_home = (uint8_t)((s->updown_home & 0x83u) | (((num >> 6) & 0x1Fu) << 2));
 }
 
-// settings_t.sound_flags (bits 2..3 reserved, 0)
+// settings_t.sound_flags (bit 3 reserved, 0)
+#define SETTINGS_TOP_KNOB_ZONE	0x04u	// the rotary encoder steps zones on channel Home
 #define SETTINGS_KNOB_LOCK		0x01u	// the volume knob does nothing while the keys are locked (Settings > Key lock > Knob when locked Off)
 #define SETTINGS_SOUND_HANDSET_SPK	0x02u	// the hand microphone's speaker plays beside the radio's own (Settings > Sound > Hand mic
 						// speaker; 0 = off, as an older record reads). radio_set_speaker_out, SPK_OUT_HANDSET

@@ -8,7 +8,7 @@ The **VFO** tunes any frequency by hand. Channels and zones come from the codepl
 
 ## Changing the channel
 
-- Turn the channel knob, or press **Up** or **Down** on Home, to step through the zone's channels.
+- Turn the channel knob, or press **Up** or **Down** on Home, to step through the zone's channels. Set **Settings > Keys > Top knob** to **Zone** to switch zones with the knob. In VFO mode the knob tunes the frequency.
 - Type the channel's position on Home and press **OK**. For example, **1**, **2**, **OK** goes to channel 12 of the
   zone.
 - Type letters of the channel's name on Home (see [Find](05-keys-and-navigation.md#find)) and press **OK** on it.

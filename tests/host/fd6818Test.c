@@ -798,7 +798,8 @@ static void test_setup_b(void)
 	}
 	const fd6818_variant_t *a = &fd6818_variant_b, *b = &fd6818_variant_b_dmr6943;
 	CHECK(a->init == b->init && a->fm == b->fm && a->rx == b->rx && a->tx == b->tx && a->burst_rx == b->burst_rx &&
-		a->burst_tx == b->burst_tx && a->bw_dmr == b->bw_dmr && a->dmr_n == b->dmr_n && a->dmr != b->dmr);
+		a->burst_tx == b->burst_tx && a->bw_fm_25k == b->bw_fm_25k && a->bw_fm_12k5 == b->bw_fm_12k5 &&
+		a->dmr_n == b->dmr_n && a->dmr != b->dmr);
 	CHECK(chip.protocol_errors == 0);
 }
 
@@ -842,7 +843,13 @@ static void test_detect(void)
 	const fd6818_variant_t *a = &fd6818_variant_default, *b = &fd6818_variant_b_dmr6943;
 	// Both lock the classic section, so the default is taken; only B locks the newer one; neither: none, left on A
 	CHECK(detect(a, b, 0) == 0 && det_dev.variant == a);
+	fd6818_set_bandwidth(&det_dev, det_dev.variant->bw_dmr);
+	CHECK(chip.regs[FD6818_REG_BANDWIDTH] == 0x4048u);
 	CHECK(detect(b, NULL, 0) == 1 && det_dev.variant == b);
+	fd6818_set_bandwidth(&det_dev, det_dev.variant->bw_dmr);
+	CHECK(chip.regs[FD6818_REG_BANDWIDTH] == 0x3028u);
+	CHECK(b->bw_fm_12k5 == 0x3048u);
+	CHECK(fd6818_variant_b.bw_dmr == 0x3048u && fd6818_variant_b_dmr_b2f8.bw_dmr == 0x3048u);
 	CHECK(detect(NULL, NULL, 0) == 2 && det_dev.variant == a && chip.regs[FD6818_REG_STATE] != FD6818_STATE_TX);
 	// The default locks only after the first wait: B locks too, so A gets a longer try and is taken
 	CHECK(detect(a, b, 25) == 0 && det_dev.variant == a);

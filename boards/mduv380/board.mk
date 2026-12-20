@@ -14,6 +14,11 @@ APP_BASE   := 0x0800C000
 # Bench knobs (docs/testing/mduv380-bringup.md): extra defines, MDUV380_DEFS="-DNAME=VALUE"
 MDUV380_DEFS ?=
 MCU_DEFS   += $(MDUV380_DEFS)
+# The startup codeplug scan and the inbox UI need more stack with the Custom Tools enabled.
+# Leave an explicit bench override in MDUV380_DEFS in force.
+MCU_DEFS   += $(if $(filter -DSTART_TASK_STACK=%,$(MDUV380_DEFS)),,-DSTART_TASK_STACK=680)
+MCU_DEFS   += $(if $(filter -DUI_TASK_STACK_WORDS=%,$(MDUV380_DEFS)),,-DUI_TASK_STACK_WORDS=580)
+
 BOARD_DIRS := boards/mduv380 boards/uv380_family platform/stm32f4/hrc platform/stm32f4/spi_flash platform/stm32f4/fsmc_keypad \
 	drivers/rf/at1846s drivers/rf/subaudio drivers/modem/hrc6000 drivers/modem/hrc_common drivers/display/st7735 \
 	drivers/flash/spi_nor drivers/input/quadrature drivers/gps/nmea_line drivers/gps/gps_rx platform/stm32f4/gps_uart

@@ -863,6 +863,9 @@ static void test_sound_flags(void)
 	s.sound_flags |= SETTINGS_KNOB_LOCK;
 	settings_set_tones_off(&s, 0);
 	CHECK(settings_tones_off(&s) == 0 && s.sound_flags == SETTINGS_KNOB_LOCK);
+	s.sound_flags |= SETTINGS_TOP_KNOB_ZONE;
+	settings_set_tones_off(&s, 0x0A);
+	CHECK(settings_tones_off(&s) == 0x0A && (s.sound_flags & SETTINGS_TOP_KNOB_ZONE));
 }
 
 // The last dual watch B in beeps bits 1-7 and mic_gain bits 4-7: every code reads back, beeps and the mic gain stay

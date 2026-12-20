@@ -2964,6 +2964,7 @@ void ui_svc_next_aes_key(channel_t *c)
 
 void sim_reset(const sim_geom_t *g, sim_map_t map)
 {
+	sim_late[UI_SET_TOP_KNOB_ZONE - UI_SET_RAM_COUNT] = 0;
 #if CONFIG_P25_DISCOVERY
 	memset(&disc_sim, 0, sizeof disc_sim);
 #endif

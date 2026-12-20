@@ -1146,6 +1146,10 @@ RadioFoundry test radio. A second radio with the newer section (below) confirms 
 
 **A second radio.** A DM-32UV bought new, factory firmware `DM32.NRFB.01.050`, program flash GD (C8 40 14),
 data flash Boya (68 40 18; section 10), factory calibration page at data flash 0xB1000 (inside the scan of section 11).
+The synthesizer lock probe selects the digital bandwidth register value. Set-up A uses `0x4048`. Set-up B uses
+`0x3028` for DMR and the digital receive path used by P25. The change was reported to improve P25 decoding on
+set-up B. Hardware verification is pending.
+
 Firmware: RadioFoundry 5519a66 with changes outside the set-up B paths (`fd6818_setup_b.c`, `fd6818.c`, `rf_detect` in
 `radio_dm32.c`). The codec was taken from the radio's own program flash. What was checked, on a dummy load or with a second radio
 at low power and an SDR on the frequency:

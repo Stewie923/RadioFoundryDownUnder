@@ -1038,7 +1038,7 @@ static void zone_step(int dir)
 		ui_toast(TR(ZONE_TOAST_ONLY_ONE, "Only one zone"));
 		return;
 	}
-	zone_go((uint16_t)((view->zone_index + n + dir) % n), false);
+	zone_go((uint16_t)((view->zone_index + n + dir % n) % n), false);
 }
 
 // Copy to VFO (quick tile 4 on a channel, the Copy to VFO key): what is in effect on the channel becomes the VFO's
@@ -1198,8 +1198,11 @@ bool ui_home_key(const input_event_t *ev)
 	if (is_nav(ev)) {
 		if (ui_st.entry)
 			entry_cancel();
-		// Settings > Keys > Up/Down on Home: the channel (default), the zone, or the talk target (DMR channels). The
-		// arrow keys only: the channel knob always steps the channel, so the two can do different jobs (#25)
+		// The arrows and rotary encoder have independent settings on channel Home.
+		if (ev->action == ACT_ENC_STEP && !view->vfo && ui_st.top_knob_zone) {
+			zone_step(nav_dir(ev) * steps(ev));
+			return true;
+		}
 		bool arrows = ev->action != ACT_ENC_STEP;
 		if (arrows && !view->vfo && ui_st.updown == 1) {
 			zone_step(nav_dir(ev));
@@ -2052,7 +2055,7 @@ void ui_app_init(void)
 		ui_svc_apply(id, ui_svc_setting_get(id));
 	static const uint8_t ui_ids[] = { UI_SET_HINTS, UI_SET_LARGE_TEXT, UI_SET_AUTO_LOCK_S, UI_SET_BRIGHTNESS,
 					  UI_SET_ALIAS_SHOW, UI_SET_PTT_LOCKED, UI_SET_HEAR_ALL_DEFAULT, UI_SET_MESSAGE_TONE,
-					  UI_SET_UPDOWN_HOME, UI_SET_LABEL_FIRST, UI_SET_LOW_BATTERY, UI_SET_AUTO_OFF_MIN, UI_SET_THEME, UI_SET_ACCENT,
+					  UI_SET_UPDOWN_HOME, UI_SET_TOP_KNOB_ZONE, UI_SET_LABEL_FIRST, UI_SET_LOW_BATTERY, UI_SET_AUTO_OFF_MIN, UI_SET_THEME, UI_SET_ACCENT,
 					  UI_SET_STRIP, UI_SET_VIBRATE, UI_SET_VOLUME, UI_SET_LANGUAGE,
 					  UI_SET_KNOB_WHEN_LOCKED,
 #if CONFIG_P25_HOME_LAYOUTS
@@ -2141,6 +2144,7 @@ void ui_apply_setting(uint8_t id, int32_t v)
 		ui_st.knob_lock = v == 0;	// Off: the knob does nothing while the keys are locked
 		ui_svc_volume_hold(ui_st.locked && ui_st.knob_lock);
 		break;
+	case UI_SET_TOP_KNOB_ZONE: ui_st.top_knob_zone = v != 0; break;
 	case UI_SET_UPDOWN_HOME: ui_st.updown = (uint8_t)(v >= 0 && v <= 2 ? v : 0); break;
 	case UI_SET_LABEL_FIRST: ui_st.label_first = v != 0; break;
 	case UI_SET_LOW_BATTERY: ui_st.low_batt_pct = (uint8_t)(v >= 0 && v <= 50 ? v : 15); batt_warned = false; break;

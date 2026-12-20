@@ -4988,6 +4988,11 @@ msgid "Up/Down on Home"
 msgstr "Su/Giù in Home"
 
 #: core/ui/ui_menus.c
+msgctxt "SET_LABEL_TOP_KNOB"
+msgid "Top knob"
+msgstr "Manopola superiore"
+
+#: core/ui/ui_menus.c
 msgctxt "SET_ROW_DMR_ID_AND_NAME"
 msgid "DMR ID and name"
 msgstr "ID DMR e nome"

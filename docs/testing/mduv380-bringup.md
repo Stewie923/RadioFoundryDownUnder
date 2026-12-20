@@ -116,3 +116,9 @@ heard on USART1 (PA10, 9600 baud), switched off otherwise (unknown 8, `boards/md
 
 Record each result in [hardware-mduv380.md](../spec/hardware-mduv380.md) (unknowns table) and in this page's Status,
 and move the radio's `[status]` in `boards/mduv380/board.toml` on.
+
+## Task stack sizing
+
+The board uses 680 words for startup and 580 words for the UI. The experimental Custom Tools configuration
+exercises the startup codeplug scan and the inbox renderer, which need the extra headroom. Check both the
+standard and experimental builds with `make stack-check`. On-hardware stack high-water marks still need checking.

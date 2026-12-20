@@ -719,8 +719,7 @@ bool ui_dual_home_key(const input_event_t *ev)
 		if (ui_st.updown == 1)	// Settings > Keys > Up/Down: Zone
 			ui_dual_zone_step(ev->action == ACT_NAV_UP ? 1 : -1);
 #if CONFIG_DMR
-		// Talk target, as on the single Home: the selected DMR channel's talk targets (#1116); the knob still steps
-		// the channel
+		// Talk target, as on the single Home: the selected DMR channel's talk targets (#1116).
 		else if (ui_st.updown == 2 && !ui_view()->vfo && ui_view()->ch.mode == RADIO_MODE_DMR &&
 			 ui_talk_step(ev->action == ACT_NAV_UP ? 1 : -1))
 			;
@@ -731,8 +730,13 @@ bool ui_dual_home_key(const input_event_t *ev)
 	case ACT_ENC_STEP:
 		if (ui_st.entry)
 			return false;
-		for (int n = ev->value < 0 ? -ev->value : ev->value; n > 0; n--)
-			step_selected(ev->value > 0 ? 1 : -1);
+		for (int n = ev->value < 0 ? -ev->value : ev->value; n > 0; n--) {
+			int dir = ev->value > 0 ? 1 : -1;
+			if (ui_st.top_knob_zone && !ref[d->sel].vfo)
+				ui_dual_zone_step(dir);
+			else
+				step_selected(dir);
+		}
 		return true;
 	case ACT_NAV_LEFT:
 	case ACT_NAV_RIGHT:
