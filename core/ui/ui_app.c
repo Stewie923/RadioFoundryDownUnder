@@ -3012,6 +3012,11 @@ void ui_app_draw(void)
 	dirty = false;
 	draws++;
 	uint32_t hints = ui_hint_draws;
+#if CONFIG_P25_TRUNK
+	// Resolve the contact before the status strip runs inside the deepest Home draw path.
+	if (view->p25_hold_tg)
+		ui_p25_hold_name(view->p25_hold_tg, ui_st.p25_hold_name, sizeof ui_st.p25_hold_name);
+#endif
 	draw_screen();
 	volbar_top = ui_hint_draws == hints;
 	if (ui_st.volbar >= 0 && stack[sp].scr != SCR_VOLUME)

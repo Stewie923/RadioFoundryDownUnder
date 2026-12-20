@@ -416,13 +416,12 @@ static bool strip_fits(const font_t *f, int lx, int rx, const char *word)
 }
 
 #if CONFIG_P25_TRUNK
-static void __attribute__((noinline)) draw_p25_hold_strip(const font_t *f, int x, int y, int right, uint16_t tg,
+static void __attribute__((noinline)) draw_p25_hold_strip(const font_t *f, int x, int y, int right, const char *name,
 							color_t hold_color, color_t name_color)
 {
-	char name[32], fit[32];
+	char fit[32];
 	x = gfx_text(f, x, y, TR(P25_HOLD_LABEL, "HOLD"), hold_color) + f->w;
 	if (right > x) {
-		ui_p25_hold_name(tg, name, sizeof name);
 		gfx_text_fit(f, name, right - x, fit, sizeof fit);
 		gfx_text(f, x, y, fit, name_color);
 	}
@@ -609,7 +608,7 @@ static int draw_top_as(const radio_view_t *v, radio_state_t st, const ui_state_t
 		mw = "FM";
 #if CONFIG_P25_TRUNK
 	if (!titled && v->p25_hold_tg) {
-		draw_p25_hold_strip(f, x, ty, rx, v->p25_hold_tg, swarn, sfg);
+		draw_p25_hold_strip(f, x, ty, rx, s->p25_hold_name, swarn, sfg);
 		return L->strip_h;
 	}
 #endif

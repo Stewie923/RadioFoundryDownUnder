@@ -310,6 +310,8 @@ static const flow_t flows[] = {
 	  0, false },
 	{ "P25T Classic toggles hold on the last heard group", "p25t:3,201 p25rx:9991234,201 p25rxend",
 	  "ctx expect:shows=HOLD expect:shows=Main_Ops ctx", "screen=home hides=HOLD", 2, false },
+	{ "P25T Classic shows the numeric held group when no contact matches", "p25t:3,7632 p25rx:9991234,7632 p25rxend",
+	  "ctx", "screen=home shows=HOLD shows=7632", 1, false },
 	{ "P25 trunked home: a named group call", "p25t:3,91", "p25rx:3101234,91",
 	  "screen=home shows=ID_3101234 shows=World hides=TG_91", 0, false },
 #if CONFIG_DMR

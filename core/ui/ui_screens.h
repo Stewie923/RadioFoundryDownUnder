@@ -121,6 +121,9 @@ typedef struct {
 #if CONFIG_P25_HOME_LAYOUTS
 	uint8_t p25_home_layout;
 #endif
+#if CONFIG_P25_TRUNK
+	char p25_hold_name[CODEPLUG_NAME_LEN + 1];
+#endif
 	bool label_first;	// Home's talk line: the talkgroup's name before its number (Settings > Display, a side key)
 	uint16_t auto_lock_s;	// lock the keys after this long without a key press, 0 = never (Settings > Keys)
 	bool alias_show;	// show received talker aliases (Settings > Talk & listen)
