@@ -13638,6 +13638,26 @@ static void test_discovery(void)
 	run(1500);
 	CHECK(!far_tx && hw.rx_hz == site.cc_hz);
 
+	CHECK(!sm.view.p25_hold_available);
+	req(RREQ_P25_HOLD, 0);
+	CHECK(!sm.view.p25_hold_tg);
+	req(RREQ_P25_DISCOVERY, 0);
+	r.p25_roam_group = 0;
+	radio_sm_request(&sm, &r, now);
+	run(7000);
+	CHECK(sm.view.p25_hold_available && !sm.view.p25_recent_tg);
+	site.grant_tg = 201;
+	far_begin(TS_NAC, 1001, false, 201);
+	CHECK(p25_engine_tx_prepare(&far_eng) && p25_engine_tx_go(&far_eng));
+	far_tx = true;
+	run(800);
+	CHECK(sm.view.p25_recent_tg == 201);
+	site.grant_tg = 0;
+	p25_engine_tx_stop(&far_eng);
+	run(1500);
+	req(RREQ_P25_HOLD, 0);
+	CHECK(sm.view.p25_hold_tg == 201);
+
 	// A long outage starts a new sweep. The original site returns without advertising neighbors.
 	site.on = false;
 	run(65000);
@@ -13657,8 +13677,28 @@ static void test_discovery(void)
 	CHECK(sm.view.p25_roam_history_count == 2 && sm.view.p25_roam_history[0].site == 8 &&
 	      sm.view.p25_roam_history[1].site == 7);
 	CHECK(sm.view.p25_neighbor_count == 0);
+	CHECK(sm.view.p25_hold_tg == 201);
+	site.voice_hz += 150000u;
+	site.discovery_details = true; // advertise a voice channel plan on the replacement site
+	run(1000);
+	site.grant_tg = 202;
+	run(1000);
+	CHECK(hw.rx_hz == site.cc_hz);
+	req(RREQ_P25_HOLD, 0);
+	CHECK(!sm.view.p25_hold_tg);
+	far_begin(TS_NAC, 1001, false, 202);
+	CHECK(p25_engine_tx_prepare(&far_eng) && p25_engine_tx_go(&far_eng));
+	far_tx = true;
+	run(800);
+	CHECK(sm.view.p25_recent_tg == 202 && (sm.view.p25.flags & RADIO_P25_PLAYED));
+	site.grant_tg = 0;
+	p25_engine_tx_stop(&far_eng);
+	run(1500);
+	req(RREQ_P25_HOLD, 0);
+	CHECK(sm.view.p25_hold_tg == 202);
 	req(RREQ_P25_DISCOVERY, 0);
 	CHECK(!sm.view.p25_roaming && !sm.discovery_held && hw.rx_hz == original && hw.tx_calls == txs);
+	CHECK(!sm.view.p25_hold_tg && !sm.view.p25_recent_tg);
 
 	// The preset walks its sparse, ordered list and finishes after 137 entries.
 	CHECK(p25_discovery_begin_nsw(board.air));

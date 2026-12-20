@@ -74,6 +74,9 @@ for the menu paths and controls.
   **Classic**, **Call focus** for a larger caller and talkgroup display, or **Site focus** for control-channel
   details and signal strength. The expanded layouts show **TSBK/s** and use the saved site label when it matches
   the detected site. Enter labels on the site rows of a P25 system in the Codeplug Editor.
+- **P25T Talkgroup Hold.** With all talkgroups enabled, press **#** on P25T Home or in **P25T Roam**
+  to hold the current or last-heard group. **HOLD** shows its name or ID. Press **#** again to return
+  to all talkgroups. Roam keeps the hold when it changes sites.
 - **P25 caller and talkgroup names.** Add talkgroup IDs as group contacts in the Codeplug Editor. For caller
   names on conventional and trunked P25, add unit IDs as private contacts or import them into the DMR ID
   database. The radio checks private contacts first, then the database, then displays the numeric ID.

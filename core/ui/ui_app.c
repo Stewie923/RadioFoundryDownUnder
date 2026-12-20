@@ -1159,6 +1159,19 @@ bool ui_talk_step(int dir)
 }
 #endif
 
+#if CONFIG_P25_TRUNK
+bool ui_p25_hold_toggle(void)
+{
+	if (!view->p25_hold_available && !view->p25_hold_tg)
+		return false;
+	if (view->p25_hold_tg || view->p25_recent_tg)
+		radio_req_p25_hold();
+	else
+		ui_toast(TR(P25_HOLD_NO_GROUP, "No talkgroup heard yet"));
+	return true;
+}
+#endif
+
 bool ui_home_key(const input_event_t *ev)
 {
 #if CONFIG_POCSAG || CONFIG_ACARS
@@ -1304,6 +1317,10 @@ bool ui_home_key(const input_event_t *ev)
 			entry_commit();		// # tunes the typed frequency, like OK
 		else if (ui_st.scanning)
 			ui_push(SCR_SCAN, 0);	// skip / stay / always skip (task-flows.md 11)
+#if CONFIG_P25_TRUNK
+		else if (ui_p25_hold_toggle())
+			return true;
+#endif
 		else
 			open_caller_actions();
 		return true;

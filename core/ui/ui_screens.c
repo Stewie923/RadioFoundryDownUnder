@@ -415,6 +415,20 @@ static bool strip_fits(const font_t *f, int lx, int rx, const char *word)
 	return lx + gfx_text_width(f, word) + 2 * f->w <= rx;
 }
 
+#if CONFIG_P25_TRUNK
+static void __attribute__((noinline)) draw_p25_hold_strip(const font_t *f, int x, int y, int right, uint16_t tg,
+							color_t hold_color, color_t name_color)
+{
+	char name[32], fit[32];
+	x = gfx_text(f, x, y, TR(P25_HOLD_LABEL, "HOLD"), hold_color) + f->w;
+	if (right > x) {
+		ui_p25_hold_name(tg, name, sizeof name);
+		gfx_text_fit(f, name, right - x, fit, sizeof fit);
+		gfx_text(f, x, y, fit, name_color);
+	}
+}
+#endif
+
 // The pill shows st instead of v->state: the hotspot screen shows what the hotspot does without a copy of the whole
 // view on the UI task's stack (the UI task's deepest path, stack check)
 static int draw_top_as(const radio_view_t *v, radio_state_t st, const ui_state_t *s, const char *prefix, const char *name, const char *receive_tag)
@@ -593,6 +607,12 @@ static int draw_top_as(const radio_view_t *v, radio_state_t st, const ui_state_t
 #endif
 	if (v->aprs_tx)
 		mw = "FM";
+#if CONFIG_P25_TRUNK
+	if (!titled && v->p25_hold_tg) {
+		draw_p25_hold_strip(f, x, ty, rx, v->p25_hold_tg, swarn, sfg);
+		return L->strip_h;
+	}
+#endif
 	int lx = gfx_text(f, x, ty, mw, sfg);
 #if CONFIG_DUAL_WATCH
 	if (dual && strip_fits(f, lx, rx, TR(TOP_CHIP_DUAL, "DUAL")))
@@ -1120,6 +1140,19 @@ static void draw_place(const radio_view_t *v, const ui_state_t *s)
 
 #if CONFIG_P25
 // A contact lookup scans the codeplug. Reuse the result across redraws and refresh it after a codeplug edit.
+#if CONFIG_P25_TRUNK
+void ui_p25_hold_name(uint16_t tg, char *out, size_t size)
+{
+	sbuf_t b;
+	const char *name = ui_p25_contact_name(tg, true);
+	sb_init(&b, out, size);
+	if (*name)
+		sb_str(&b, name);
+	else
+		sb_u32(&b, tg, 1);
+}
+#endif
+
 const char *ui_p25_contact_name(uint32_t id, bool group)
 {
 	static struct {

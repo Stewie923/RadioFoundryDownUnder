@@ -211,6 +211,7 @@ typedef enum {
 #if CONFIG_RADIO_DETOUR
 	RREQ_DETOUR,		// a detour: arg RADIO_DETOUR_MARK (arg2: backstop ms) or _RETURN
 #endif
+	RREQ_P25_HOLD,
 	RREQ_P25_ROAM,
 	RREQ_P25_DISCOVERY_LISTEN, // result index
 	RREQ_P25_DISCOVERY, // arg: start Hz, RADIO_P25_DISCOVERY_NSW, or 0 to stop; arg2: end Hz

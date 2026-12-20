@@ -394,6 +394,10 @@ On Home, **Heard** shows the detected control-channel NAC in hexadecimal and the
 For example, **Heard NAC 2D2 2-106** means NAC 2D2, RFSS 2, and site 106. Dashes indicate values the radio has
 yet to receive. The NAC stays the control channel's while the radio follows a voice call.
 
+When the channel follows all talkgroups, press **#** on Home to hold the current or last-heard talkgroup.
+**HOLD** shows the saved talkgroup name or its numeric ID. Press **#** again to return to all talkgroups.
+The hold clears when you change channels or restart the radio.
+
 On a large color portrait display, choose **Settings > Display > P25T Home layout**. Press **OK** to cycle
 through the layouts. The radio saves your choice when you change it.
 

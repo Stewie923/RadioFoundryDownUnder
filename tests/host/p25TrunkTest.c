@@ -550,6 +550,42 @@ static void testInbound(void)
 	CHECK(p25_tsbk_parse(b, &q) && q.kind == P25_TSBK_QUEUED && q.opcode == 0x21 && q.u.rsp.reason == 0x59, "queued response");
 }
 
+static void testManualHold(void)
+{
+	static const p25_follow_cc_t cc[] = { { .hz = HZ_CC1, .site = 3 } };
+	static p25_follow_t f;
+	const p25_follow_cfg_t cfg = { .wacn = WACN, .sysid = SYSID, .nac = NAC,
+		.flags = P25_FOLLOW_ALL_GROUPS, .ncc = 1, .cc = cc, .phase2 = true };
+	uint8_t b[P25_TSBK_BYTES];
+
+	now_ms = 1000;
+	ntunes = 0;
+	p25_follow_begin(&f, &cfg, &fhooks, NULL, now_ms);
+	p25_follow_hold(&f, 100, now_ms);
+	retune(&f);
+	mk_net(b, WACN, SYSID);
+	p25_follow_tsbk(&f, b, NAC, now_ms);
+	mk_iden(b, P25_OP_IDEN_UP_TDMA, 2, 3, 769006250, 100);
+	p25_follow_tsbk(&f, b, NAC, now_ms);
+	mk_grant(b, P25_OP_GRP_V_GRANT, 0, 0x2003, 200, 4321);
+	p25_follow_tsbk(&f, b, NAC, now_ms);
+	CHECK(view(&f).state == P25_FOLLOW_CONTROL, "manual hold ignores other groups");
+	mk_grant(b, P25_OP_GRP_V_GRANT, P25_SVC_PROTECTED, 0x2002, 100, 4321);
+	p25_follow_tsbk(&f, b, NAC, now_ms);
+	CHECK(view(&f).state == P25_FOLLOW_CONTROL, "manual hold ignores encrypted grants");
+	mk_grant(b, P25_OP_GRP_V_GRANT, 0, 0x2003, 100, 4321);
+	p25_follow_tsbk(&f, b, NAC, now_ms);
+	CHECK(view(&f).state == P25_FOLLOW_VOICE && view(&f).tg == 100 && view(&f).slot == 1,
+	      "manual hold follows the held group on its assigned slot");
+	retune(&f);
+	p25_follow_slot(&f, P25_FOLLOW_SLOT_END, 0, now_ms);
+	retune(&f);
+	p25_follow_hold(&f, 0, now_ms);
+	mk_grant(b, P25_OP_GRP_V_GRANT, 0, 0x2002, 200, 4321);
+	p25_follow_tsbk(&f, b, NAC, now_ms);
+	CHECK(view(&f).state == P25_FOLLOW_VOICE && view(&f).tg == 200, "release restores all groups");
+}
+
 // Phase 2 (cfg.phase2): a two-slot channel's grant is followed on its carrier with view.slot set; the slot's events
 // keep the call, end it, or skip it encrypted
 static void testFollowPhase2(void)
@@ -2522,6 +2558,7 @@ int main(void)
 	testFuzz();
 	testAirSystem();
 	testAirLoss();
+	testManualHold();
 	printf("p25TrunkTest: %d checks, %d failed\n", checks, failures);
 	return failures ? 1 : 0;
 }

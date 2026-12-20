@@ -448,6 +448,11 @@ msgid "Default: "
 msgstr "Predef.: "
 
 #: core/ui/ui_app.c
+msgctxt "P25_HOLD_NO_GROUP"
+msgid "No talkgroup heard yet"
+msgstr "Nessun gruppo ricevuto per ora"
+
+#: core/ui/ui_app.c
 msgctxt "DIAL_TOAST_SPEED_DIAL"
 msgid "Speed dial "
 msgstr "Chiam. rapida "
@@ -3686,6 +3691,11 @@ msgstr "Vicini"
 msgctxt "ROAM_HISTORY_TITLE"
 msgid "Site history"
 msgstr "Cronologia siti"
+
+#: core/ui/ui_menus.c core/ui/ui_screens.c
+msgctxt "P25_HOLD_LABEL"
+msgid "HOLD"
+msgstr "BLOCCO"
 
 #: core/ui/ui_menus.c
 msgctxt "DISC_FAILED"

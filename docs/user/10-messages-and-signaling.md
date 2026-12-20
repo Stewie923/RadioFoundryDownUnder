@@ -273,6 +273,10 @@ Roam shows that label alongside the RFSS and Site ID when the configured network
 first. The list records sites the radio acquired for listening. Turn Receive only off or leave the tool to restore
 the previous channel. Starting Roam again clears both lists.
 
+With **All talkgroups** selected, press **#** in P25T Roam to hold the current or last-heard talkgroup.
+The **HOLD** row shows its name or numeric ID. Press **#** again or select the row to release the hold.
+The hold follows you across site changes and clears when you stop Roam.
+
 The radio keeps a usable site, learns advertised control channels, and briefly samples a neighbor about every 15
 seconds while on the control channel. If the site drops out, it tries learned channels before resuming the range
 scan for the same system. The radio follows supported unencrypted voice calls passively. It sends no affiliation or

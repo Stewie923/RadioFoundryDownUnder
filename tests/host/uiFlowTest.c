@@ -308,6 +308,8 @@ static const flow_t flows[] = {
 	  "screen=home shows=RX_only hides=Control_channel", 0, false },
 	{ "P25 trunked home: following a call", "dlmode:p25", "p25t:3,201", "screen=home shows=Main_Ops hides=RX_only",
 	  0, false },
+	{ "P25T Classic toggles hold on the last heard group", "p25t:3,201 p25rx:9991234,201 p25rxend",
+	  "ctx expect:shows=HOLD expect:shows=Main_Ops ctx", "screen=home hides=HOLD", 2, false },
 	{ "P25 trunked home: a named group call", "p25t:3,91", "p25rx:3101234,91",
 	  "screen=home shows=ID_3101234 shows=World hides=TG_91", 0, false },
 #if CONFIG_DMR
@@ -2747,6 +2749,13 @@ static int check_p25_roam_screen(void)
 	sim_reset(sim_geom_find("240x320i10x5"), SIM_MAP_K);
 	if (!sim_run("p25 ok 8 8 up expect:shows=All_talkgroups ok expect:screen=chpick down ok expect:screen=p25-roam expect:shows=County ok up ok expect:shows=All_talkgroups", err, sizeof err)) {
 		printf("FAIL P25T Roam RX group: %s\n", err);
+		return 1;
+	}
+	sim_reset(sim_geom_find("240x320i10x5"), SIM_MAP_K);
+	if (!sim_run("p25 ok 8 8 ok p25t:3,201 p25site:ABC,253,247 p25rx:9991234,201 "
+		     "ctx p25rxend p25site:ABD,253,248 down down down down down down down down "
+		     "expect:shows=HOLD expect:shows=Main_Ops ctx expect:hides=Main_Ops", err, sizeof err)) {
+		printf("FAIL P25T Roam hold after site change: %s\n", err);
 		return 1;
 	}
 	return 0;

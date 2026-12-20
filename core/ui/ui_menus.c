@@ -6902,7 +6902,7 @@ static void disc_enter(void) { disc_edit = 0; disc_site = -1; disc_listen_reques
 static void disc_leave(void) { disc_edit = 0; disc_site = -1; radio_req_discovery(0, 0); }
 static uint32_t roam_start = P25_DISCOVERY_START, roam_end = P25_DISCOVERY_END;
 static bool roam_nsw;
-enum { ROAM_RUN, ROAM_SOURCE, ROAM_START, ROAM_END, ROAM_SITE, ROAM_FREQ, ROAM_NEIGHBORS, ROAM_HISTORY, ROAM_GROUP, ROAM_ROWS };
+enum { ROAM_RUN, ROAM_SOURCE, ROAM_START, ROAM_END, ROAM_SITE, ROAM_FREQ, ROAM_NEIGHBORS, ROAM_HISTORY, ROAM_HOLD, ROAM_GROUP, ROAM_ROWS };
 static uint16_t p25_roam_count(void) { return CONFIG_DMR ? ROAM_ROWS : ROAM_GROUP; }
 
 static void roam_site_text(sbuf_t *b, uint8_t rfss, uint8_t site, const char *name)
@@ -6927,7 +6927,7 @@ static void p25_roam_item(uint16_t i, ui_item_t *it)
 		TRN(DISC_END_LABEL, "End frequency"), TRN(ROAM_CURRENT_SITE, "Current site"),
 		TRN(HOME_STATE_P25T_CONTROL, "Control channel"),
 		TRN(ROAM_NEIGHBORS_TITLE, "Neighbors"), TRN(ROAM_HISTORY_TITLE, "Site history"),
-		TRN(CHAN_LABEL_RX_GROUP_LIST, "RX group list"),
+		TRN(P25_HOLD_LABEL, "HOLD"), TRN(CHAN_LABEL_RX_GROUP_LIST, "RX group list"),
 	};
 	const radio_view_t *v = ui_view();
 	p25_discovery_status_t st;
@@ -6963,6 +6963,12 @@ static void p25_roam_item(uint16_t i, ui_item_t *it)
 		break;
 	case ROAM_NEIGHBORS: sb_u32(&b, v->p25_neighbor_count, 1); break;
 	case ROAM_HISTORY: sb_u32(&b, v->p25_roam_history_count, 1); break;
+	case ROAM_HOLD:
+		if (v->p25_hold_tg)
+			ui_p25_hold_name(v->p25_hold_tg, it->value, sizeof it->value);
+		else
+			str_copy(it->value, sizeof it->value, TR(VALUE_OFF, "Off"));
+		break;
 #if CONFIG_DMR
 	case ROAM_GROUP: {
 		listen_list_t list;
@@ -7059,6 +7065,8 @@ static void p25_roam_select(uint16_t i, bool hold)
 	} else if (i == ROAM_GROUP && !ui_view()->p25_roaming) {
 		ui_push(SCR_CHPICK, CHPICK_ROAM_RX_GROUP);
 #endif
+	} else if (i == ROAM_HOLD) {
+		ui_p25_hold_toggle();
 	} else if (i == ROAM_SOURCE && !ui_view()->p25_roaming) {
 		roam_nsw = !roam_nsw;
 	} else if (i == ROAM_NEIGHBORS || i == ROAM_HISTORY) {
@@ -7251,6 +7259,8 @@ static void disc_select(uint16_t i, bool hold)
 static bool disc_key(const input_event_t *ev)
 {
 	if (ev->gesture != GESTURE_PRESS) return disc_edit != 0;
+	if (!disc_edit && ev->action == ACT_CONTEXT && ui_frame()->scr == SCR_P25_ROAM)
+		return ui_p25_hold_toggle();
 	if (disc_site >= 0 && ev->action == ACT_BACK) {
 		if (disc_listen_requested)
 			radio_req_discovery(0, 0);

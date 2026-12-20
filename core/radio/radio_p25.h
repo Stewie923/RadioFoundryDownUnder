@@ -191,7 +191,7 @@ bool radio_p25_in_force(radio_p25_settings_t *out);
 #if CONFIG_P25_DISCOVERY
 bool radio_p25_roam_neighbors(p25_roam_site_t out[], uint8_t *count);
 bool radio_p25_begin_discovered(unsigned index, bool roam, const p25_roam_site_t *neighbors, uint8_t count,
-				uint16_t rx_group);
+				uint16_t rx_group, uint16_t hold_tg);
 #endif
 #if CONFIG_PAGER_TRIGGER
 bool radio_p25_begin_passive(const channel_t *ch, uint16_t number);
@@ -201,6 +201,10 @@ void radio_p25_end(void);
 bool radio_p25_running(void);
 // The engine runs a trunked channel (P25T, CONFIG_P25_TRUNK): the follower tunes
 bool radio_p25_trunked(void);
+#if CONFIG_P25_TRUNK
+bool radio_p25_trunk_all_groups(void);
+void radio_p25_trunk_hold(uint16_t tg);
+#endif
 void radio_p25_retuned(void);
 // The settings or the channel's parameters changed: the engine takes them (not while transmitting)
 void radio_p25_apply(const channel_t *ch, uint16_t number, uint32_t own_id);

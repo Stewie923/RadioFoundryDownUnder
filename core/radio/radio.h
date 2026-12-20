@@ -624,6 +624,10 @@ typedef struct {
 #endif
 	bool tx_released;	// FM: PTT is up and the sub-audio tail runs
 #if CONFIG_P25
+#if CONFIG_P25_TRUNK
+	uint16_t p25_hold_tg, p25_recent_tg;
+	bool p25_hold_available;
+#endif
 	radio_p25_view_t p25;	// current P25 call and engine state
 #if CONFIG_P25_HOME_LAYOUTS
 	struct {
@@ -692,6 +696,9 @@ typedef struct {
 void radio_core_start(void);
 // A consistent copy of the current state
 void radio_get_view(radio_view_t *v);
+#if CONFIG_P25_TRUNK
+void radio_req_p25_hold(void);
+#endif
 #if CONFIG_P25_DISCOVERY
 #include "p25/p25_discovery.h"
 enum { RADIO_P25_DISCOVERY_NSW = -1 };

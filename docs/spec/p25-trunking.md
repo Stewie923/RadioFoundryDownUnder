@@ -28,6 +28,12 @@ next follower when it reacquires the same site. Roam keeps learned entries while
 the list after it confirms a different RFSS or Site ID. Starting a new session clears both lists. An optional codeplug RX group list
 restricts grant following to its group contacts with valid 16-bit P25 talkgroup IDs.
 
+Talkgroup Hold adds a session-only receive filter while following all talkgroups. The context key toggles the
+current or most recently played group. The follower accepts only grants for that group while held and skips
+encrypted calls. Releasing the hold restores the configured all-talkgroup selection. The filter affects only
+incoming calls. It survives Roam site changes and fallback sweeps, and clears when leaving Roam or tuning away
+from a regular trunked channel.
+
 State:
 
 | Part | Written | Host tested | Run on a radio |

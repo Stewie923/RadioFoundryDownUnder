@@ -229,6 +229,7 @@ typedef struct {
 	uint32_t t_good;	// the last block decoded on the control channel, or the last voice unit
 	uint32_t t_nocc;	// no control channel since
 	uint32_t t_call;	// on the voice channel since
+	uint16_t manual_tg;	// receive-only group filter, zero restores the configured selection
 	uint32_t t_hold;	// the talk group hold began
 	uint32_t t_left;	// left a call on its terminator
 	uint32_t backoff;	// ms
@@ -272,6 +273,9 @@ void p25_follow_slot(p25_follow_t *f, uint8_t ev, uint32_t src, uint32_t now);
 // One block whose CRC held, from a control channel of this NAC (p25_follow_unit calls it for each)
 void p25_follow_tsbk(p25_follow_t *f, const uint8_t blk[P25_TSBK_BYTES], uint16_t nac, uint32_t now);
 // Timers: call at least every 100 ms
+// Set a manual receive filter. A zero group releases the hold.
+void p25_follow_hold(p25_follow_t *f, uint16_t tg, uint32_t now);
+
 void p25_follow_tick(p25_follow_t *f, uint32_t now);
 // A copy of the view for another task
 void p25_follow_view(const p25_follow_t *f, p25_follow_view_t *out);

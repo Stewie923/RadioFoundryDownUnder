@@ -450,6 +450,11 @@ msgid "Default: "
 msgstr "默认： "
 
 #: core/ui/ui_app.c
+msgctxt "P25_HOLD_NO_GROUP"
+msgid "No talkgroup heard yet"
+msgstr "尚未收到通话组"
+
+#: core/ui/ui_app.c
 msgctxt "DIAL_TOAST_SPEED_DIAL"
 msgid "Speed dial "
 msgstr "缩位拨号 "
@@ -3688,6 +3693,11 @@ msgstr "周边站点"
 msgctxt "ROAM_HISTORY_TITLE"
 msgid "Site history"
 msgstr "站点记录"
+
+#: core/ui/ui_menus.c core/ui/ui_screens.c
+msgctxt "P25_HOLD_LABEL"
+msgid "HOLD"
+msgstr "保持"
 
 #: core/ui/ui_menus.c
 msgctxt "DISC_FAILED"

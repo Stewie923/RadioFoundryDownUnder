@@ -1034,6 +1034,9 @@ void radio_req_waterfall(uint32_t center_hz, uint32_t step_hz)
 
 void radio_req_waterfall_pause(void) { post(RREQ_WATERFALL, -1, 0); }
 #endif
+#if CONFIG_P25_TRUNK
+void radio_req_p25_hold(void) { post(RREQ_P25_HOLD, 0, 0); }
+#endif
 #if CONFIG_P25_DISCOVERY
 void radio_req_p25_roam(uint32_t start, uint32_t end, uint16_t rx_group)
 {

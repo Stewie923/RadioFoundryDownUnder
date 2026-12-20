@@ -1050,6 +1050,10 @@ static void satellite_apply_pending(radio_sm_t *sm, uint32_t now_ms);
 
 static bool tune_receive(radio_sm_t *sm, bool passive)
 {
+#if CONFIG_P25_TRUNK
+	sm->view.p25_hold_available = false;
+	sm->view.p25_hold_tg = sm->view.p25_recent_tg = 0;
+#endif
 #if CONFIG_AM_RX
 	sm->view.am = radio_am_channel(&sm->view.ch);
 	sm->view.am_fault = false;
@@ -7230,10 +7234,27 @@ static bool air_poll(radio_sm_t *sm, uint32_t now_ms)
 		return radio_nxdn_poll(&sm->view.nxdn);
 	}
 #endif
+#if CONFIG_P25
+	radio_view_t *v = &sm->view;
+	bool updated = radio_p25_poll(&v->p25);
+#if CONFIG_P25_TRUNK
+	bool available = radio_p25_trunk_all_groups();
+#if CONFIG_P25_DISCOVERY
+	available = available && (!sm->discovery_held || v->p25_roaming);
+#endif
+	if (v->p25_hold_available != available) {
+		v->p25_hold_available = available;
+		updated = true;
+	}
+	if (available && (v->p25.flags & RADIO_P25_PLAYED) &&
+	    !(v->p25.flags & RADIO_P25_UNIT) && v->p25.dst <= UINT16_MAX &&
+	    v->p25_recent_tg != v->p25.dst) {
+		v->p25_recent_tg = (uint16_t)v->p25.dst;
+		updated = true;
+	}
+#endif
 #if CONFIG_P25_HOME_LAYOUTS
-	if (sm->view.ch.kind == CODEPLUG_KIND_P25_TRUNK) {
-		radio_view_t *v = &sm->view;
-		bool updated = radio_p25_poll(&v->p25);
+	if (v->ch.kind == CODEPLUG_KIND_P25_TRUNK) {
 		if (v->p25.flags & RADIO_P25_PLAYED) {
 			v->p25_last.src = v->p25.src;
 			v->p25_last.dst = v->p25.dst;
@@ -7243,14 +7264,13 @@ static bool air_poll(radio_sm_t *sm, uint32_t now_ms)
 			v->p25_last.ended_ms = now_ms != 0 ? now_ms : 1;
 			updated = true;
 		}
-		return updated;
 	}
 #else
 	(void)now_ms;
 #endif
-#if CONFIG_P25
-	return radio_p25_poll(&sm->view.p25);
+	return updated;
 #else
+	(void)now_ms;
 	return false;
 #endif
 }
@@ -7330,6 +7350,11 @@ static void air_stop(radio_sm_t *sm)
 	sm->air_tx = false;
 #if CONFIG_P25_TRUNK
 	sm->p25_req = sm->p25_talk = false;
+	sm->view.p25_hold_available = false;
+#if CONFIG_P25_DISCOVERY
+	if (!sm->view.p25_roaming)
+#endif
+		sm->view.p25_hold_tg = sm->view.p25_recent_tg = 0;
 #endif
 #if CONFIG_P25
 	sm->view.p25.flags = 0;
@@ -10415,6 +10440,7 @@ static void discovery_leave(radio_sm_t *sm, uint32_t now)
 	discovery_stop_audio(sm);
 	sm->view.discovery_listen_failed = false;
 	sm->view.p25_roaming = false;
+	sm->view.p25_hold_tg = sm->view.p25_recent_tg = 0;
 	p25_discovery_stop();
 	sm->discovery_open = sm->discovery_held = sm->discovery_exit = false;
 	tune(sm, now);
@@ -10482,7 +10508,8 @@ static void discovery_listen(radio_sm_t *sm, unsigned index, uint32_t now)
 	}
 	static const subtone_t none = { TONE_NONE, 0 };
 	if (!board.radio->rx(site.hz, RADIO_BW_12K5, &none) || !radio_p25_begin_discovered(index, sm->view.p25_roaming,
-					  sm->view.p25_neighbors, neighbor_count, sm->roam_rx_group)) {
+					  sm->view.p25_neighbors, neighbor_count, sm->roam_rx_group,
+					  sm->view.p25_hold_tg)) {
 		if (sm->ptt)
 			sm->discovery_exit = true;
 		else
@@ -10952,6 +10979,17 @@ static void acars_tick(radio_sm_t *sm)
 
 void radio_sm_request(radio_sm_t *sm, const radio_req_t *req, uint32_t now_ms)
 {
+#if CONFIG_P25_TRUNK
+	if (req->type == RREQ_P25_HOLD) {
+		radio_view_t *v = &sm->view;
+		if (v->p25_hold_tg || (v->p25_hold_available && v->p25_recent_tg)) {
+			v->p25_hold_tg = v->p25_hold_tg ? 0 : v->p25_recent_tg;
+			radio_p25_trunk_hold(v->p25_hold_tg);
+			changed(sm);
+		}
+		return;
+	}
+#endif
 #if CONFIG_PAGER_TRIGGER
 	if (req->type == RREQ_PAGER_TRIGGER) {
 		if ((uint32_t)req->arg <= 0x1FFFFFu && req->arg2 <= UINT16_MAX) {

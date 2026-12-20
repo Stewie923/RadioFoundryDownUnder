@@ -328,6 +328,8 @@ static bool group_wanted(const p25_follow_t *f, uint16_t tg, uint32_t now)
 
 	if (!tg)
 		return false;
+	if (f->manual_tg)
+		return tg == f->manual_tg;
 	if (f->hold_tg && c->hold_ms && !elapsed(now, f->t_hold, c->hold_ms))
 		return tg == f->hold_tg;
 	if ((c->flags & P25_FOLLOW_ALL_GROUPS) || tg == c->talk_group)
@@ -354,7 +356,7 @@ static bool consider(p25_follow_t *f, uint8_t op, bool unit, uint16_t ch, uint16
 	uint32_t hz;
 
 	if (unit) {
-		if ((c->flags & P25_FOLLOW_NO_UNIT) || !c->unit_id || (dst != c->unit_id && src != c->unit_id))
+		if (f->manual_tg || (c->flags & P25_FOLLOW_NO_UNIT) || !c->unit_id || (dst != c->unit_id && src != c->unit_id))
 			return false;
 	} else if (!group_wanted(f, tg, now)) {
 		return false;
@@ -371,7 +373,7 @@ static bool consider(p25_follow_t *f, uint8_t op, bool unit, uint16_t ch, uint16
 			f->t_left = now;
 		return false;
 	}
-	if (has_svc && (svc & P25_SVC_PROTECTED) && (c->flags & P25_FOLLOW_SKIP_ENC)) {
+	if (has_svc && (svc & P25_SVC_PROTECTED) && (f->manual_tg || (c->flags & P25_FOLLOW_SKIP_ENC))) {
 		count(&f->view.enc_skip);
 		refuse(f, P25_REFUSE_ENC, tg);
 		f->left_ch = ch;
@@ -414,7 +416,7 @@ static void leave(p25_follow_t *f, uint8_t why, uint32_t now)
 {
 	bool keep = why == LEAVE_TERM || why == LEAVE_ENC;
 
-	if (!f->view.unit_call && f->cfg->hold_ms && why != LEAVE_ENC) {
+	if (!f->manual_tg && !f->view.unit_call && f->cfg->hold_ms && why != LEAVE_ENC) {
 		f->hold_tg = f->view.tg;
 		f->t_hold = now;
 	}
@@ -1071,7 +1073,7 @@ void p25_follow_call(p25_follow_t *f, const p25_call_t *c, uint32_t now)
 		leave(f, LEAVE_OTHER, now);
 	} else if (c->have_alg && c->algid != P25_ALGID_CLEAR) {
 		f->view.enc = true;
-		if (f->cfg->flags & P25_FOLLOW_SKIP_ENC) {
+		if (f->manual_tg || (f->cfg->flags & P25_FOLLOW_SKIP_ENC)) {
 			count(&f->view.enc_skip);
 			refuse(f, P25_REFUSE_ENC, f->view.tg);
 			leave(f, LEAVE_ENC, now);
@@ -1099,7 +1101,7 @@ void p25_follow_slot(p25_follow_t *f, uint8_t ev, uint32_t src, uint32_t now)
 		break;
 	case P25_FOLLOW_SLOT_ENC:
 		f->view.enc = true;
-		if (f->cfg->flags & P25_FOLLOW_SKIP_ENC) {
+		if (f->manual_tg || (f->cfg->flags & P25_FOLLOW_SKIP_ENC)) {
 			count(&f->view.enc_skip);
 			refuse(f, P25_REFUSE_ENC, f->view.tg);
 			leave(f, LEAVE_ENC, now);
@@ -1111,6 +1113,19 @@ void p25_follow_slot(p25_follow_t *f, uint8_t ev, uint32_t src, uint32_t now)
 	view_end(f);
 }
 #endif
+
+void p25_follow_hold(p25_follow_t *f, uint16_t tg, uint32_t now)
+{
+	if (tg == f->manual_tg)
+		return;
+	view_begin(f);
+	f->manual_tg = tg;
+	f->hold_tg = 0;
+	if (tg && f->view.state == P25_FOLLOW_VOICE &&
+	    (f->view.unit_call || f->view.tg != tg || f->view.enc))
+		leave(f, LEAVE_OTHER, now);
+	view_end(f);
+}
 
 void p25_follow_tick(p25_follow_t *f, uint32_t now)
 {

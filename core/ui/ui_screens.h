@@ -284,6 +284,9 @@ bool ui_p25_home_available(void);
 #endif
 #if CONFIG_P25
 const char *ui_p25_contact_name(uint32_t id, bool group);
+#if CONFIG_P25_TRUNK
+void ui_p25_hold_name(uint16_t tg, char *out, size_t size);
+#endif
 #endif
 #if CONFIG_P25_DISCOVERY || CONFIG_P25_HOME_LAYOUTS
 const char *ui_p25_site_label(uint32_t wacn, uint16_t sysid, uint8_t rfss, uint8_t site);

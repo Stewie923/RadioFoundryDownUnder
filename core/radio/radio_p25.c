@@ -79,6 +79,7 @@ typedef struct {
 	uint8_t burst[P25_TSBK_BYTES];
 	// PTT and the end of our transmission, for the follower at the radio task's next turn inside it
 	bool ptt, talk_end;
+	uint16_t manual_tg;		// radio task request, applied inside the follower lock
 	uint8_t ptt_seq, ptt_done;
 #if CONFIG_P25_TSBK_RATE
 	uint32_t rate_ms, rate_blocks;
@@ -863,6 +864,7 @@ static void trunk_service(p25_mem_t *m)
 		t->owed = false;
 		p25_follow_retuned(&t->f, now);
 	}
+	p25_follow_hold(&t->f, t->manual_tg, now);
 	if (t->talk_end) {
 		t->talk_end = false;
 		p25_follow_talk_end(&t->f, now);
@@ -1093,7 +1095,7 @@ static void trunk_roam_groups(p25_trunk_t *t, uint16_t index)
 #endif
 
 static bool p25_begin(const channel_t *ch, uint16_t number, uint32_t own_id, int discovered, bool passive, bool roam,
-		      const p25_roam_site_t *neighbors, uint8_t neighbor_count, uint16_t rx_group)
+		      const p25_roam_site_t *neighbors, uint8_t neighbor_count, uint16_t rx_group, uint16_t hold_tg)
 {
 	p25_engine_cfg_t cfg;
 	static const p25_engine_hooks_t no_voice;
@@ -1110,6 +1112,7 @@ static bool p25_begin(const channel_t *ch, uint16_t number, uint32_t own_id, int
 #endif
 #if !CONFIG_P25_TRUNK
 	(void)passive;
+	(void)hold_tg;
 #endif
 	radio_p25_end();
 	stats.begins++;
@@ -1180,6 +1183,7 @@ static bool p25_begin(const channel_t *ch, uint16_t number, uint32_t own_id, int
 		t->want = t->done = 0;
 		t->burst_want = t->burst_done = 0;
 		t->ptt = t->talk_end = false;
+		t->manual_tg = hold_tg;
 		t->ptt_seq = t->ptt_done = 0;
 		twhy = RADIO_TRUNK_WHY_NONE;
 		t->owed = false;
@@ -1191,6 +1195,7 @@ static bool p25_begin(const channel_t *ch, uint16_t number, uint32_t own_id, int
 		memset(&tview, 0, sizeof(tview));
 		// Before the engine: its first unit may come at once. Its first tune is carried out below
 		p25_follow_begin(&t->f, &t->cfg, &follow_hooks, t, hal_millis());
+		p25_follow_hold(&t->f, hold_tg, hal_millis());
 #if CONFIG_P25_DISCOVERY
 		if (roam)
 			p25_follow_seed_neighbors(&t->f, neighbors, neighbor_count);
@@ -1222,13 +1227,13 @@ static bool p25_begin(const channel_t *ch, uint16_t number, uint32_t own_id, int
 
 bool radio_p25_begin(const channel_t *ch, uint16_t number, uint32_t own_id)
 {
-	return p25_begin(ch, number, own_id, -1, false, false, NULL, 0, 0);
+	return p25_begin(ch, number, own_id, -1, false, false, NULL, 0, 0, 0);
 }
 
 #if CONFIG_PAGER_TRIGGER
 bool radio_p25_begin_passive(const channel_t *ch, uint16_t number)
 {
-	return p25_begin(ch, number, 0, -1, true, false, NULL, 0, 0);
+	return p25_begin(ch, number, 0, -1, true, false, NULL, 0, 0, 0);
 }
 #endif
 
@@ -1243,14 +1248,14 @@ bool radio_p25_roam_neighbors(p25_roam_site_t out[], uint8_t *count)
 }
 
 bool radio_p25_begin_discovered(unsigned index, bool roam, const p25_roam_site_t *neighbors, uint8_t count,
-				uint16_t rx_group)
+				uint16_t rx_group, uint16_t hold_tg)
 {
 	p25_discovery_site_t site;
 	if (!p25_discovery_result(index, &site))
 		return false;
 	const channel_t ch = { .mode = RADIO_MODE_P25, .kind = CODEPLUG_KIND_P25_TRUNK,
 			      .rx_hz = site.hz, .rx_only = true };
-	return p25_begin(&ch, 0, 0, (int)index, true, roam, neighbors, count, rx_group);
+	return p25_begin(&ch, 0, 0, (int)index, true, roam, neighbors, count, rx_group, hold_tg);
 }
 #endif
 
@@ -1483,6 +1488,19 @@ static void voice_tx(bool on)
 	(void)on;
 #endif
 }
+
+#if CONFIG_P25_TRUNK
+bool radio_p25_trunk_all_groups(void)
+{
+	return radio_p25_trunked() && (mem->trunk.cfg.flags & P25_FOLLOW_ALL_GROUPS);
+}
+
+void radio_p25_trunk_hold(uint16_t tg)
+{
+	if (radio_p25_trunked())
+		mem->trunk.manual_tg = tg;
+}
+#endif
 
 bool radio_p25_trunked(void)
 {

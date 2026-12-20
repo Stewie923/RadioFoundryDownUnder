@@ -1888,6 +1888,13 @@ void radio_req_split(uint8_t split)
 	view.temporary = view.temp != 0 || split != RADIO_SPLIT_OFF;
 	changed();
 }
+#if CONFIG_P25_TRUNK
+void radio_req_p25_hold(void)
+{
+	view.p25_hold_tg = view.p25_hold_tg ? 0 : view.p25_recent_tg;
+	changed();
+}
+#endif
 void radio_req_reply_cancel(void) { view.dmr.reply_active = false; reply_until = 0; default_target(); changed(); }
 
 static void ptt(bool down)
@@ -3906,6 +3913,10 @@ static bool run_token(char *t, char *err, size_t len)
 			(kind == 'e' || kind == 'o' ? 0 : RADIO_P25_PLAYED));
 		view.p25.src = src;
 		view.p25.dst = dst;
+#if CONFIG_P25_TRUNK
+		if (view.p25_hold_available && kind == 'g' && dst <= UINT16_MAX)
+			view.p25_recent_tg = (uint16_t)dst;
+#endif
 		view.state = RS_RX;
 		view.rssi_dbm = -84;
 		changed();
@@ -3978,6 +3989,7 @@ static bool run_token(char *t, char *err, size_t len)
 		view.ch.rx_only = true;
 		view.p25.flags = RADIO_P25_ON | (tx ? RADIO_P25_TRUNK_TX : 0);
 		view.p25.trunk = (uint8_t)st;
+		view.p25_hold_available = true;
 		view.p25.rfss = view.p25.site = UINT8_MAX;
 		view.p25.treg = (uint8_t)reg;
 		view.p25.p2 = (uint8_t)p2;
