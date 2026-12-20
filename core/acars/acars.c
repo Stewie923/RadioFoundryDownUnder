@@ -88,11 +88,9 @@ static void character(acars_rx_t *rx, acars_lane_t *lane, uint8_t byte)
 	lane->suffix = lane->length > ACARS_HEADER_SIZE && end;
 }
 
-static void symbol(acars_rx_t *rx, acars_lane_t *lane, bool same)
+static void symbol(acars_rx_t *rx, acars_lane_t *lane, bool bit)
 {
-	// The initial differential state is arbitrary. Resolve it when character sync arrives.
-	lane->decoded_bit ^= !same;
-	lane->sync = (lane->sync >> 1) | ((uint32_t)lane->decoded_bit << 23);
+	lane->sync = (lane->sync >> 1) | ((uint32_t)bit << 23);
 	if (!lane->frame) {
 		if (lane->sync == ACARS_SYNC || lane->sync == (ACARS_SYNC ^ 0xFFFFFFu)) {
 			rx->stats.syncs++;
@@ -104,11 +102,87 @@ static void symbol(acars_rx_t *rx, acars_lane_t *lane, bool same)
 		}
 		return;
 	}
-	bool one = lane->decoded_bit ^ lane->inverted;
+	bool one = bit ^ lane->inverted;
 	lane->byte = (uint8_t)((lane->byte >> 1) | ((uint8_t)one << 7));
 	if (++lane->bits == 8u) {
 		lane->bits = 0;
 		character(rx, lane, lane->byte);
+	}
+}
+
+static void tone_bit(acars_rx_t *rx, acars_lane_t *lane, bool same)
+{
+	lane->decoded_bit ^= !same;
+	symbol(rx, lane, lane->decoded_bit);
+}
+
+// At 19.2 kHz the 1800 Hz midpoint advances 3/32 of a cycle per sample.
+// Integrate the complex baseband over one bit so its phase is measured
+// near the center of the window, where the tone discriminator also looks.
+static void phase_sample(acars_timing_t *t, unsigned pos, int16_t x)
+{
+	static const int8_t sine[] = {
+		0, 25, 49, 71, 90, 106, 117, 125, 127, 125, 117, 106, 90, 71, 49, 25,
+		0, -25, -49, -71, -90, -106, -117, -125, -127, -125, -117, -106, -90, -71, -49, -25,
+	};
+	int32_t i = x * sine[(t->osc + 8u) & 31u], q = -x * sine[t->osc];
+	t->sum_i += i - t->i[pos];
+	t->sum_q += q - t->q[pos];
+	t->i[pos] = i;
+	t->q[pos] = q;
+	t->osc = (uint8_t)((t->osc + 3u) & 31u);
+}
+
+static void phase_bit(acars_rx_t *rx)
+{
+	acars_timing_t *t = &rx->timing;
+	int32_t i = t->sum_i / 1024, q = t->sum_q / 1024;
+	// After mixing, either tone moves by a quarter turn per bit. Remove the
+	// advancing quarter turn to compare each edge with one reference axis.
+	switch (t->quarter++ & 3u) {
+	case 1: { int32_t old = i; i = q; q = -old; break; }
+	case 2: i = -i; q = -q; break;
+	case 3: { int32_t old = i; i = -q; q = old; break; }
+	default: break;
+	}
+	bool bit = i * t->ref_i + q * t->ref_q < 0;
+	if (bit) {
+		i = -i;
+		q = -q;
+	}
+	t->ref_i += (i - t->ref_i) / 4;
+	t->ref_q += (q - t->ref_q) / 4;
+	symbol(rx, &rx->coherent, bit);
+}
+
+// Clock units are 1/256 sample. A tone change marks a symbol boundary;
+// move the clock quickly on the first changes after the steady preamble,
+// then use smaller corrections so isolated noisy decisions have less effect.
+static void timed_sample(acars_rx_t *rx, bool same)
+{
+	acars_timing_t *t = &rx->timing;
+	if (t->have_tone && same != t->tone) {
+		if (t->quiet >= 96u)
+			t->fast = 6;
+		t->quiet = 0;
+		int error = t->clock >= 1024 ? t->clock - 2048 : t->clock;
+		t->clock -= error / (t->fast ? 2 : 8);
+		if (t->fast)
+			t->fast--;
+	} else if (t->quiet < UINT8_MAX) {
+		t->quiet++;
+	}
+	t->have_tone = true;
+	t->tone = same;
+	int before = t->clock;
+	t->clock += 256;
+	if (before < 1024 && t->clock >= 1024 &&
+	    (rx->demod == ACARS_ALL || rx->demod == ACARS_TIMED))
+		tone_bit(rx, &rx->timed, same);
+	if (t->clock >= 2048) {
+		t->clock -= 2048;
+		if (rx->demod == ACARS_ALL || rx->demod == ACARS_PHASE)
+			phase_bit(rx);
 	}
 }
 
@@ -117,6 +191,8 @@ static void symbol(acars_rx_t *rx, acars_lane_t *lane, bool same)
 static void symbol_sample(acars_rx_t *rx, int32_t audio)
 {
 	rx->audio[rx->sample_pos] = (int16_t)(audio / 16);
+	if (rx->demod == ACARS_ALL || rx->demod == ACARS_PHASE)
+		phase_sample(&rx->timing, rx->sample_pos, rx->audio[rx->sample_pos]);
 	rx->sample_pos = (uint8_t)((rx->sample_pos + 1u) & 7u);
 	if (rx->sample_count < 7u && ++rx->sample_count < 7u)
 		return;
@@ -127,7 +203,11 @@ static void symbol_sample(acars_rx_t *rx, int32_t audio)
 	int d = rx->audio[(p + 6u) & 7u];
 	int x = a + c, y = b + d;	// 2400 Hz: 2*cos(pi/2) = 0
 	int u = x - 181 * b / 128, v = y - 181 * c / 128;	// 1200 Hz: 2*cos(pi/4)
-	symbol(rx, &rx->lane[p], x * x + y * y < u * u + v * v);
+	bool same = x * x + y * y < u * u + v * v;
+	if (rx->demod == ACARS_ALL || rx->demod == ACARS_FIXED)
+		tone_bit(rx, &rx->lane[p], same);
+	if (rx->demod != ACARS_FIXED)
+		timed_sample(rx, same);
 }
 
 // 8 kHz to 19.2 kHz. Each row is an eight-tap Hann-windowed sinc at delay 3 + phase/12,
@@ -150,6 +230,9 @@ static const int16_t interp[12][8] = {
 void acars_rx_reset(acars_rx_t *rx)
 {
 	memset(rx->lane, 0, sizeof rx->lane);
+	rx->timed = (acars_lane_t){0};
+	rx->coherent = (acars_lane_t){0};
+	rx->timing = (acars_timing_t){0};
 	rx->phase = rx->sample_pos = rx->sample_count = 0;
 	rx->history_pos = rx->history_count = 0;
 	rx->dc = 0;

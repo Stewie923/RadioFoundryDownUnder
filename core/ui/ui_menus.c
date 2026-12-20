@@ -8086,6 +8086,7 @@ static void acars_menu_select(uint16_t row, bool hold)
 
 static const tr_id_t acars_diag_labels[] = {
 	TRN(PAGER_DATA, "Samples"), TRN(ACARS_DIAG_PCM_PEAK, "PCM peak"),
+	TRN(ACARS_DIAG_PCM_DROPS, "Dropped PCM blocks"),
 	TRN(ACARS_DIAG_SYNCS, "Frame syncs"), TRN(ACARS_DIAG_PARITY, "Parity errors"),
 	TRN(DISC_INVALID, "CRC failures"), TRN(ACARS_DIAG_FORMAT, "Format errors"),
 	TRN(ACARS_DIAG_DECODED, "Decoded blocks"),
@@ -8096,7 +8097,7 @@ static uint16_t acars_diag_count(void) { return sizeof acars_diag_labels / sizeo
 static void acars_diag_item(uint16_t row, ui_item_t *it)
 {
 	const acars_stats_t *stats = &ui_view()->acars_stats;
-	const uint32_t values[] = { stats->samples, stats->pcm_peak, stats->syncs, stats->parity_errors,
+	const uint32_t values[] = { stats->samples, stats->pcm_peak, stats->pcm_drops, stats->syncs, stats->parity_errors,
 		stats->crc_errors, stats->format_errors, stats->decoded };
 	str_copy(it->label, sizeof it->label, tr(acars_diag_labels[row]));
 	sbuf_t b;

@@ -89,7 +89,7 @@ static const flow_t flows[] = {
 	{ "ACARS cycles to the Australian alternate", "ok 8 5", "down ok",
 	  "screen=acars shows=Japan shows=131.450", 2, false },
 	{ "ACARS opens live diagnostics", "ok 8 5 ok acarspage", "down down ok",
-	  "screen=acars-diagnostics shows=Samples shows=784384", 3, false },
+	  "screen=acars-diagnostics shows=Samples shows=784384 shows=Dropped_PCM_blocks", 3, false },
 	{ "ACARS reads a message", "ok 8 5 acarspage", "down down down ok",
 	  "screen=acars-message shows=VHTEST shows=SYNTHETIC", 4, false },
 	{ "ACARS shows received messages on Home", "ok 8 5 ok back back back acarspage wait:100", "",

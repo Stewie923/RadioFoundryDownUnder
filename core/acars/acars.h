@@ -31,12 +31,25 @@ typedef struct {
 } acars_lane_t;
 
 typedef struct {
-	uint32_t samples, syncs, parity_errors, crc_errors, format_errors, decoded;
+	uint32_t samples, pcm_drops, syncs, parity_errors, crc_errors, format_errors, decoded;
 	uint16_t pcm_peak;
 } acars_stats_t;
 
+typedef enum {
+	ACARS_ALL, ACARS_FIXED, ACARS_TIMED, ACARS_PHASE,
+} acars_demod_t;
+
 typedef struct {
-	acars_lane_t lane[8];
+	int32_t i[8], q[8], sum_i, sum_q, ref_i, ref_q;
+	int16_t clock;
+	uint8_t osc, quarter, quiet, fast;
+	bool tone, have_tone;
+} acars_timing_t;
+
+typedef struct {
+	acars_lane_t lane[8], timed, coherent;
+	acars_timing_t timing;
+	acars_demod_t demod;
 	acars_message_t inbox[ACARS_INBOX_SIZE];
 	acars_stats_t stats;
 	uint32_t last_at;

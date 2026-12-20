@@ -37,17 +37,19 @@ Turn Receive only off to give the original channel back. The core blocks transmi
 restoring the channel if PTT is held. ACARS uses no transmit operations, cloud relay, or inbox storage in flash.
 
 The audio decoder removes slow DC drift and resamples 8 kHz PCM to 19.2 kHz with a windowed-sinc interpolator.
-It checks eight symbol timing phases. It chooses between the
-1200 and 2400 Hz tone hypotheses per bit. A 1200 Hz symbol flips the previous bit and a 2400 Hz symbol repeats
-it. Character sync resolves the initial bit polarity. The decoder deduplicates copies accepted by different
-timing phases. Host tests use synthesized differential MSK audio to check text and no-text blocks, a lost
-postamble, malformed parity and block checks, and maximum message length.
+It runs three detectors through the same frame validator. The original eight fixed timing phases remain
+available. An adaptive clock adjusts at tone transitions, with faster corrections after a steady tone.
+One adaptive detector reconstructs bits from tone changes. The experimental phase detector mixes the audio
+to complex baseband at the tone midpoint and reads the bit from the phase near each recovered boundary.
+The decoder deduplicates CRC-valid copies across detectors. Host tests exercise the detectors independently
+with synthesized differential MSK audio, including filtered audio, DC offset, and varied starting phase.
 The decoder consumes the AM audio tap with the speaker switched off. The board holds the tap's receive gate open
 independently of the speaker squelch setting. AM gain control still runs during reception. Hardware validation is
 needed for audio amplitude, bandwidth and decode performance.
 
 The debug link core view reports `acars.available`, `acars.state`, `acars.hz`, `acars.count`, and `acars.unread`.
-The dedicated `acars` section and the on-radio **Diagnostics** screen report the following counters.
+The dedicated `acars` section and the on-radio **Diagnostics** screen report the counters below.
+**Dropped PCM blocks** is shown on the radio and counts receive audio blocks lost since tuning on boards that count them.
 They reset when reception starts or the preset changes and stay readable after stopping. Opening or closing
 Diagnostics leaves the receive session running.
 The on-radio view refreshes after each second of audio received and immediately after a block is decoded.
@@ -56,7 +58,7 @@ The on-radio view refreshes after each second of audio received and immediately 
 |---|---|
 | `acars.pcm_samples` | PCM samples delivered to the decoder. A working 8 kHz tap adds about 8,000 per second. |
 | `acars.pcm_peak` | Largest absolute PCM sample since tuning, in ADC counts as delivered by the tap. |
-| `acars.syncs` | Character sync matches across all eight timing phases. Noise can cause matches. |
+| `acars.syncs` | Character sync matches across the active detectors. Noise can cause matches. |
 | `acars.parity_errors`, `acars.crc_errors` | Candidate blocks rejected for odd parity or a bad block check sequence. |
 | `acars.format_errors` | Candidate blocks rejected for an unexpected marker after the header or excess length. |
 | `acars.decoded` | Blocks accepted into the inbox, after deduplication. |
@@ -69,3 +71,10 @@ python3 tools/rfoundry_debug.py view --section acars
 
 If the programming cable is not detected automatically, pass its serial port as
 `--port <device>` before `view`.
+
+
+### Compare live reception
+
+Tune both radios to the same ACARS frequency. Start ACARS RX on the test radio and note the time and decoded
+block count on both receivers. Compare which messages arrive during the same listening window. On the test radio,
+open **Diagnostics** to check **Samples**, **Dropped PCM blocks**, **Frame syncs**, and **Decoded blocks**.

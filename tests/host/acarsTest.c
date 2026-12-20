@@ -26,7 +26,7 @@ static uint16_t checksum(const uint8_t *p, unsigned n)
 	return lsb;
 }
 
-static void burst(acars_rx_t *rx, const char *text, double phase, bool corrupt, bool bad_parity, uint8_t suffix, bool distorted)
+static void burst(acars_rx_t *rx, const char *text, double phase, bool corrupt, bool bad_parity, uint8_t suffix, bool distorted, double rate_scale)
 {
 	static const uint8_t header[] = { '2', '.', 'V', 'H', 'T', 'E', 'S', 'T', 0x06, 'Q', '0', 'A' };
 	uint8_t bytes[32 + ACARS_HEADER_SIZE + ACARS_TEXT_MAX + 4];
@@ -62,8 +62,9 @@ static void burst(acars_rx_t *rx, const char *text, double phase, bool corrupt, 
 	unsigned used = 0;
 	uint32_t noise = 7;
 	int filtered = 0;
-	for (unsigned i = 0; i * 3u / 10u < n * 8u; i++) {
-		unsigned bit = i * 3u / 10u;
+	for (unsigned i = 0; i * rate_scale * 0.3 < n * 8u; i++) {
+		double position = i * rate_scale * 0.3;
+		unsigned bit = (unsigned)position;
 		while (prev < bit) {
 			if (previous_bit != current_bit)
 				phase += pi;
@@ -73,7 +74,7 @@ static void burst(acars_rx_t *rx, const char *text, double phase, bool corrupt, 
 		}
 		// ARINC 618 uses a full cycle for an unchanged bit and a half cycle for a transition.
 		bool same = current_bit == previous_bit;
-		double fraction = (double)(i * 3u % 10u) / 10.0;
+		double fraction = position - bit;
 		noise = noise * 1664525u + 1013904223u;
 		int sample = (int)(6000 * sin(phase + fraction * pi * (same ? 2.0 : 1.0)));
 		if (distorted) {
@@ -99,7 +100,7 @@ int main(void)
 	acars_message_t m;
 	for (unsigned phase = 0; phase < 12; phase++) {
 		acars_rx_reset(&rx);
-		burst(&rx, "SYNTHETIC TEST", phase * 0.51, false, false, phase & 1u ? 0x17 : 0x03, false);
+		burst(&rx, "SYNTHETIC TEST", phase * 0.51, false, false, phase & 1u ? 0x17 : 0x03, false, 1.0);
 		assert(rx.next_id == phase + 1u);
 		assert(rx.stats.samples && rx.stats.pcm_peak && rx.stats.syncs && rx.stats.decoded == 1);
 		assert(acars_message(&rx, 0, false, &m));
@@ -109,16 +110,16 @@ int main(void)
 	assert(rx.count == ACARS_INBOX_SIZE && !acars_message(&rx, 1, true, &m));
 	acars_rx_reset(&rx);
 	assert(!rx.stats.samples && !rx.stats.pcm_peak && !rx.stats.syncs && !rx.stats.decoded);
-	burst(&rx, "BAD CRC", 0.2, true, false, 0x03, false);
+	burst(&rx, "BAD CRC", 0.2, true, false, 0x03, false, 1.0);
 	assert(rx.next_id == 12 && rx.stats.crc_errors && !rx.stats.decoded);
 	acars_rx_reset(&rx);
-	burst(&rx, "BAD PARITY", 1.7, false, true, 0x03, false);
+	burst(&rx, "BAD PARITY", 1.7, false, true, 0x03, false, 1.0);
 	assert(rx.next_id == 12 && rx.stats.parity_errors && !rx.stats.decoded);
 	char maximum[ACARS_TEXT_MAX + 1];
 	memset(maximum, 'A', ACARS_TEXT_MAX);
 	maximum[ACARS_TEXT_MAX] = 0;
 	acars_rx_reset(&rx);
-	burst(&rx, maximum, 0.8, false, false, 0x03, false);
+	burst(&rx, maximum, 0.8, false, false, 0x03, false, 1.0);
 	assert(acars_message(&rx, 13, true, &m) && !strcmp(m.text, maximum));
 	assert(rx.unread == ACARS_INBOX_SIZE && m.unread);
 	acars_ack(&rx, m.id);
@@ -127,13 +128,26 @@ int main(void)
 	acars_ack(&rx, 0);
 	assert(rx.unread == 0 && rx.count == ACARS_INBOX_SIZE);
 	acars_rx_reset(&rx);
-	burst(&rx, NULL, 0, false, false, 0x03, false);
+	burst(&rx, NULL, 0, false, false, 0x03, false, 1.0);
 	assert(acars_message(&rx, 14, true, &m) && !strcmp(m.label, "Q0") && !m.text[0]);
 	acars_clear(&rx);
 	assert(rx.count == 0 && rx.unread == 0 && !acars_message(&rx, 0, false, &m));
 	acars_rx_reset(&rx);
-	burst(&rx, "FILTERED AM TAP WITH DC OFFSET", 0, false, false, 0x03, true);
+	burst(&rx, "FILTERED AM TAP WITH DC OFFSET", 0, false, false, 0x03, true, 1.0);
 	assert(rx.stats.decoded == 1 && acars_message(&rx, 0, false, &m));
 	assert(!strcmp(m.text, "FILTERED AM TAP WITH DC OFFSET"));
+	for (acars_demod_t mode = ACARS_TIMED; mode <= ACARS_PHASE; mode++) {
+		unsigned decoded = 0;
+		for (unsigned phase = 0; phase < 12; phase++) {
+			acars_rx_t trial = { .demod = mode };
+			burst(&trial, "ADAPTIVE TEST", phase * 0.51, false, false, 0x03, true, 1.0);
+			decoded += trial.stats.decoded;
+		}
+		assert(decoded >= (mode == ACARS_PHASE ? 12u : 11u));
+	}
+	acars_rx_t drift = { .demod = ACARS_PHASE };
+	burst(&drift, maximum, 0.8, false, false, 0x03, true, 1.001);
+	assert(drift.stats.decoded == 1 && acars_message(&drift, 0, false, &m));
+	assert(!strcmp(m.text, maximum));
 	puts("acarsTest: passed");
 }

@@ -10914,6 +10914,11 @@ static void acars_enter(radio_sm_t *sm, uint32_t hz, uint32_t now_ms)
 		acars_leave(sm, ACARS_FAILED, now_ms);
 		return;
 	}
+	sm->acars_drop_base = 0;
+	if (board.afsk->rx_stats) {
+		uint32_t blocks;
+		board.afsk->rx_stats(&blocks, &sm->acars_drop_base);
+	}
 	sm->acars_open = true;
 	sm->view.am = true;
 	sm->view.acars_state = ACARS_LISTENING;
@@ -10934,6 +10939,12 @@ static void acars_tick(radio_sm_t *sm)
 		return;
 	uint16_t previous = sm->acars.next_id;
 	uint32_t previous_samples = sm->view.acars_stats.samples;
+	uint32_t previous_drops = sm->acars.stats.pcm_drops;
+	if (board.afsk->rx_stats) {
+		uint32_t blocks, drops;
+		board.afsk->rx_stats(&blocks, &drops);
+		sm->acars.stats.pcm_drops = drops - sm->acars_drop_base;
+	}
 	// Drain at most 20 ms of audio in a 10 ms tick, including any short scheduling delay.
 	int16_t samples[80];
 	for (unsigned i = 0; i < 2; i++) {
@@ -10945,7 +10956,8 @@ static void acars_tick(radio_sm_t *sm)
 	sm->view.acars_stats = sm->acars.stats;
 	if (previous != sm->acars.next_id)
 		acars_publish(sm);
-	else if (previous_samples / ACARS_AUDIO_HZ != sm->view.acars_stats.samples / ACARS_AUDIO_HZ)
+	else if (previous_drops != sm->acars.stats.pcm_drops ||
+		 previous_samples / ACARS_AUDIO_HZ != sm->view.acars_stats.samples / ACARS_AUDIO_HZ)
 		changed(sm);	// The UI reloads on serial changes. Refresh once per second of audio.
 }
 #endif

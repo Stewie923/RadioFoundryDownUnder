@@ -4356,7 +4356,7 @@ static bool run_token(char *t, char *err, size_t len)
 #if CONFIG_ACARS
 		view.acars_count = view.acars_unread = 1;
 		view.acars_last_id = 1;
-		view.acars_stats = (acars_stats_t){ .samples = 784384, .pcm_peak = 21985, .syncs = 8,
+		view.acars_stats = (acars_stats_t){ .samples = 784384, .pcm_peak = 21985, .pcm_drops = 2, .syncs = 8,
 			.parity_errors = 3, .crc_errors = 2, .format_errors = 1, .decoded = 1 };
 		changed();
 #endif

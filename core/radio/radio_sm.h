@@ -450,6 +450,7 @@ typedef struct {
 #endif
 #if CONFIG_ACARS
 	acars_rx_t acars;
+	uint32_t acars_drop_base;
 	bool acars_held, acars_exit, acars_open;
 #endif
 	radio_settings_t set;		// the settings in effect
