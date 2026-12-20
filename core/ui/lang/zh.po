@@ -4175,6 +4175,11 @@ msgid "PCM peak"
 msgstr "PCM峰值"
 
 #: core/ui/ui_menus.c
+msgctxt "ACARS_DIAG_PCM_DROPS"
+msgid "Dropped PCM blocks"
+msgstr "未收到的 PCM 数据包"
+
+#: core/ui/ui_menus.c
 msgctxt "ACARS_DIAG_SYNCS"
 msgid "Frame syncs"
 msgstr "同步次数"

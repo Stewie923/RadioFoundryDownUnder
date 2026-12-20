@@ -4173,6 +4173,11 @@ msgid "PCM peak"
 msgstr "Picco PCM"
 
 #: core/ui/ui_menus.c
+msgctxt "ACARS_DIAG_PCM_DROPS"
+msgid "Dropped PCM blocks"
+msgstr "Blocchi PCM persi"
+
+#: core/ui/ui_menus.c
 msgctxt "ACARS_DIAG_SYNCS"
 msgid "Frame syncs"
 msgstr "Sinc. di trama"

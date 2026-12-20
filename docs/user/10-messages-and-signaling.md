@@ -313,7 +313,7 @@ Open **Diagnostics** from **ACARS RX** to see live sample, sync, and decode coun
 If **Samples** increases but **Frame syncs** stays at zero, audio is reaching the decoder, but it has
 yet to recognize a frame start. If **Frame syncs** increases but **Decoded blocks** stays at zero, the
 parity, CRC, and format counters show which checks rejected candidate blocks. **Back** returns to the
-ACARS menu and leaves reception running. The same counters are available over the [debug link](../spec/acars.md).
+ACARS menu and leaves reception running. **Dropped PCM blocks** counts missing audio blocks since tuning. See the [ACARS receiver notes](../spec/acars.md#compare-live-reception) for a side-by-side test.
 
 <img src="../ux/screens/240x320i10x5/acars.png" width="200" alt="ACARS presets and received messages">
 <img src="../ux/screens/240x320i10x5/acars_diagnostics.png" width="200" alt="ACARS diagnostic counters on the radio display">

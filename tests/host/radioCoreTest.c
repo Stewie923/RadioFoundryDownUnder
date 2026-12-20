@@ -171,6 +171,12 @@ static int direct_now(void) { return direct_q != NULL ? direct_q() : -1; }	// th
 #if CONFIG_ACARS
 static bool fake_acars_listening;
 static unsigned fake_acars_reads;
+static uint32_t fake_acars_drops;
+static void fake_acars_stats(uint32_t *blocks, uint32_t *drops)
+{
+	*blocks = fake_acars_reads;
+	*drops = fake_acars_drops;
+}
 static bool fake_rx_am(uint32_t hz, radio_bw_t bw)
 {
 	const subtone_t none = { TONE_NONE, 0 };
@@ -188,7 +194,7 @@ static uint16_t fake_acars_read(int16_t *samples, uint16_t count)
 }
 static const hal_afsk_t fake_acars_audio = {
 	.rx_rate_hz = ACARS_AUDIO_HZ, .rx_start = fake_acars_start,
-	.rx_stop = fake_acars_stop, .rx_read = fake_acars_read,
+	.rx_stop = fake_acars_stop, .rx_read = fake_acars_read, .rx_stats = fake_acars_stats,
 };
 #endif
 static uint16_t drive_level, drive_other;	// hal_radio_t.tx_drive_level's answers (level drive_lv, the others)
@@ -13985,6 +13991,7 @@ static void test_acars_receiver(void)
 	uint32_t original = sm.view.ch.rx_hz;
 	int tx_calls = hw.tx_calls;
 	fake_acars_reads = 0;
+	fake_acars_drops = 14;
 	req(RREQ_ACARS, ACARS_DEFAULT_HZ);
 	CHECK(!sm.dmr_running && hw_mode == RADIO_MODE_FM);
 	CHECK(sm.acars_held && fake_acars_listening && hw.rx_hz == ACARS_DEFAULT_HZ &&
@@ -13997,8 +14004,13 @@ static void test_acars_receiver(void)
 	run(1100);
 	CHECK(sm.view.acars_stats.samples >= ACARS_AUDIO_HZ && sm.view.acars_count == 0);
 	// The UI only fetches a new view when its serial changes.
-	CHECK(sm.serial != serial);
+	CHECK(sm.serial != serial && sm.view.acars_stats.pcm_drops == 0);
+	serial = sm.serial;
+	fake_acars_drops += 2;
+	run(20);
+	CHECK(sm.view.acars_stats.pcm_drops == 2 && sm.serial != serial);
 	req(RREQ_ACARS, 131450000);
+	CHECK(sm.view.acars_stats.pcm_drops == 0);
 	CHECK(sm.acars_held && fake_acars_listening && hw.rx_hz == 131450000u);
 	req(RREQ_PTT, 1);
 	req(RREQ_VFO_SET, 146525000);
