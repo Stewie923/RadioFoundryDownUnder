@@ -1,0 +1,105 @@
+# ONE-OFF recovery image for a Baofeng DM-32UV: official v0.5.9 plus recovery-v0.5.9.patch, nothing else.
+# Nothing is published unless every check passes.
+name: Recovery image (DM-32UV)
+
+on:
+  push:
+    branches: [recovery-v0.5.9]
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Recovery files
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          path: mine
+          persist-credentials: false
+      - name: Official v0.5.9 source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: penguinzephyr/RadioFoundryDownUnder
+          ref: refs/tags/v0.5.9
+          fetch-depth: 0
+          path: fw
+          persist-credentials: false
+      - name: Apply the approved patch and nothing else
+        run: |
+          set -euo pipefail
+          echo "f23af52a8b86389b4c1f3dc8aa7f4eeb5313166ad061865642f8969f55757f25  mine/recovery-v0.5.9.patch" | sha256sum -c
+          cd fw
+          test "$(git rev-parse HEAD)" = 36c385c919a7d0d4e4e55d7af4d70b8474082c4f
+          git switch -q -c RECOVERY
+          git apply --index ../mine-v0.5.9.patch
+          test "$(git diff --cached --name-only | sort | xargs)" = "core/app/app.c core/app/recovery_erase.h"
+          test "$(git diff --cached --numstat core/app/app.c | cut -f1,2 | xargs)" = "2 0"
+          # Fixed name and date: the same source always gives the same image
+          export GIT_AUTHOR_NAME=recovery GIT_AUTHOR_EMAIL=recovery@localhost GIT_AUTHOR_DATE="2026-12-22T00:00:00Z"
+          export GIT_COMMITTER_NAME=$GIT_AUTHOR_NAME GIT_COMMITTER_EMAIL=$GIT_AUTHOR_EMAIL GIT_COMMITTER_DATE=$GIT_AUTHOR_DATE
+          git commit -q -m "ONE-OFF recovery image: erase the stored codeplug, settings and journal at start"
+          git show --stat --format='%H %s' HEAD
+      - name: Erase test (stops everything if a byte outside the three ranges changes)
+        run: |
+          set -euo pipefail
+          mkdir -p t
+          printf '#include "hal_flash.h"\n' > t/board.h
+          gcc -std=c11 -Wall -Wextra -Werror -O1 -fsanitize=address,undefined -It -Ifw/hal -Ifw/core \
+            mine/recovery_erase_test.c -o t/erase_test
+          ./t/erase_test | tee t/result.txt
+          # The radio's own map and write floor are what the patch and the test assume
+          for s in '.settings_addr = 0x711000u' '.journal_addr = 0x719000u' '.openfw_eeprom = 0x700000u' \
+                   '.openfw_flash = 0x720000u' '.write_floor = 0x700000u' '.write_ceiling = 0xFFF000u'; do
+            grep -qF "$s" fw/boards/dm32/board.c
+          done
+      - name: Submodules
+        working-directory: fw
+        run: tools/checkout-submodules.sh
+      - name: Build (same options as the release)
+        working-directory: fw
+        run: |
+          set -euo pipefail
+          export GITHUB_REPOSITORY=penguinzephyr/RadioFoundryDownUnder
+          tools/docker/csky-toolchain/run.sh make BOARD=dm32 RELEASE= BUILD=build/dm32 -j"$(nproc)" \
+            CONFIG_POCSAG=y CONFIG_PAGER_TRIGGER=y CONFIG_P25_DISCOVERY=y CONFIG_BENCH_DIAG=y CONFIG_PAGER_TX=y \
+            CONFIG_WATERFALL=y CONFIG_ACARS=y CONFIG_SYSTEM_STATS=y CONFIG_SMARTSCAN=y
+      - name: Check the image
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          cp fw/build/dm32/rfoundry_dm32.bin dist/RECOVERY_rfoundry_dm32.bin
+          cp mine/recovery-v0.5.9.patch fw/LICENSE dist/
+          python3 - <<'P'
+          import struct
+          d = open("dist/RECOVERY_rfoundry_dm32.bin", "rb").read()
+          t = struct.pack("<6I", 0x700000, 0x710000, 0x711000, 0x71B000, 0x720000, 0x820000)
+          assert d.count(t) == 1, "the erase table isn't in the image exactly once"
+          # From the application base 0x0300C000 up to the codec slot 0x030E8000: neither bootloader nor codec is covered
+          assert 800000 < len(d) <= 0x0E8000 - 0x00C000, len(d)
+          print("erase table present once; image ends at 0x%08X, codec slot starts at 0x030E8000" % (0x0300C000 + len(d)))
+          P
+          cd dist
+          sha256sum RECOVERY_rfoundry_dm32.bin | tee SHA256SUMS
+          { echo "### Recovery image"; echo '```'; cat ../t/result.txt; stat -c '%s bytes %n' RECOVERY_rfoundry_dm32.bin; cat SHA256SUMS; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          cd dist
+          sha256sum -c SHA256SUMS
+          {
+            echo "**WARNING: this image ERASES the RadioFoundry codeplug and settings every time the radio starts.** One-off recovery only, for a Baofeng DM-32UV (digital version) that hangs on the boot logo after a bad codeplug. UNTESTED on a radio. Not an official RadioFoundry or Down Under release."
+            echo
+            echo "Official v0.5.9 (36c385c9) plus recovery-v0.5.9.patch. Start the radio once, then flash the official v0.5.9 image, then write a known-good codeplug. No codec included."
+            echo
+            echo "Size: $(stat -c %s RECOVERY_rfoundry_dm32.bin) bytes"
+            echo
+            echo "SHA-256: \`$(cut -d' ' -f1 SHA256SUMS)\`"
+          } > ../notes.md
+          gh release create "recovery-dm32-v0.5.9-${GITHUB_RUN_NUMBER}" RECOVERY_rfoundry_dm32.bin SHA256SUMS recovery-v0.5.9.patch LICENSE \
+            --target "$GITHUB_SHA" --prerelease --latest=false --title "DM-32UV RECOVERY image (erases codeplug), based on v0.5.9" --notes-file ../notes.md
