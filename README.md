@@ -122,6 +122,10 @@ out, with a UI designed from first principles. Anyone can use it for anything, c
 
 ### 🌐 [radiofoundry.org](https://radiofoundry.org)
 
+Use the [Down Under Codeplug Editor preview](https://penguinzephyr.github.io/RadioFoundryDownUnder/codeplug/)
+to view and edit P25T site names. Open a codeplug, then select **Systems** and edit a P25 trunking system.
+The **Control channels** table shows the names from **Sites**.
+
 **The upstream website hosts RadioFoundry releases and the Codeplug Editor.** Build this checkout for the fork's Custom Tools. In a Chromium browser
 (Chrome, Edge), plug in the radio and use the [web installer](https://radiofoundry.org/flash/index.html) to back up,
 install, update and restore, and the [Codeplug Editor](https://radiofoundry.org/codeplug/index.html) for channels, zones,
