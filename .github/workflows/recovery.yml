@@ -34,7 +34,7 @@ jobs:
           cd fw
           test "$(git rev-parse HEAD)" = 36c385c919a7d0d4e4e55d7af4d70b8474082c4f
           git switch -q -c RECOVERY
-          git apply --index ../mine-v0.5.9.patch
+          git apply --index ../mine/recovery-v0.5.9.patch
           test "$(git diff --cached --name-only | sort | xargs)" = "core/app/app.c core/app/recovery_erase.h"
           test "$(git diff --cached --numstat core/app/app.c | cut -f1,2 | xargs)" = "2 0"
           # Fixed name and date: the same source always gives the same image
