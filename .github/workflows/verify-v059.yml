@@ -1,0 +1,66 @@
+# Builds an unmodified upstream v0.5.9 for the DM-32UV and compares it with the official release image.
+name: Verify unmodified v0.5.9
+
+on:
+  push:
+    branches: [verify-v0.5.9]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: penguinzephyr/RadioFoundryDownUnder
+          ref: refs/tags/v0.5.9
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Source must be the v0.5.9 release commit
+        run: |
+          set -euo pipefail
+          git rev-parse HEAD
+          test "$(git rev-parse HEAD)" = 36c385c919a7d0d4e4e55d7af4d70b8474082c4f
+          test -z "$(git status --porcelain)"
+      - name: Check out submodules
+        run: tools/checkout-submodules.sh
+      - name: Set up the C-SKY toolchain
+        id: tc
+        uses: ./.github/actions/toolchain
+        with:
+          toolchain: csky
+      - name: Build (same options as downunder-release.yml)
+        env:
+          RUN: ${{ steps.tc.outputs.run }}
+        run: |
+          set -euo pipefail
+          # The image embeds the repository name; use the one the release was built in
+          export GITHUB_REPOSITORY=penguinzephyr/RadioFoundryDownUnder
+          $RUN make BOARD=dm32 RELEASE= BUILD=build/dm32 -j"$(nproc)" \
+            CONFIG_POCSAG=y CONFIG_PAGER_TRIGGER=y CONFIG_P25_DISCOVERY=y CONFIG_BENCH_DIAG=y CONFIG_PAGER_TX=y \
+            CONFIG_WATERFALL=y CONFIG_ACARS=y CONFIG_SYSTEM_STATS=y CONFIG_SMARTSCAN=y
+      - name: Compare with the official release
+        run: |
+          set -euo pipefail
+          mkdir -p dist official
+          cp build/dm32/rfoundry_dm32.bin dist/
+          curl -fsSL -o official/rfoundry_dm32.bin https://github.com/penguinzephyr/RadioFoundryDownUnder/releases/download/v0.5.9/rfoundry_dm32.bin
+          echo "93015b5c884716132f3c8a9cfc1ac9c403ecc6baf249d73b69782d1c75707e81  official/rfoundry_dm32.bin" | sha256sum -c
+          (cd dist && sha256sum rfoundry_dm32.bin | tee SHA256SUMS)
+          {
+            echo "### Unmodified v0.5.9"
+            echo '```'
+            stat -c '%s %n' dist/rfoundry_dm32.bin official/rfoundry_dm32.bin
+            sha256sum dist/rfoundry_dm32.bin official/rfoundry_dm32.bin
+            if cmp -s dist/rfoundry_dm32.bin official/rfoundry_dm32.bin; then echo "RESULT: BIT-IDENTICAL"
+            else echo "RESULT: DIFFERENT, bytes differing: $(cmp -l dist/rfoundry_dm32.bin official/rfoundry_dm32.bin | wc -l)"; fi
+            echo '```'
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: verify-v0.5.9
+          path: dist/
+          if-no-files-found: error
