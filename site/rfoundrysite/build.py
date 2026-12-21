@@ -263,6 +263,8 @@ class Site:
 		       "url": SITE_URL + (full[:-len("index.html")] if full.endswith("index.html") else full),
 		       "og_image": SITE_URL + "static/img/social.png?v=" + self.asset_version,
 		       "og_width": social.W * social.ZOOM, "og_height": social.H * social.ZOOM}
+		ctx["repo_link"] = ('<a class="header-repo" href="%s">%s</a>' %
+				    (html.escape(self.repo_url), html.escape(self.t(lang, "nav.repository")))) if page_class == "codeplug" else ""
 		ctx["nav"] = self.nav(lang, ctx["home"], nav)
 		self.write(full, self.tpl.render("base", ctx, lang).replace("{{root}}", root).replace("{{home}}", root + prefix))
 

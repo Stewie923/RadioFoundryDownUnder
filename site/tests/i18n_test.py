@@ -162,6 +162,12 @@ class SecondLanguage(unittest.TestCase):
 			self.assertIn('<html lang="es" dir="ltr">', page, rel)
 		self.assertIn('<html lang="en" dir="ltr">', self.read("index.html"))
 
+	def test_editor_header_links_to_the_built_repository(self):
+		link = '<a class="header-repo" href="https://github.com/o/r">GitHub repository</a>'
+		self.assertIn(link, self.read("codeplug/index.html"))
+		self.assertIn(link, self.read("es/codeplug/index.html"))
+		self.assertNotIn('class="header-repo"', self.read("index.html"))
+
 	def test_switcher_and_alternates(self):
 		page = self.read("es/radios/index.html")
 		sw = re.search(r'<details class="lang-switch">(.*?)</details>', page).group(1)

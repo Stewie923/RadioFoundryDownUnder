@@ -61,6 +61,7 @@ pre code { background: none; padding: 0; }
 .site-nav a:hover { background: var(--surface-2); }
 .site-nav a[aria-current] { background: var(--accent-soft); color: var(--accent); }
 .header-tools { display: flex; align-items: center; gap: var(--space-3); }
+.header-repo { white-space: nowrap; }
 /* the language menu: the page's code, the languages under it */
 .lang-switch { position: relative; }
 .lang-switch summary {

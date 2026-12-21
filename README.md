@@ -122,7 +122,7 @@ out, with a UI designed from first principles. Anyone can use it for anything, c
 
 ### 🌐 [radiofoundry.org](https://radiofoundry.org)
 
-Use the [Down Under Codeplug Editor](https://penguinzephyr.github.io/RadioFoundryDownUnder/codeplug/)
+Use the [Down Under Codeplug Editor](https://penguinzephyr.github.io/RadioFoundryDownUnder/)
 to view and edit P25T site names. Open a codeplug, then select **Systems** and edit a P25 trunking system.
 The **Control channels** table shows the names from **Sites**.
 
