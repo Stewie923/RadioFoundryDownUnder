@@ -5,7 +5,7 @@ name: Codeplug Editor Pages
 
 on:
   push:
-    branches: [codex/codeplug-p25-site-labels]
+    branches: [downunder]
 
 permissions:
   contents: read
@@ -16,6 +16,7 @@ concurrency:
 
 jobs:
   build:
+    if: github.repository == 'penguinzephyr/RadioFoundryDownUnder'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:

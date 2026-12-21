@@ -24,6 +24,170 @@
   "settings"
  ],
  "screens": {
+  "acars": {
+   "group": "tools",
+   "needs": [
+    "ACARS"
+   ]
+  },
+  "acars_diagnostics": {
+   "group": "tools",
+   "needs": [
+    "ACARS"
+   ]
+  },
+  "acars_home": {
+   "group": "home",
+   "needs": [
+    "ACARS"
+   ]
+  },
+  "acars_message": {
+   "group": "messages",
+   "needs": [
+    "ACARS"
+   ]
+  },
+  "custom_tools": {
+   "group": "tools",
+   "needs": []
+  },
+  "custom_tools_hub": {
+   "group": "tools",
+   "needs": []
+  },
+  "p25_discovery": {
+   "group": "tools",
+   "needs": [
+    "P25_DISCOVERY"
+   ]
+  },
+  "p25_discovery_site": {
+   "group": "tools",
+   "needs": [
+    "P25_DISCOVERY"
+   ]
+  },
+  "p25_home_call": {
+   "group": "home",
+   "needs": [
+    "P25_HOME_LAYOUTS"
+   ]
+  },
+  "p25_home_site": {
+   "group": "home",
+   "needs": [
+    "P25_HOME_LAYOUTS"
+   ]
+  },
+  "p25_roam": {
+   "group": "tools",
+   "needs": [
+    "P25_DISCOVERY"
+   ]
+  },
+  "p25_roam_history": {
+   "group": "tools",
+   "needs": [
+    "P25_DISCOVERY"
+   ]
+  },
+  "p25_roam_neighbors": {
+   "group": "tools",
+   "needs": [
+    "P25_DISCOVERY"
+   ]
+  },
+  "p25_talkgroup_hold": {
+   "group": "calls",
+   "needs": [
+    "P25_TRUNK"
+   ]
+  },
+  "p25_trunk_group": {
+   "group": "calls",
+   "needs": [
+    "P25_TRUNK"
+   ]
+  },
+  "pager": {
+   "group": "tools",
+   "needs": [
+    "POCSAG"
+   ]
+  },
+  "pager_home": {
+   "group": "home",
+   "needs": [
+    "POCSAG"
+   ]
+  },
+  "pager_message": {
+   "group": "messages",
+   "needs": [
+    "POCSAG"
+   ]
+  },
+  "pager_trigger": {
+   "group": "messages",
+   "needs": [
+    "PAGER_TRIGGER"
+   ]
+  },
+  "pager_tx": {
+   "group": "tools",
+   "needs": [
+    "PAGER_TX"
+   ]
+  },
+  "pager_tx_confirm": {
+   "group": "tools",
+   "needs": [
+    "PAGER_TX"
+   ]
+  },
+  "settings_top_knob": {
+   "group": "settings",
+   "needs": [
+    "UI_SETTINGS"
+   ]
+  },
+  "smartscan": {
+   "group": "tools",
+   "needs": [
+    "SMARTSCAN"
+   ]
+  },
+  "smartscan_home": {
+   "group": "home",
+   "needs": [
+    "SMARTSCAN"
+   ]
+  },
+  "smartscan_zones": {
+   "group": "tools",
+   "needs": [
+    "SMARTSCAN"
+   ]
+  },
+  "system_details": {
+   "group": "tools",
+   "needs": [
+    "SYSTEM_STATS"
+   ]
+  },
+  "system_stats": {
+   "group": "tools",
+   "needs": [
+    "SYSTEM_STATS"
+   ]
+  },
+  "waterfall": {
+   "group": "tools",
+   "needs": [
+    "WATERFALL"
+   ]
+  },
   "boot": {
    "group": "home",
    "needs": []
