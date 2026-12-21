@@ -1,0 +1,85 @@
+diff --git a/core/app/app.c b/core/app/app.c
+index 7aa7f4ed..416db37f 100644
+--- a/core/app/app.c
++++ b/core/app/app.c
+@@ -44,6 +44,7 @@
+ #if CONFIG_CPS_FAST
+ #include "cps/cps_fast.h"
+ #endif
++#include "app/recovery_erase.h"	// ONE-OFF RECOVERY IMAGE
+ #include "FreeRTOS.h"
+ #include "task.h"
+ 
+@@ -104,6 +105,7 @@ static void startup_task(void *arg)
+ 	board.display->set_backlight(100);
+ 	ui_boot_splash();		// the backlight would show a blank panel until the UI task starts, seconds on some radios
+ 	board.input->init();
++	recovery_erase(board.flash);	// ONE-OFF RECOVERY IMAGE: before anything reads or replays the stored codeplug
+ 	storage_init();			// finishes a codeplug sector rewrite a power cut interrupted
+ 	bool written = false;		// a commit below wrote a new codeplug
+ #if CONFIG_CPS_FAST
+diff --git a/core/app/recovery_erase.h b/core/app/recovery_erase.h
+new file mode 100644
+index 00000000..5a86f6ef
+--- /dev/null
++++ b/core/app/recovery_erase.h
+@@ -0,0 +1,59 @@
++// SPDX-License-Identifier: MIT
++// ONE-OFF RECOVERY IMAGE for the Baofeng DM-32UV. Not for normal use, not for any other radio.
++// Erases RadioFoundry's own codeplug, settings and write journal in the external data flash at every start, before
++// anything reads them, so a codeplug that stops the radio starting is gone. Flash the normal firmware straight after.
++#ifndef RECOVERY_ERASE_H
++#define RECOVERY_ERASE_H
++
++#include <stdint.h>
++#include <stdbool.h>
++#include "board.h"
++#include "hal_time.h"
++
++#define RECOVERY_SECTOR	0x1000u
++#define RECOVERY_LO	0x700000u	// the board's write floor: factory data, calibration (0x0B1000) included, is below
++#define RECOVERY_HI	0x820000u
++
++// First address, first address after. Left alone: 0x710000 (a calibration copy other firmware may keep), 0x71B000 to
++// 0x71FFFF, and everything from 0x820000 up (ID database, pager aliases, the factory sector at 0xFFF000)
++static const uint32_t recovery_area[][2] = {
++	{ 0x700000u, 0x710000u },	// codeplug, "EEPROM" image (the P25 systems are at 0x70E000)
++	{ 0x711000u, 0x71B000u },	// settings ring, then the journal that could replay an unfinished codeplug write
++	{ 0x720000u, 0x820000u },	// codeplug, "flash" image (channels from 129, contacts, RX group lists)
++};
++
++static bool recovery_blank(const hal_flash_t *f, uint32_t addr)
++{
++	uint8_t b[64];
++	for (uint32_t off = 0; off < RECOVERY_SECTOR; off += sizeof(b)) {
++		if (!f->read(addr + off, b, sizeof(b))) {
++			return false;
++		}
++		for (unsigned i = 0; i < sizeof(b); i++) {
++			if (b[i] != 0xFF) {
++				return false;
++			}
++		}
++	}
++	return true;
++}
++
++static void recovery_erase(const hal_flash_t *f)
++{
++	// Only the DM-32UV's 16 MB flash with the layout above
++	if (f == NULL || f->map == NULL || f->erase == NULL || f->size != 0x1000000u || f->erase_size != RECOVERY_SECTOR ||
++	    f->map->openfw_eeprom != 0x700000u || f->map->settings_addr != 0x711000u ||
++	    f->map->journal_addr != 0x719000u || f->map->openfw_flash != 0x720000u) {
++		return;
++	}
++	for (unsigned i = 0; i < sizeof(recovery_area) / sizeof(recovery_area[0]); i++) {
++		for (uint32_t a = recovery_area[i][0]; a < recovery_area[i][1]; a += RECOVERY_SECTOR) {
++			if (a >= RECOVERY_LO && a < RECOVERY_HI && !recovery_blank(f, a)) {
++				f->erase(a);
++			}
++			hal_delay_ms(1);	// lets the idle task feed the watchdog
++		}
++	}
++}
++
++#endif
