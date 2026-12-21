@@ -11,6 +11,10 @@ It adds on-radio tools for POCSAG paging, P25 control channel discovery, signal 
 system diagnostics, and adaptive scanning. The base firmware is the work of the [RadioFoundry authors](AUTHORS)
 and remains [MIT licensed](LICENSE).
 
+## [Read the Down Under feature guide](downunder_overview.md)
+
+The guide covers every Custom Tool, P25 and Home display changes, codeplug labels, and capcode imports.
+
 ## Custom Tools
 
 From **Home**, press **OK** to open the main menu, then choose **8 Custom Tools**. The radio shows the tools

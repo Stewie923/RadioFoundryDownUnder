@@ -411,7 +411,8 @@ through the layouts. The radio saves your choice when you change it.
 ![Site focus on P25T Home](../ux/screens/240x320i10x5/p25_home_site.png)
 
 Both expanded layouts show the saved site name in small type when the detected network and site IDs match a
-label in the codeplug. **Detected site** appears when no label matches.
+label in the codeplug. **Detected site** appears when no label matches. Site labels currently require a
+custom-prepared codeplug. Support in the official Codeplug Editor is planned.
 
 Both expanded layouts show **TSBK/s**, the rate of control-channel signaling blocks received with a valid checksum.
 The rate appears after one second on the control channel and disappears while the radio follows a voice call.
