@@ -2042,6 +2042,7 @@
  "editor.p25.hold_help": "Per quanto la radio resta sul canale voce dopo una chiamata, per una risposta. 0: torna subito al canale di controllo.",
  "editor.p25.roam_dbm": "Cambia sito sotto (dBm)",
  "editor.p25.roam_dbm_help": "Salvato per dopo: la radio non cambia ancora sito in base al segnale. 0: l'impostazione della radio.",
+ "editor.p25.site_name": "Nome del sito",
  "editor.p25.site_no": "Sito",
  "editor.p25.rfss": "RFSS",
  "editor.p25.site": "ID sito",

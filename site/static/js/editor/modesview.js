@@ -325,6 +325,9 @@ function entryTables(api, s, restricted) {
 		if (!bad.length) form.entries = [...out, ...others];
 		return bad;
 	};
+	const refreshNames = () => {
+		for (const w of work) w.refreshNames?.();
+	};
 	return work.map((w, n) => {
 		const { c, rows } = w;
 		const all = columns(c);
@@ -332,11 +335,33 @@ function entryTables(api, s, restricted) {
 		// out of the table; their values stay in the rows and are saved as they were
 		const thead = h("thead", {});
 		const tbody = h("tbody", {});
+		const groupName = c.groupName;
+		const names = groupName && work.find((source) => source.c.cls === groupName.cls);
+		let nameCells = [];
+		const groupColumn = all.find((col) => col.key === "group");
+		const typedGroup = (row) => parseSpec(groupColumn, row._text?.group ?? String(row.group), t).value;
+		if (names) w.refreshNames = () => {
+			const labels = new Map();
+			for (const row of names.rows) {
+				const group = typedGroup(row);
+				const name = (row._text?.[groupName.key] ?? row[groupName.key] ?? "").trim();
+				if (group != null && name && !labels.has(group)) labels.set(group, name);
+			}
+			for (const { row, el } of nameCells) el.textContent = labels.get(typedGroup(row)) ?? "—";
+		};
+		const nameCell = (row) => {
+			if (!names) return null;
+			const el = h("td", {});
+			nameCells.push({ row, el });
+			return el;
+		};
 		const draw = () => {
+			nameCells = [];
 			const cols = w.hideTx ? all.filter((x) => !x.txOnly) : all;
-			thead.replaceChildren(h("tr", {}, ...cols.map((x) => h("th", {}, label(t, x.label))), h("th", {}, "")));
+			thead.replaceChildren(h("tr", {}, ...cols.map((x) => h("th", {}, label(t, x.label))),
+				names ? h("th", {}, t(groupName.label)) : null, h("th", {}, "")));
 			tbody.replaceChildren(...rows.map((r, i) => h("tr", {}, ...cols.map((col) => h("td", {}, cell(h, t, col, r))),
-				h("td", {}, h("div", { class: "ed-actions" },
+				nameCell(r), h("td", {}, h("div", { class: "ed-actions" },
 					c.control ? icon("↑", t("editor.modes.up"), () => {
 						if (i) [rows[i - 1], rows[i]] = [rows[i], rows[i - 1]];
 						draw();
@@ -345,7 +370,9 @@ function entryTables(api, s, restricted) {
 						rows.splice(i, 1);
 						draw();
 					}, { quiet: true, danger: true }))))));
+			refreshNames();
 		};
+		tbody.addEventListener("input", refreshNames);
 		draw();
 		const table = h("div", { class: "form-table" },
 			h("div", { class: "table-wrap" }, h("table", { class: "data" },

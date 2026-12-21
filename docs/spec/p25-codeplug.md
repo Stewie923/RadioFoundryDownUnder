@@ -126,7 +126,8 @@ WACN, System ID, RFSS, and Site ID. Roam resolves the labels for a list together
 
 ### 3.2 Control channels
 
-Entries of class 0, flag bit 0 set, group = the site's. Entry order is the hunt order: the first is the primary.
+Entries of class 0, flag bit 0 set, group = the site's. The Codeplug Editor displays the matching site record's label
+beside the group number. The order of the entries determines which channels the radio tries first.
 Body: the channel number (2: identifier in bits 15-12, channel in bits 11-0; 0 = given by frequency only), RX Hz (4),
 TX Hz (4: the inbound frequency where the radio sends its requests; 0 = from the channel number and the identifier's
 transmit offset).

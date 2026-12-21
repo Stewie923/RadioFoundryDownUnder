@@ -252,3 +252,22 @@ test("system form: a blocked system saves as listen only, its transmit values ke
 	assert.equal(back.entries.find((e) => e.cls === 0).txHz, 806012500, "the stored TX frequency, not the text that didn't parse");
 	assert.equal(back.entries.find((e) => e.cls === 2).txOffsetHz, -45000000);
 });
+
+test("P25 control channels show the matching site name and refresh after a rename", () => {
+	const { m, s } = trunked();
+	s.entries.push({ cls: 1, group: 0, flags: 0, rfss: 2, site: 106, label: "Forster" });
+	s.entries.push({ ...s.entries[0], group: 1, rxHz: 851025000 });
+	const form = openSystem(m, s);
+	const tables = all(form.dlg, (e) => e.tagName === "TBODY");
+	const name = (row) => tables[0].children[row].children.at(-2).textContent;
+	assert.ok(form.heads().includes("editor.p25.site_name"));
+	assert.equal(name(0), "Forster");
+	assert.equal(name(1), "—");
+	form.typeCell("editor.col.name", "Forster Hill");
+	tables.find((table) => table.find((e) => e.getAttribute("aria-label") === "editor.col.name")).dispatch("input");
+	assert.equal(name(0), "Forster Hill");
+	form.save();
+	const saved = decode(encode(m)).systems[0].entries;
+	assert.equal(saved.find((e) => e.cls === 1).label, "Forster Hill");
+	assert.equal(saved.find((e) => e.cls === 0).group, 0);
+});

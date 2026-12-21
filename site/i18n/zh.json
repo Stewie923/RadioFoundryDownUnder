@@ -2042,6 +2042,7 @@
  "editor.p25.hold_help": "呼叫结束后电台在话音信道上停留等待回复的时间。0：立即回到控制信道。",
  "editor.p25.roam_dbm": "低于此值切换站点（dBm）",
  "editor.p25.roam_dbm_help": "保存以备后用：电台尚不会按信号强度切换站点。0：使用电台自身的设置。",
+ "editor.p25.site_name": "站点名称",
  "editor.p25.site_no": "站点",
  "editor.p25.rfss": "RFSS",
  "editor.p25.site": "站点 ID",

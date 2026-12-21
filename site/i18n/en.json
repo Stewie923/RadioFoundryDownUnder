@@ -2042,6 +2042,7 @@
  "editor.p25.hold_help": "How long the radio stays on the voice channel after a call, for a reply. 0: back to the control channel at once.",
  "editor.p25.roam_dbm": "Change site below (dBm)",
  "editor.p25.roam_dbm_help": "Saved for later: the radio doesn't change site on signal level yet. 0: the radio's own setting.",
+ "editor.p25.site_name": "Site name",
  "editor.p25.site_no": "Site",
  "editor.p25.rfss": "RFSS",
  "editor.p25.site": "Site ID",

@@ -189,10 +189,9 @@ in the codeplug can match different received NACs. For example, **Heard NAC 1A3 
 detected NAC `1A3`, RFSS `4`, and site `27`. **TSBK/s** counts checksum-valid trunking signaling blocks per
 second on the control channel, which helps assess control-channel reception.
 
-**Friendly P25 site labels currently require a custom codeplug.** The official Codeplug Editor does not yet
-support writing the per-site label field. Editor support is planned. For now, use a custom-prepared codeplug
-with a label in that site’s record. WACN and System ID must match the received network, and RFSS and Site ID
-must match the received site. The two expanded Home layouts show matching labels in smaller type instead of
+In the Codeplug Editor, open **Systems**, edit the P25 trunking system, and enter labels in **Sites → Name**.
+The **Control channels** table shows those labels beside the site numbers. WACN and System ID must match the received network.
+RFSS and Site ID must match the received site. The two expanded Home layouts show matching labels in smaller type instead of
 the **Detected site** heading. Roam can use the same labels for current, neighboring, and previous sites.
 
 ### Home layouts

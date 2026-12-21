@@ -202,6 +202,7 @@ export const p25System = {
 		},
 		{
 			cls: 0, name: "control", group: true, groupLabel: "editor.p25.site_no", groupMax: 254, control: true,
+			groupName: { cls: 1, label: "editor.p25.site_name", key: "label" },
 			newEntry: (list) => ({ group: list[list.length - 1]?.group ?? 0, control: true, iden: 0, chanNo: 0, rxHz: 0, txHz: 0 }),
 			decode: (body) => ({ iden: u16(body, 0) >> 12, chanNo: u16(body, 0) & 0x0FFF }),
 			encode: (e, body) => {
