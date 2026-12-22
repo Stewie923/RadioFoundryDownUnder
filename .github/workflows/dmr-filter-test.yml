@@ -1,0 +1,112 @@
+# TEST build for a Baofeng DM-32UV with FD6818 set-up B: official v0.5.10 plus dmr-filter-test-v0.5.10.patch, nothing else.
+# Nothing is published unless the unmodified rebuild matches the official image and every check passes.
+name: DMR filter test image (DM-32UV)
+
+on:
+  push:
+    branches: [dmr-filter-test-v0.5.10]
+
+permissions:
+  contents: write
+
+env:
+  OPTS: >-
+    CONFIG_YSF=n CONFIG_POCSAG=y CONFIG_PAGER_TRIGGER=y CONFIG_P25_DISCOVERY=y CONFIG_BENCH_DIAG=y CONFIG_PAGER_TX=y
+    CONFIG_WATERFALL=y CONFIG_ACARS=y CONFIG_SYSTEM_STATS=y CONFIG_SMARTSCAN=y
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - name: Patch
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          path: mine
+          persist-credentials: false
+      - name: Official v0.5.10 source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: penguinzephyr/RadioFoundryDownUnder
+          ref: refs/tags/v0.5.10
+          fetch-depth: 0
+          path: fw
+          persist-credentials: false
+      - name: Source must be the v0.5.10 release commit
+        working-directory: fw
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = 35cc64302bb8ac0161b8dc4fbaa4e16a613bbf15
+          test -z "$(git status --porcelain)"
+          tools/checkout-submodules.sh
+      - name: Rebuild v0.5.10 unmodified (must match the official image)
+        working-directory: fw
+        run: |
+          set -euo pipefail
+          export GITHUB_REPOSITORY=penguinzephyr/RadioFoundryDownUnder
+          tools/docker/csky-toolchain/run.sh make BOARD=dm32 RELEASE= BUILD=build/dm32 -j"$(nproc)" $OPTS
+          mkdir -p ../stock ../dist
+          cp build/dm32/rfoundry_dm32.bin ../stock/
+          echo "c9cb9c05b03f4cf56db192c19efd6d06414ba0f981afec88bfa9a8c99aaa0f98  ../stock/rfoundry_dm32.bin" | sha256sum -c
+      - name: Apply the approved patch and nothing else
+        run: |
+          set -euo pipefail
+          echo "89fe32d55739074b0600698075f46abcb03ac0e806ad220ecdedf8b5d982074a  mine/dmr-filter-test-v0.5.10.patch" | sha256sum -c
+          cd fw
+          git switch -q -c DMRTEST
+          git apply --index ../mine/dmr-filter-test-v0.5.10.patch
+          test "$(git diff --cached --name-only | sort | xargs)" = "drivers/rf/fd6818/fd6818_setup_b.c tests/host/fd6818Test.c"
+          test "$(git diff --cached --numstat | cut -f1,2 | xargs)" = "1 1 1 1"
+          # Fixed name and date: the same source always gives the same image
+          export GIT_AUTHOR_NAME=dmrtest GIT_AUTHOR_EMAIL=dmrtest@localhost GIT_AUTHOR_DATE="2026-12-22T06:00:00Z"
+          export GIT_COMMITTER_NAME=$GIT_AUTHOR_NAME GIT_COMMITTER_EMAIL=$GIT_AUTHOR_EMAIL GIT_COMMITTER_DATE=$GIT_AUTHOR_DATE
+          git commit -q -m "TEST: DM-32UV set-up B DMR receive filter back to 0x3048"
+          git show --stat --format='%H %s' HEAD
+      - name: The project's own RF chip test
+        run: |
+          set -euo pipefail
+          make -C fw/tests/host fd6818Test
+          (cd fw/tests/host && ./fd6818Test)
+          cd fw && git status --porcelain --untracked-files=no | tee /dev/stderr | wc -l | grep -qx 0
+      - name: Build the test image (same options as the release)
+        working-directory: fw
+        run: |
+          set -euo pipefail
+          export GITHUB_REPOSITORY=penguinzephyr/RadioFoundryDownUnder
+          rm -rf build/dm32
+          tools/docker/csky-toolchain/run.sh make BOARD=dm32 RELEASE= BUILD=build/dm32 -j"$(nproc)" $OPTS
+      - name: Check the image
+        run: |
+          set -euo pipefail
+          cp fw/build/dm32/rfoundry_dm32.bin dist/DMRTEST_rfoundry_dm32.bin
+          cp mine/dmr-filter-test-v0.5.10.patch fw/LICENSE dist/
+          python3 - <<'P' | tee result.txt
+          a = open("stock/rfoundry_dm32.bin", "rb").read()
+          b = open("dist/DMRTEST_rfoundry_dm32.bin", "rb").read()
+          # From the application base 0x0300C000 up to the codec slot 0x030E8000: neither bootloader nor codec is covered
+          assert 800000 < len(b) <= 0x0E8000 - 0x00C000, len(b)
+          assert a != b, "the image didn't change"
+          print("official %d bytes, test image %d bytes" % (len(a), len(b)))
+          P
+          cd dist
+          sha256sum DMRTEST_rfoundry_dm32.bin | tee SHA256SUMS
+          { echo "### DMR filter test image"; echo "Unmodified v0.5.10 rebuild: BIT-IDENTICAL to the official image"; echo '```'; cat ../result.txt SHA256SUMS; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          cd dist
+          sha256sum -c SHA256SUMS
+          {
+            echo "**TEST BUILD, untested on a radio.** For a Baofeng DM-32UV (digital version) whose About page says FD6818 set-up B. Not an official RadioFoundry or Down Under release."
+            echo
+            echo "Official v0.5.10 (35cc6430) with one firmware change: the set-up B DMR receive filter word is 0x3048 again instead of 0x3028. P25 receive may be worse. To go back, flash the official v0.5.10 image. No codec included."
+            echo
+            echo "Size: $(stat -c %s DMRTEST_rfoundry_dm32.bin) bytes"
+            echo
+            echo "SHA-256: \`$(cut -d' ' -f1 SHA256SUMS)\`"
+          } > ../notes.md
+          gh release create "dmr-filter-test-v0.5.10-${GITHUB_RUN_NUMBER}" DMRTEST_rfoundry_dm32.bin SHA256SUMS dmr-filter-test-v0.5.10.patch LICENSE \
+            --target "$GITHUB_SHA" --prerelease --latest=false --title "DM-32UV DMR receive filter TEST build, based on v0.5.10" --notes-file ../notes.md
