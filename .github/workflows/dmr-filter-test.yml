@@ -1,4 +1,4 @@
-# TEST build for a Baofeng DM-32UV with FD6818 set-up B: official v0.5.10 plus dmr-filter-test-v0.5.10.patch, nothing else.
+# TEST build for a Baofeng DM-32UV with FD6818 set-up B: official v0.5.10 plus dmr-filter-test-v0.5.10-r2.patch, nothing else.
 # Nothing is published unless the unmodified rebuild matches the official image and every check passes.
 name: DMR filter test image (DM-32UV)
 
@@ -51,12 +51,12 @@ jobs:
       - name: Apply the approved patch and nothing else
         run: |
           set -euo pipefail
-          echo "89fe32d55739074b0600698075f46abcb03ac0e806ad220ecdedf8b5d982074a  mine/dmr-filter-test-v0.5.10.patch" | sha256sum -c
+          echo "16a719220880f66b3edfb41a92ea9610a9f9ac52b462d9813d7ad0a7b6e8ce27  mine/dmr-filter-test-v0.5.10-r2.patch" | sha256sum -c
           cd fw
           git switch -q -c DMRTEST
-          git apply --index ../mine/dmr-filter-test-v0.5.10.patch
+          git apply --index ../mine/dmr-filter-test-v0.5.10-r2.patch
           test "$(git diff --cached --name-only | sort | xargs)" = "drivers/rf/fd6818/fd6818_setup_b.c tests/host/fd6818Test.c"
-          test "$(git diff --cached --numstat | cut -f1,2 | xargs)" = "1 1 1 1"
+          test "$(git diff --cached --numstat | cut -f1,2 | xargs)" = "1 1 2 1"
           # Fixed name and date: the same source always gives the same image
           export GIT_AUTHOR_NAME=dmrtest GIT_AUTHOR_EMAIL=dmrtest@localhost GIT_AUTHOR_DATE="2026-12-22T06:00:00Z"
           export GIT_COMMITTER_NAME=$GIT_AUTHOR_NAME GIT_COMMITTER_EMAIL=$GIT_AUTHOR_EMAIL GIT_COMMITTER_DATE=$GIT_AUTHOR_DATE
@@ -79,7 +79,7 @@ jobs:
         run: |
           set -euo pipefail
           cp fw/build/dm32/rfoundry_dm32.bin dist/DMRTEST_rfoundry_dm32.bin
-          cp mine/dmr-filter-test-v0.5.10.patch fw/LICENSE dist/
+          cp mine/dmr-filter-test-v0.5.10-r2.patch fw/LICENSE dist/
           python3 - <<'P' | tee result.txt
           a = open("stock/rfoundry_dm32.bin", "rb").read()
           b = open("dist/DMRTEST_rfoundry_dm32.bin", "rb").read()
@@ -108,5 +108,5 @@ jobs:
             echo
             echo "SHA-256: \`$(cut -d' ' -f1 SHA256SUMS)\`"
           } > ../notes.md
-          gh release create "dmr-filter-test-v0.5.10-${GITHUB_RUN_NUMBER}" DMRTEST_rfoundry_dm32.bin SHA256SUMS dmr-filter-test-v0.5.10.patch LICENSE \
+          gh release create "dmr-filter-test-v0.5.10-${GITHUB_RUN_NUMBER}" DMRTEST_rfoundry_dm32.bin SHA256SUMS dmr-filter-test-v0.5.10-r2.patch LICENSE \
             --target "$GITHUB_SHA" --prerelease --latest=false --title "DM-32UV DMR receive filter TEST build, based on v0.5.10" --notes-file ../notes.md
