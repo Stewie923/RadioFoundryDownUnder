@@ -1,0 +1,26 @@
+diff --git a/drivers/rf/fd6818/fd6818_setup_b.c b/drivers/rf/fd6818/fd6818_setup_b.c
+index 228fe025..655beaff 100644
+--- a/drivers/rf/fd6818/fd6818_setup_b.c
++++ b/drivers/rf/fd6818/fd6818_setup_b.c
+@@ -105,7 +105,7 @@ static bool band_words(uint32_t freq_10hz, uint16_t *r1a, uint16_t *r40)
+ 
+ const fd6818_variant_t fd6818_variant_b = { SETUP_B(fm_table, dmr_table, 0x3048u) };
+ // Set-up B paired with the 6943 modem needs the wider digital filter for P25 reception.
+-const fd6818_variant_t fd6818_variant_b_dmr6943 = { SETUP_B(fm_table, dmr_table_6943, 0x3028u) };
++const fd6818_variant_t fd6818_variant_b_dmr6943 = { SETUP_B(fm_table, dmr_table_6943, 0x3048u) };
+ const fd6818_variant_t fd6818_variant_b_dmr_b2f8 = {
+ 	SETUP_B(fm_gated, dmr_table_b2f8, 0x3048u), .am = am_b2f8, .am_n = TBL_N(am_b2f8)
+ };
+diff --git a/tests/host/fd6818Test.c b/tests/host/fd6818Test.c
+index d9afef97..0adae1d6 100644
+--- a/tests/host/fd6818Test.c
++++ b/tests/host/fd6818Test.c
+@@ -837,7 +837,7 @@ static void test_detect(void)
+ 	CHECK(chip.regs[FD6818_REG_BANDWIDTH] == 0x4048u);
+ 	CHECK(detect(b, NULL, 0) == 1 && det_dev.variant == b);
+ 	fd6818_set_bandwidth(&det_dev, det_dev.variant->bw_dmr);
+-	CHECK(chip.regs[FD6818_REG_BANDWIDTH] == 0x3028u);
++	CHECK(chip.regs[FD6818_REG_BANDWIDTH] == 0x3048u);
+ 	CHECK(b->bw_fm_12k5 == 0x3048u);
+ 	CHECK(fd6818_variant_b.bw_dmr == 0x3048u && fd6818_variant_b_dmr_b2f8.bw_dmr == 0x3048u);
+ 	CHECK(detect(NULL, NULL, 0) == 2 && det_dev.variant == a && chip.regs[FD6818_REG_STATE] != FD6818_STATE_TX);
