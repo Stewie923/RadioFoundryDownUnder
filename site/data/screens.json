@@ -92,6 +92,12 @@
     "P25_DISCOVERY"
    ]
   },
+  "p25_roam_home": {
+   "group": "home",
+   "needs": [
+    "P25_DISCOVERY"
+   ]
+  },
   "p25_roam_neighbors": {
    "group": "tools",
    "needs": [
