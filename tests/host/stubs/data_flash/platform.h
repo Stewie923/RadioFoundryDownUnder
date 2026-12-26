@@ -26,6 +26,7 @@ bool stm32_spi_xfer(SPI_TypeDef *spi, const uint8_t *tx, uint8_t *rx, uint32_t l
 typedef struct {
 	uint8_t cs_pin;
 	uint32_t write_floor;
+	uint32_t write_ceiling;
 	const hal_flash_map_t *map;
 } hrc_flash_cfg_t;
 extern hal_flash_t hrc_flash_spi0;
