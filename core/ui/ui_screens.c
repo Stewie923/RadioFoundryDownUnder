@@ -1253,7 +1253,7 @@ const char *ui_p25_contact_name(uint32_t id, bool group)
 #endif
 	unsigned slot = group ? 1u : 0u;
 #if CONFIG_P25_HOME_LAYOUTS
-	// Keep the displayed groups cached across Home redraws, including a new live group.
+	// Keep up to three history groups and the live group cached across Home redraws.
 	static unsigned next_group = 1;
 	if (group) {
 		unsigned slots = sizeof cached / sizeof cached[0];
@@ -3363,7 +3363,7 @@ static void __attribute__((noinline)) p25_home_calls(const radio_view_t *v, cons
 		y += L->tiny->h + 2;
 	}
 	const radio_p25_heard_t *recent = v->p25_history.recent;
-	bool any = recent[0].tg && (recent[0].tg != live || recent[1].tg);
+	bool any = recent[0].tg != 0;
 	if (y + L->tiny->h > bottom || (!any && live))
 		return;
 	p25_home_text(L->tiny, x, y, room, any ? TR(HOME_P25_LAST_HEARD, "Last heard") :
@@ -3372,8 +3372,6 @@ static void __attribute__((noinline)) p25_home_calls(const radio_view_t *v, cons
 	int focus_height = L->large->h + L->tiny->h + 4;
 	bool focus = featured && !live && y + focus_height + 2 * row <= bottom;
 	for (unsigned i = 0; i < RADIO_P25_HISTORY_LEN && recent[i].tg; i++) {
-		if (recent[i].tg == live)
-			continue;
 		int line_height = focus ? focus_height : row;
 		if (y + line_height > bottom)
 			break;

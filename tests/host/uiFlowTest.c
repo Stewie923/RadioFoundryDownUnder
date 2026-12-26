@@ -3171,9 +3171,9 @@ static int check_p25_roam_screen(void)
 			     err, sizeof err) ||
 		    !sim_run("p25t:2 p25site:ABC,253,247,ABCDE,123 expect:shows=Cabbage_Tree_Mtn expect:shows=HOLD "
 			     "ctx expect:hides=HOLD expect:shows=Last_heard expect:shows=Main_Ops "
-			     "p25t:3 p25rx:9991234,1999 expect:shows=On_air expect:shows=TG_1999 p25rxend "
+			     "p25t:3 p25rx:9991234,201 expect:shows=On_air expect:shows=Last_heard p25rxend "
 			     "p25t:3 p25rx:9991234,8 p25rxend p25t:2 wait:8000 "
-			     "expect:shows=Main_Ops expect:shows=TG_1999 expect:shows=Regional", err, sizeof err) ||
+			     "expect:shows=Main_Ops expect:shows=Regional", err, sizeof err) ||
 		    !sim_run("ok 8 8 expect:screen=p25-roam ok back back back expect:screen=home "
 			     "expect:hides=Roam expect:hides=HOLD", err, sizeof err) ||
 		    sim_view()->p25_roaming || sim_view()->ch.mode != original.mode ||

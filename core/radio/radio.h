@@ -539,17 +539,14 @@ static inline uint16_t radio_p25_played_group(const radio_p25_view_t *p)
 	return (p->flags & mask) == RADIO_P25_PLAYED && p->dst <= UINT16_MAX ? (uint16_t)p->dst : 0;
 }
 
-// End the preceding group on silence or a change of destination. A repeat refreshes its position and age.
+// Record the preceding transmission on silence or a change of destination.
 static inline bool radio_p25_history_update(radio_p25_history_t *h, uint16_t tg, uint32_t now_ms)
 {
 	uint16_t prev = h->active_tg;
 	h->active_tg = tg;
 	if (prev == 0 || prev == tg)
 		return false;
-	unsigned i = 0;
-	while (i < RADIO_P25_HISTORY_LEN - 1 && h->recent[i].tg != prev)
-		i++;
-	for (; i > 0; i--)
+	for (unsigned i = RADIO_P25_HISTORY_LEN - 1; i > 0; i--)
 		h->recent[i] = h->recent[i - 1];
 	h->recent[0] = (radio_p25_heard_t){ .ended_ms = now_ms, .tg = prev };
 	return true;

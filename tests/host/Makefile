@@ -2694,7 +2694,7 @@ uiSimCustomTools: uiSim.c $(UIDEPS) $(CJK)
 uiFlowTestCustomTools: uiFlowTest.c $(UIDEPS)
 	$(CC) $(UIFLAGS) -DCONFIG_PAGER_TRIGGER=1 -DCONFIG_SMARTSCAN=1 -DCONFIG_SYSTEM_STATS=1 -DCONFIG_ACARS=1 -DCONFIG_AM_RX=1 -DCONFIG_WATERFALL=1 -DCONFIG_AIR_RAW=1 -DCONFIG_PAGER_TX=1 -DCONFIG_POCSAG=1 -DCONFIG_P25=1 -DCONFIG_P25_TRUNK=1 -DCONFIG_P25_DISCOVERY=1 -DCONFIG_SATELLITE_TLE=1 -o $@ uiFlowTest.c $(UIAPP) -lz
 
-P25_HOME_HISTORY_DEMO = p25rx:9991234,201 p25rxend wait:34000 p25rx:9991234,1999 p25rxend wait:8000 p25rx:9991234,8 p25rxend wait:8000 expect:shows=Last_heard expect:shows=Main_Ops expect:shows=TG_1999 expect:shows=Regional
+P25_HOME_HISTORY_DEMO = p25rx:9991234,201 p25rxend wait:34000 p25rx:9991234,1999 p25rxend wait:8000 p25rx:9991234,201 p25rxend wait:8000 expect:shows=Last_heard expect:shows=Main_Ops expect:shows=TG_1999
 
 ui-gallery-custom-tools: uiSimCustomTools
 	./uiSimCustomTools --geom 240x320i10x5 --map K --script 'ok 7 8 up ok expect:shows=Top_knob expect:focus=Top_knob' --out $(ROOT)/docs/ux/screens/240x320i10x5/settings_top_knob.png

@@ -10503,15 +10503,17 @@ static void test_p25_trunk(void)
 	CHECK(sm.view.p25_history.recent[0].tg == 201 && sm.view.p25_history.recent[0].ended_ms != 0);
 	CHECK(!sm.view.p25_history.active_tg && !sm.view.p25_history.recent[1].tg);
 
-	// Four distinct groups evict the oldest; a repeat moves to the top and refreshes the timestamp.
+	// Repeated transmissions get independent rows; continuous audio adds none.
 	radio_p25_history_t history = sm.view.p25_history;
-	const uint16_t groups[] = { 202, 203, 202, 204 };
+	const uint16_t groups[] = { 202, 203, 203, 203 };
 	for (unsigned i = 0; i < sizeof groups / sizeof groups[0]; i++) {
 		CHECK(!radio_p25_history_update(&history, groups[i], i * 1000u));
+		CHECK(!radio_p25_history_update(&history, groups[i], i * 1000u + 250u));
 		CHECK(radio_p25_history_update(&history, 0, i * 1000u + 500u));
 	}
-	CHECK(history.recent[0].tg == 204 && history.recent[1].tg == 202 && history.recent[2].tg == 203);
-	CHECK(history.recent[1].ended_ms == 2500u);
+	CHECK(history.recent[0].tg == 203 && history.recent[1].tg == 203 && history.recent[2].tg == 203);
+	CHECK(history.recent[0].ended_ms == 3500u && history.recent[1].ended_ms == 2500u &&
+	      history.recent[2].ended_ms == 1500u);
 	radio_p25_view_t call = { .flags = RADIO_P25_PLAYED, .dst = 209 };
 	CHECK(radio_p25_played_group(&call) == 209);
 	call.flags |= RADIO_P25_UNIT;

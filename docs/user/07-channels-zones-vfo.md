@@ -406,8 +406,8 @@ through the layouts. The radio saves your choice when you change it.
 - **Site focus** puts the detected NAC, RFSS, and Site ID first and shows signal strength of the control or
   voice channel. It keeps a compact talkgroup history below.
 
-**Last heard** shows up to three distinct talkgroups and how long ago each call ended. The radio shows the saved
-group name or the talkgroup ID when a name is unavailable. **On air** identifies the group currently playing.
+**Last heard** shows the last three group transmissions and how long ago each ended. Repeated transmissions on
+the same group get separate rows. The radio shows the saved group name or the talkgroup ID when a name is unavailable. **On air** identifies the group currently playing.
 P25T Roam keeps the history when it switches sites.
 
 ![Call focus on P25T Home](../ux/screens/240x320i10x5/p25_home_call.png)
