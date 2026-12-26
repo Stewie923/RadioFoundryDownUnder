@@ -401,11 +401,14 @@ The hold clears when you change channels or restart the radio.
 On a large color portrait display, choose **Settings > Display > P25T Home layout**. Press **OK** to cycle
 through the layouts. The radio saves your choice when you change it.
 
-- **Classic** keeps the original layout and is the default.
-- **Call focus** gives the talkgroup and caller more room. When a call ends, **Last heard** shows the last
-  call the radio played on the channel and how long ago it ended.
+- **Classic** is the default and shows a compact talkgroup history.
+- **Call focus** gives the latest talkgroup more room.
 - **Site focus** puts the detected NAC, RFSS, and Site ID first and shows signal strength of the control or
-  voice channel. It keeps a smaller call card below.
+  voice channel. It keeps a compact talkgroup history below.
+
+**Last heard** shows up to three distinct talkgroups and how long ago each call ended. The radio shows the saved
+group name or the talkgroup ID when a name is unavailable. **On air** identifies the group currently playing.
+P25T Roam keeps the history when it switches sites.
 
 ![Call focus on P25T Home](../ux/screens/240x320i10x5/p25_home_call.png)
 ![Site focus on P25T Home](../ux/screens/240x320i10x5/p25_home_site.png)

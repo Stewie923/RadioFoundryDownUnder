@@ -1611,7 +1611,7 @@ static void sim_roaming(bool on)
 		view.p25_hold_available = false;
 		view.p25_hold_tg = view.p25_recent_tg = 0;
 #if CONFIG_P25_HOME_LAYOUTS
-		view.p25_last.ended_ms = view.p25_last.dst = 0;
+		view.p25_history = (radio_p25_history_t){0};
 #endif
 		view.state = RS_IDLE;
 	}
@@ -4520,10 +4520,8 @@ static bool run_token(char *t, char *err, size_t len)
 		     || view.p25_roaming
 #endif
 		    ) && (view.p25.flags & RADIO_P25_PLAYED)) {
-			view.p25_last.src = view.p25.src;
-			view.p25_last.dst = view.p25.dst;
-			view.p25_last.ended_ms = now_ms;
-			view.p25_last.unit = (view.p25.flags & RADIO_P25_UNIT) != 0;
+			radio_p25_history_update(&view.p25_history, radio_p25_played_group(&view.p25), now_ms);
+			radio_p25_history_update(&view.p25_history, 0, now_ms);
 		}
 #endif
 		view.p25.flags &= (uint8_t)~(RADIO_P25_RX | RADIO_P25_PLAYED | RADIO_P25_ENC);

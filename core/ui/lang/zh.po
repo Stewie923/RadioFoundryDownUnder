@@ -6890,14 +6890,14 @@ msgid "Site ID"
 msgstr "站点"
 
 #: core/ui/ui_screens.c
+msgctxt "HOME_P25_ON_AIR"
+msgid "On air"
+msgstr "空中发射"
+
+#: core/ui/ui_screens.c
 msgctxt "HOME_P25_LAST_HEARD"
 msgid "Last heard"
 msgstr "上次通话"
-
-#: core/ui/ui_screens.c
-msgctxt "HOME_P25_IDENTIFYING"
-msgid "Identifying call"
-msgstr "正在识别通话"
 
 #: core/ui/ui_screens.c
 msgctxt "HOME_P25_VOICE_CHANNEL"

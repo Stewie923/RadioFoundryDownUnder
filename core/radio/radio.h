@@ -521,6 +521,41 @@ void radio_req_acars_clear(void);
 bool radio_acars_message(uint16_t index, bool by_id, acars_message_t *out);
 #endif
 
+#if CONFIG_P25_HOME_LAYOUTS
+#define RADIO_P25_HISTORY_LEN 3
+typedef struct {
+	uint32_t ended_ms;
+	uint16_t tg;
+} radio_p25_heard_t;
+
+typedef struct {
+	radio_p25_heard_t recent[RADIO_P25_HISTORY_LEN];
+	uint16_t active_tg;
+} radio_p25_history_t;
+
+static inline uint16_t radio_p25_played_group(const radio_p25_view_t *p)
+{
+	const unsigned mask = RADIO_P25_PLAYED | RADIO_P25_ENC | RADIO_P25_UNIT;
+	return (p->flags & mask) == RADIO_P25_PLAYED && p->dst <= UINT16_MAX ? (uint16_t)p->dst : 0;
+}
+
+// End the preceding group on silence or a change of destination. A repeat refreshes its position and age.
+static inline bool radio_p25_history_update(radio_p25_history_t *h, uint16_t tg, uint32_t now_ms)
+{
+	uint16_t prev = h->active_tg;
+	h->active_tg = tg;
+	if (prev == 0 || prev == tg)
+		return false;
+	unsigned i = 0;
+	while (i < RADIO_P25_HISTORY_LEN - 1 && h->recent[i].tg != prev)
+		i++;
+	for (; i > 0; i--)
+		h->recent[i] = h->recent[i - 1];
+	h->recent[0] = (radio_p25_heard_t){ .ended_ms = now_ms, .tg = prev };
+	return true;
+}
+#endif
+
 #define RADIO_LED_GREEN		0x01u	// radio_view_t.leds
 #define RADIO_LED_RED		0x02u
 #define RADIO_LED_BLUE		0x04u	// CAP_LED_RGB
@@ -643,11 +678,7 @@ typedef struct {
 #endif
 	radio_p25_view_t p25;	// current P25 call and engine state
 #if CONFIG_P25_HOME_LAYOUTS
-	struct {
-		uint32_t src, dst;
-		uint32_t ended_ms;
-		bool unit;
-	} p25_last;
+	radio_p25_history_t p25_history;
 #endif
 #endif
 #if CONFIG_NXDN

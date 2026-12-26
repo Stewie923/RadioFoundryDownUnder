@@ -164,11 +164,16 @@ static uint32_t age_unit(uint32_t ms, char *unit)
 	return s / 86400u;
 }
 
-void sb_age_long(sbuf_t *b, uint32_t ms)
+void sb_age_short(sbuf_t *b, uint32_t ms)
 {
 	char unit;
 	sb_u32(b, age_unit(ms, &unit), 1);
 	sb_chr(b, unit);
+}
+
+void sb_age_long(sbuf_t *b, uint32_t ms)
+{
+	sb_age_short(b, ms);
 	sb_str(b, TR(PART_AGO, " ago"));
 }
 

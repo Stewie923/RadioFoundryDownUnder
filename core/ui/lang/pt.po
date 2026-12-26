@@ -4227,6 +4227,11 @@ msgctxt "SIG_VALUE_SPEAKER"
 msgid "Speaker"
 msgstr "Alto-falante"
 
+#: core/ui/ui_screens.c
+msgctxt "HOME_P25_ON_AIR"
+msgid "On air"
+msgstr "No ar"
+
 #: core/ui/ui_menus.c
 msgctxt "SIG_VALUE_ON_AIR"
 msgid "On air"

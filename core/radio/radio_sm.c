@@ -7650,15 +7650,7 @@ static bool air_poll(radio_sm_t *sm, uint32_t now_ms)
 	    || v->p25_roaming
 #endif
 	   ) {
-		if (v->p25.flags & RADIO_P25_PLAYED) {
-			v->p25_last.src = v->p25.src;
-			v->p25_last.dst = v->p25.dst;
-			v->p25_last.unit = (v->p25.flags & RADIO_P25_UNIT) != 0;
-			v->p25_last.ended_ms = 0;
-		} else if (v->p25_last.dst && !v->p25_last.ended_ms) {
-			v->p25_last.ended_ms = now_ms != 0 ? now_ms : 1;
-			updated = true;
-		}
+		updated |= radio_p25_history_update(&v->p25_history, radio_p25_played_group(&v->p25), now_ms);
 	}
 #else
 	(void)now_ms;
@@ -7809,7 +7801,10 @@ static void air_stop(radio_sm_t *sm)
 	sm->view.p25.trunk = RADIO_P25_TRUNK_OFF;
 #endif
 #if CONFIG_P25_HOME_LAYOUTS
-	sm->view.p25_last.ended_ms = sm->view.p25_last.dst = 0;
+#if CONFIG_P25_DISCOVERY
+	if (!sm->view.p25_roaming)
+#endif
+		sm->view.p25_history = (radio_p25_history_t){0};
 #endif
 #if CONFIG_NXDN
 	sm->view.nxdn.flags &= (uint8_t)~(RADIO_NXDN_ON | RADIO_NXDN_RX | RADIO_NXDN_PLAYED);
@@ -11089,9 +11084,13 @@ static bool discovery_tune(radio_sm_t *sm, uint32_t now)
 	       board.radio->rx(st.hz, RADIO_BW_12K5, &none);
 }
 
-static void discovery_stop_audio(radio_sm_t *sm)
+static void discovery_stop_audio(radio_sm_t *sm, uint32_t now)
 {
+	(void)now;
 	if (sm->view.discovery_listening) {
+#if CONFIG_P25_HOME_LAYOUTS
+		radio_p25_history_update(&sm->view.p25_history, 0, now);
+#endif
 		air_stop(sm);
 		sm->view.discovery_listening = false;
 		sm->view.state = RS_IDLE;
@@ -11101,9 +11100,12 @@ static void discovery_stop_audio(radio_sm_t *sm)
 
 static void discovery_leave(radio_sm_t *sm, uint32_t now)
 {
-	discovery_stop_audio(sm);
+	discovery_stop_audio(sm, now);
 	sm->view.discovery_listen_failed = false;
 	sm->view.p25_roaming = false;
+#if CONFIG_P25_HOME_LAYOUTS
+	sm->view.p25_history = (radio_p25_history_t){0};
+#endif
 	sm->view.p25_hold_tg = sm->view.p25_recent_tg = 0;
 	p25_discovery_stop();
 	sm->discovery_open = sm->discovery_held = sm->discovery_exit = false;
@@ -11192,7 +11194,7 @@ static void discovery_listen(radio_sm_t *sm, unsigned index, uint32_t now)
 
 static void roam_restart_scan(radio_sm_t *sm, uint32_t now)
 {
-	discovery_stop_audio(sm);
+	discovery_stop_audio(sm, now);
 	p25_discovery_stop();
 	if (!discovery_sweep_begin(sm->roam_start, sm->roam_end) || !discovery_tune(sm, now))
 		p25_discovery_fail();
@@ -11767,7 +11769,7 @@ void radio_sm_request(radio_sm_t *sm, const radio_req_t *req, uint32_t now_ms)
 		if (req->arg) discovery_enter(sm, req->arg, req->arg2, now_ms);
 		else if (sm->discovery_held) {
 			if (sm->ptt) {
-				discovery_stop_audio(sm);
+				discovery_stop_audio(sm, now_ms);
 				p25_discovery_cancel();
 				sm->discovery_exit = true;
 				changed(sm);

@@ -441,9 +441,12 @@ Classic is the default. The expanded layouts share the same receive state. Call 
 puts detected NAC, RFSS, and Site ID first and adds a signal meter. The values remain tied to the control channel
 during a voice call. Unknown site details show dashes.
 
-A call that played remains visible as Last heard with its age when reception ends. The radio discards it when the
-channel's P25 receiver stops. Encrypted or filtered calls do not replace the last played call. Home uses Classic
-when it needs to show a transmit, registration, or request state, or when large text or dual watch is active.
+Home shows the three most recently played distinct group calls and the time since each ended. It uses the codeplug
+group name or the talkgroup ID when no name is saved. A repeated group moves to the top when its call ends.
+A playing group appears under On air and is omitted from the history while it plays. Private, encrypted, and
+filtered calls do not enter the history. The history resets when the channel's P25 receiver stops or the Roam
+session ends. Roam keeps the history through site changes and reacquisition. Home uses Classic to show transmit,
+registration, and request states. Large text and dual watch use their own displays.
 The debug link's storage view reports the saved choice as settings.p25_home_layout.
 
 ## 8. Bench tools

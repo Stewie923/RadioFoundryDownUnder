@@ -6888,14 +6888,14 @@ msgid "Site ID"
 msgstr "Sitio"
 
 #: core/ui/ui_screens.c
+msgctxt "HOME_P25_ON_AIR"
+msgid "On air"
+msgstr "En el aire"
+
+#: core/ui/ui_screens.c
 msgctxt "HOME_P25_LAST_HEARD"
 msgid "Last heard"
 msgstr "Última llamada"
-
-#: core/ui/ui_screens.c
-msgctxt "HOME_P25_IDENTIFYING"
-msgid "Identifying call"
-msgstr "Identificando llamada"
 
 #: core/ui/ui_screens.c
 msgctxt "HOME_P25_VOICE_CHANNEL"

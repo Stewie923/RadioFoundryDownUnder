@@ -417,7 +417,7 @@ static const flow_t flows[] = {
 	{ "P25 private contacts override the database", "dlmode:p25", "p25rx:9991234,7",
 	  "shows=Q1ABC hides=DB_Unit", 0, false },
 #endif
-	{ "P25 home: the caller", "dlmode:p25", "p25rx:3101234,7", "screen=home shows=ID_3101234 shows=TG_7", 0, false },
+	{ "P25 home: the caller", "dlmode:p25", "p25rx:3101234,7", "screen=home shows=TG_7", 0, false },
 	{ "P25 home: a unit call", "dlmode:p25", "p25rx:3101234,3105555,u", "shows=Private_to_3105555", 0, false },
 	{ "P25 home: encrypted", "dlmode:p25", "p25rx:3101234,7,e", "shows=Encrypted:_not_played hides=ID_3101234", 0,
 	  false },
@@ -440,17 +440,17 @@ static const flow_t flows[] = {
 	{ "P25T Classic shows the numeric held group when no contact matches", "p25t:3,7632 p25rx:9991234,7632 p25rxend",
 	  "ctx", "screen=home shows=HOLD shows=7632", 1, false },
 	{ "P25 trunked home: a named group call", "p25t:3,91", "p25rx:3101234,91",
-	  "screen=home shows=ID_3101234 shows=World hides=TG_91", 0, false },
+	  "screen=home shows=World hides=TG_91", 0, false },
 #if CONFIG_DMR
 	{ "P25T uses the ID database for an unlisted caller", "p25t:3,91", "p25rx:9998800,91",
-	  "shows=DB_Unit shows=World", 0, false },
+	  "shows=World", 0, false },
 #endif
 	{ "P25T names the transmitting unit and destination group", "p25t:3,91", "p25rx:9991234,91",
-	  "screen=home shows=Q1ABC shows=World hides=ID_9991234", 0, false },
+	  "screen=home shows=World hides=ID_9991234", 0, false },
 	{ "P25T ignores group contacts when naming the caller", "p25t:3,7", "p25rx:91,7",
-	  "screen=home shows=ID_91 shows=TG_7 hides=World", 0, false },
+	  "screen=home shows=TG_7 hides=World", 0, false },
 	{ "P25 trunked home: an unnamed group call", "p25t:3,7", "p25rx:3101234,7",
-	  "screen=home shows=ID_3101234 shows=TG_7", 0, false },
+	  "screen=home shows=TG_7", 0, false },
 	{ "P25 trunked home: a private ID matching a group stays numeric", "p25t:3,91", "p25rx:3101234,91,u",
 	  "screen=home shows=Private_to_91 hides=World", 0, false },
 	{ "P25T shows the heard NAC and RFSS-site pair", "p25t:2 p25site:2D2,2,106", "",
@@ -3170,7 +3170,10 @@ static int check_p25_roam_screen(void)
 		    !sim_run(layout == 0 ? "expect:hides=253-248" : "expect:hides=248 expect:shows=Last_heard",
 			     err, sizeof err) ||
 		    !sim_run("p25t:2 p25site:ABC,253,247,ABCDE,123 expect:shows=Cabbage_Tree_Mtn expect:shows=HOLD "
-			     "ctx expect:hides=HOLD", err, sizeof err) ||
+			     "ctx expect:hides=HOLD expect:shows=Last_heard expect:shows=Main_Ops "
+			     "p25t:3 p25rx:9991234,1999 expect:shows=On_air expect:shows=TG_1999 p25rxend "
+			     "p25t:3 p25rx:9991234,8 p25rxend p25t:2 wait:8000 "
+			     "expect:shows=Main_Ops expect:shows=TG_1999 expect:shows=Regional", err, sizeof err) ||
 		    !sim_run("ok 8 8 expect:screen=p25-roam ok back back back expect:screen=home "
 			     "expect:hides=Roam expect:hides=HOLD", err, sizeof err) ||
 		    sim_view()->p25_roaming || sim_view()->ch.mode != original.mode ||
@@ -3194,13 +3197,16 @@ static int check_p25_home_layouts(void)
 	if (!sim_run(setup, err, sizeof err) ||
 	    !sim_run("expect:shows=Heard_NAC expect:hides=Detected_site", err, sizeof err) ||
 	    !sim_run("ok 7 2 up up expect:shows=Classic ok back back back", err, sizeof err) ||
-	    !sim_run("expect:screen=home expect:shows=Cabbage_Tree_Mtn expect:hides=Detected_site expect:shows=Main_Ops expect:shows=Q1ABC",
+	    !sim_run("expect:screen=home expect:shows=Cabbage_Tree_Mtn expect:hides=Detected_site expect:shows=Main_Ops expect:shows=On_air expect:hides=Q1ABC",
 		     err, sizeof err) ||
-	    !sim_run("p25rxend p25t:2,201 p25site:ABC,253,247,ABCDE,123 wait:17000 expect:shows=Last_heard expect:shows=ago expect:shows=--_TSBK/s p25rate:40 expect:shows=40_TSBK/s expect:shows=Cabbage_Tree_Mtn",
+	    !sim_run("p25rxend wait:40000 p25rx:9991234,1999 p25rxend wait:8000 p25rx:9991234,8 p25rxend "
+		     "p25t:2,201 p25site:ABC,253,247,ABCDE,123 wait:17000 expect:shows=Last_heard expect:shows=ago "
+		     "expect:shows=Regional expect:shows=TG_1999 expect:shows=Main_Ops "
+		     "expect:shows=--_TSBK/s p25rate:40 expect:shows=40_TSBK/s expect:shows=Cabbage_Tree_Mtn",
 		     err, sizeof err) ||
 	    !sim_run("ok 7 2 up up ok back back back reboot", err, sizeof err) ||
 	    !sim_run(setup, err, sizeof err) ||
-	    !sim_run("expect:shows=Cabbage_Tree_Mtn expect:hides=Detected_site expect:shows=Voice_channel expect:shows=Receiving expect:hides=TSBK/s",
+	    !sim_run("expect:shows=Cabbage_Tree_Mtn expect:hides=Detected_site expect:shows=Voice_channel expect:shows=On_air expect:hides=TSBK/s",
 		     err, sizeof err) ||
 	    ui_svc_setting_get(UI_SET_P25_HOME_LAYOUT) != UI_P25_HOME_SITE ||
 	    !sim_run("p25site:ABC,253,247,ABCDE,124 expect:shows=Detected_site expect:hides=Cabbage_Tree_Mtn", err, sizeof err) ||

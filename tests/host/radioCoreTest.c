@@ -10500,8 +10500,24 @@ static void test_p25_trunk(void)
 	CHECK(fair[0].begins == 0 && fair[0].keyed_violations == 0);
 
 #if CONFIG_P25_HOME_LAYOUTS
-	CHECK(sm.view.p25_last.src == 1001 && sm.view.p25_last.dst == 201 && !sm.view.p25_last.unit &&
-	      sm.view.p25_last.ended_ms != 0);
+	CHECK(sm.view.p25_history.recent[0].tg == 201 && sm.view.p25_history.recent[0].ended_ms != 0);
+	CHECK(!sm.view.p25_history.active_tg && !sm.view.p25_history.recent[1].tg);
+
+	// Four distinct groups evict the oldest; a repeat moves to the top and refreshes the timestamp.
+	radio_p25_history_t history = sm.view.p25_history;
+	const uint16_t groups[] = { 202, 203, 202, 204 };
+	for (unsigned i = 0; i < sizeof groups / sizeof groups[0]; i++) {
+		CHECK(!radio_p25_history_update(&history, groups[i], i * 1000u));
+		CHECK(radio_p25_history_update(&history, 0, i * 1000u + 500u));
+	}
+	CHECK(history.recent[0].tg == 204 && history.recent[1].tg == 202 && history.recent[2].tg == 203);
+	CHECK(history.recent[1].ended_ms == 2500u);
+	radio_p25_view_t call = { .flags = RADIO_P25_PLAYED, .dst = 209 };
+	CHECK(radio_p25_played_group(&call) == 209);
+	call.flags |= RADIO_P25_UNIT;
+	CHECK(!radio_p25_played_group(&call));
+	call.flags = RADIO_P25_PLAYED | RADIO_P25_ENC;
+	CHECK(!radio_p25_played_group(&call));
 #endif
 
 	// Another talk group's grant: heard on the control channel, not followed
@@ -10521,7 +10537,7 @@ static void test_p25_trunk(void)
 	p25t_view_text(buf, sizeof buf);
 	CHECK(strstr(buf, "p25t.refused=1\np25t.refused_tg=201\n") != NULL && strstr(buf, "p25t.follows=0\n") != NULL);
 #if CONFIG_P25_HOME_LAYOUTS
-	CHECK(!sm.view.p25_last.ended_ms && !sm.view.p25_last.dst);
+	CHECK(!sm.view.p25_history.recent[0].tg);
 #endif
 	site.grant_enc = false;
 	stored_trunk.sys.options = 0;
@@ -16736,7 +16752,7 @@ static void test_discovery(void)
 	p25_engine_tx_stop(&far_eng);
 	run(1500);
 #if CONFIG_P25_HOME_LAYOUTS
-	CHECK(sm.view.p25_last.src == 1001 && sm.view.p25_last.dst == 201 && sm.view.p25_last.ended_ms);
+	CHECK(sm.view.p25_history.recent[0].tg == 201 && sm.view.p25_history.recent[0].ended_ms);
 #endif
 	req(RREQ_P25_HOLD, 0);
 	CHECK(sm.view.p25_hold_tg == 201);
@@ -16779,7 +16795,13 @@ static void test_discovery(void)
 	run(1500);
 	req(RREQ_P25_HOLD, 0);
 	CHECK(sm.view.p25_hold_tg == 202);
+#if CONFIG_P25_HOME_LAYOUTS
+	CHECK(sm.view.p25_history.recent[0].tg == 202 && sm.view.p25_history.recent[1].tg == 201);
+#endif
 	req(RREQ_P25_DISCOVERY, 0);
+#if CONFIG_P25_HOME_LAYOUTS
+	CHECK(!sm.view.p25_history.recent[0].tg);
+#endif
 	CHECK(!sm.view.p25_roaming && !sm.discovery_held && hw.rx_hz == original && hw.tx_calls == txs);
 	CHECK(!sm.view.p25_hold_tg && !sm.view.p25_recent_tg);
 
