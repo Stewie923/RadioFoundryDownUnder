@@ -171,7 +171,7 @@ CONFIG_FONT_BIG ?= n
 # Spanish on the radio (Settings > Display > Language; core/ui/lang/es.po, docs/dev/translating.md). About 28 KB with
 # the lookup and the accented letters of every font (7.5 KB), which the first language brings; each further one adds
 # its text only (about 17 KB)
-CONFIG_LANG_ES ?= y
+CONFIG_LANG_ES ?= n
 # Italian on the radio (core/ui/lang/it.po): off by default, listed dimmed; the web flasher offers it to Italian
 # browsers. About 17 KB with Spanish on
 CONFIG_LANG_IT ?= n
