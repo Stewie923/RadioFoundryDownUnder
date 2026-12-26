@@ -114,6 +114,7 @@ function grantedPort(radio, count) {
 // from the fixture's (board data no board has yet)
 export async function openPage(hash, { radio = null, service = null, search = "", radios = null } = {}) {
 	const calls = [];
+	const session = new Map();
 	const count = (name, ret) => (...args) => { calls.push(name); return ret(...args); };
 	const port = grantedPort(radio, count);
 	const serial = { getPorts: count("serial.getPorts", async () => [port]), requestPort: count("serial.requestPort", async () => port),
@@ -134,6 +135,8 @@ export async function openPage(hash, { radio = null, service = null, search = ""
 		document: { body, head: new El("head"), documentElement: { lang: "en" }, addEventListener() {}, removeEventListener() {}, createElement: (t) => new El(t), createElementNS: (ns, t) => new El(t),
 			querySelector: () => null, getElementById: (id) => (id === "flasher" ? root : id === "i18n" ? { textContent: STRINGS } : null) },
 		location: { hash, search, pathname: "/flash/", href: `https://example.org/flash/${search}${hash}`, reload() { calls.push("reload"); } },
+		sessionStorage: { getItem: (key) => session.get(key) ?? null, setItem: (key, value) => session.set(key, value),
+			removeItem: (key) => session.delete(key) },
 		localStorage: { getItem: () => null, setItem() {}, removeItem() {} },
 		// the site's data; anything else (the build service) is only counted, with what was sent, and refused
 		fetch: async (url, init = {}) => {

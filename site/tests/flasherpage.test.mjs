@@ -237,8 +237,18 @@ const built = (r) => {
 			: url.endsWith("/image.bin") ? { size } : undefined);
 };
 
+// The fork defaults to English. Supply Spanish explicitly for tests of older multilingual presets.
+const withSpanish = (radio) => ({
+	...radio,
+	config: Object.fromEntries(Object.entries(radio.config).map(([id, on]) => [id, [...new Set([...on, "LANG_ES"])]])),
+});
+const withRadio = (radio) => (data) => ({
+	...data, radios: data.radios.map((r) => r.id === radio.id ? radio : r),
+});
+
 test("an update too big for the radio: asked again without the language packs the radio doesn't start in, and says so", async () => {
-	const r = RADIOS.find((x) => !x.variants?.length && !x.flash.second && x.flash.backend !== "none" && x.config.full.includes("LANG_ES"));
+	const r = withSpanish(RADIOS.find((x) => !x.variants?.length && !x.flash.second && x.flash.backend !== "none"
+		&& !x.unsupported?.includes("LANG_ES")));
 	const board = FB.boards[r.flash.board];
 	// the service: too big while a language pack is in, built without one
 	const asked = [];
@@ -250,8 +260,7 @@ test("an update too big for the radio: asked again without the language packs th
 		}
 		return built(r)(url);
 	};
-	// ?version= (empty) drops a version link an earlier page kept for the session
-	const p = await openPage("#update", { radio: new FakeVersionRadio(board.debuglink_names[0]), service, search: "?version=" });
+	const p = await openPage("#update", { radio: new FakeVersionRadio(board.debuglink_names[0]), service, radios: withRadio(r) });
 	await p.press("Connect", 300);
 	await p.until(new RegExp(r.name));
 	await p.press("Update", 300);
@@ -337,12 +346,13 @@ const LEFT = (() => {
 })();
 // gone: the ones that left; the record: the presets' features now, with extra and without lacks.
 // tooBig(features): bytes a build of them is over the radio's flash, or 0; builds: the service makes the others
-const updatePage = async ({ gone, extra = [], lacks = [], preset = "full", tooBig = () => 0, builds = false }) => {
-	const now = LEFT.radio.config.full.filter((n) => !gone.includes(n)).sort();
+const updatePage = async ({ gone, extra = [], lacks = [], preset = "full", tooBig = () => 0, builds = false, spanish = false }) => {
+	const base = spanish ? withSpanish(LEFT.radio) : LEFT.radio;
+	const now = base.config.full.filter((n) => !gone.includes(n)).sort();
 	const radio = new FakeVersionRadio(FB.boards[LEFT.radio.flash.board].debuglink_names[0], { preset });
 	const features = [...now.filter((n) => !lacks.includes(n)), ...extra];
-	const radios = (d) => ({ ...d, radios: d.radios.map((r) => (r.id !== LEFT.radio.id ? r
-		: { ...r, config: Object.fromEntries(Object.entries(r.config).map(([id, on]) => [id, on.filter((n) => !gone.includes(n))])) })) });
+	const radios = withRadio({ ...base, config: Object.fromEntries(
+		Object.entries(base.config).map(([id, on]) => [id, on.filter((n) => !gone.includes(n))])) });
 	const p = await openPage("#update", { radio, radios, service: (url, init) => {
 		if (url.includes("builds/match")) return { features, from_update: false };
 		const over = init.method === "POST" && url.endsWith("/builds") ? tooBig(JSON.parse(init.body).features) : 0;
@@ -456,10 +466,9 @@ test("Edit Build keeps its label and the changes, and Undo Changes is there only
 });
 
 test("Undo Changes after an edited build that left a language out: the radio's own build keeps the language", async () => {
-	const full = LEFT.radio.config.full, own = full.filter((n) => /^LANG_/.test(n));
-	assert.ok(own.length && own.some((n) => LEFT.radio.config.amateur.includes(n)), "a language in both presets");
+	const full = withSpanish(LEFT.radio).config.full;
 	// only the edited build is too big with its languages
-	const { p } = await updatePage({ gone: [], builds: true, tooBig: (on) => (on.length < full.length && own.some((n) => on.includes(n)) ? 30000 : 0) });
+	const { p } = await updatePage({ gone: [], builds: true, spanish: true, tooBig: (on) => (on.length < full.length && on.includes("LANG_ES") ? 30000 : 0) });
 	await p.press("Edit Build", 300);
 	await p.press("For amateur radio", 100);
 	await p.press("Build Firmware", 600);
@@ -513,12 +522,11 @@ test("a custom build too big for the radio opens in Edit Build with its own feat
 });
 
 test("a preset with a language too big for the radio: only the languages nobody uses go by themselves", async () => {
-	const pack = "LANG_IT", own = LEFT.radio.config.full.filter((n) => /^LANG_/.test(n));
-	assert.ok(own.length, "a radio with a language in Full");
-	const first = [...LEFT.radio.config.full, pack].sort(), less = first.filter((n) => !own.includes(n));
+	const pack = "LANG_IT";
+	const first = [...withSpanish(LEFT.radio).config.full, pack].sort(), less = first.filter((n) => n !== "LANG_ES");
 	for (const fits of [true, false]) {
-		const { p } = await updatePage({ gone: [], extra: [pack], preset: "custom", builds: true,
-			tooBig: (on) => (own.some((n) => on.includes(n)) ? 30000 : fits ? 0 : 18132) });
+		const { p } = await updatePage({ gone: [], extra: [pack], preset: "custom", builds: true, spanish: true,
+			tooBig: (on) => (on.includes("LANG_ES") ? 30000 : fits ? 0 : 18132) });
 		assert.match(p.text(), /Full \(Italian\)/);
 		await p.press("Update", 600);
 		assert.deepEqual(allSent(p), [first, less]);
