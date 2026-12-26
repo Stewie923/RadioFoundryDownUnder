@@ -322,7 +322,7 @@ The modem is the HR_C7000's, so the slot engine, the interrupt glue and the PCM 
 
 Voice-access slot polarity: this board kept the driver's old default of `HRC7000_RX_NEXT_SLOT_XOR` = 1 and played every DMR
 call silent (2026-10-22, bench speech: `voice.rx_peak` 6 with 1, 32768 with 0), every other counter clean. The board
-config sets 0 now, the driver's default ([gotchas.md](gotchas.md) 14.16, [modem-hrc7000.md](modem-hrc7000.md) 5.3).
+config sets 0 now, the driver's default ([gotchas](gotchas/14-sfr.md) 14.16, [modem-hrc7000.md](modem-hrc7000.md) 5.3).
 
 ### 5.7 FD6818 register fields
 
@@ -687,7 +687,8 @@ slots, RF TX and RX) have vectors as on the DM-32UV. The I2C, SPI, ADC and DAC b
 
 ### 9.4 Power, backlight, LEDs
 
-PTA17 is the power latch, PTB9 the power key (polarity unverified; RadioFoundry takes the level at start-up as "on"). The backlight
+PTA17 is the power latch, PTB9 the volume knob's power switch (polarity unverified; RadioFoundry takes the level at start-up as "on", and the
+diagnostics page shows the level as `sw`). The backlight
 is on PTA15. PTA15 is also the SoC's PWM0 output (as on the DM-32UV), so RadioFoundry dims it
 with PWM0 for the brightness setting (unverified until seen on the radio). LEDs: PTB0 green, PTB1 red (measured). The panel's top LED is red while transmitting, green while
 receiving and orange flashing while scanning.

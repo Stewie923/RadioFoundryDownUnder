@@ -45,11 +45,11 @@ jobs:
         run: |
           set -euo pipefail
           # Down Under tags use a different version scheme from the firmware's calendar label.
-          common=(BOARD=dm32 RELEASE= -j"$(nproc)"
+          common=(BOARD=dm32 RELEASE= CONFIG_LANG_ES=n -j"$(nproc)"
             CONFIG_POCSAG=y CONFIG_PAGER_TRIGGER=y CONFIG_P25_DISCOVERY=y CONFIG_BENCH_DIAG=y CONFIG_PAGER_TX=y
             CONFIG_WATERFALL=y CONFIG_SYSTEM_STATS=y CONFIG_SMARTSCAN=y)
           regular=(BUILD=build/dm32 CONFIG_YSF=n CONFIG_ACARS=y)
-          ysf=(BUILD=build/dm32-ysf CONFIG_YSF=y CONFIG_LANG_ES=n CONFIG_ACARS=n CONFIG_SNMP=y CONFIG_NET_WEBCTL=y)
+          ysf=(BUILD=build/dm32-ysf CONFIG_YSF=y CONFIG_ACARS=n CONFIG_SNMP=y CONFIG_NET_WEBCTL=y)
           $RUN make "${common[@]}" "${regular[@]}"
           $RUN make "${common[@]}" "${ysf[@]}" all stack-check
           $RUN make -s "${common[@]}" "${regular[@]}" print-config > build/dm32/release-config
@@ -64,7 +64,7 @@ jobs:
           RUN: ${{ steps.arm.outputs.run }}
         run: |
           set -euo pipefail
-          rt3s=(BOARD=mduv380 RELEASE= BUILD=build/rt3s -j"$(nproc)"
+          rt3s=(BOARD=mduv380 RELEASE= CONFIG_LANG_ES=n BUILD=build/rt3s -j"$(nproc)"
             CONFIG_P25=y CONFIG_P25_TRUNK=y CONFIG_YSF=y CONFIG_P25_DISCOVERY=n
             CONFIG_POCSAG=y CONFIG_PAGER_TRIGGER=n CONFIG_PAGER_TX=n
             CONFIG_HOSTLINK=y CONFIG_DEBUGLINK=y CONFIG_BENCH_DIAG=y
@@ -137,7 +137,7 @@ jobs:
             fi
             gh release create "$GITHUB_REF_NAME" "${assets[@]}" \
               --verify-tag "${release_flags[@]}" --title "RadioFoundry Down Under $GITHUB_REF_NAME" \
-              --notes "The regular Baofeng DM-32UV image includes all eight Custom Tools. The DM-32UV YSF image disables ACARS RX and Spanish display language. The 5 W Retevis RT3S image includes Pager RX, P25T, and YSF. Firmware ships without the codec. Flash at your own risk."
+              --notes "The regular Baofeng DM-32UV image includes all eight Custom Tools. The DM-32UV YSF image disables ACARS RX. Spanish display language is off in all three builds. The 5 W Retevis RT3S image includes Pager RX, P25T, and YSF. Firmware ships without the codec. Flash at your own risk."
           fi
 
   refresh-pages:
