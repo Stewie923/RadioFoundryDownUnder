@@ -839,7 +839,6 @@ static void trunk_service(p25_mem_t *m)
 {
 	static const subtone_t no_tone = { TONE_NONE, 0 };
 	p25_trunk_t *t = &m->trunk;
-	uint32_t now = hal_millis();
 
 #if P25_P2_RX
 	// An engine that failed to reopen after a Phase 2 call tries again, or the control channel stays unheard
@@ -887,6 +886,9 @@ static void trunk_service(p25_mem_t *m)
 	}
 	if (!enter(&t->in_radio, &t->in_prov))
 		return;
+	// Sample inside the guard so the provider cannot timestamp a good block later than this tick.
+	uint32_t now = hal_millis();
+
 	if (t->owed) {
 #if CONFIG_P25_TSBK_RATE
 		t->rate_active = t->rate_valid = false;
