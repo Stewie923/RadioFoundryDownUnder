@@ -144,19 +144,6 @@ _Static_assert(DM32_DMR_AF_RX_GAIN >= 0 && DM32_DMR_AF_RX_GAIN <= 0xFF, "DM32_DM
 static fd6818_t fd;
 static rfbus_3w_t fd_bus;
 static hrc7000_t modem;
-#if CONFIG_AIR
-static bool raw_tap;
-#endif
-
-static uint16_t digital_rx_bw(void)
-{
-#if CONFIG_AIR
-	if (raw_tap)
-		return fd6818_digital_bandwidth(fd.variant, true);
-#endif
-	return fd6818_dmr_bw(&fd);
-}
-
 static bool rf_b;		// the newer RF section: FD6818 set-up B (rf_detect)
 static bool rf_unlocked;	// neither set-up locked the synthesizer: no transmitting
 
@@ -428,7 +415,7 @@ static void burst_off(hrc_rfburst_wait_fn wait)
 	wait(DM32_DMR_FALL_US);	// the loop's fall as a sleep: spun here at the top priority, it took 1.3 % of the CPU from the codec
 #endif
 	pa_off();
-	fd6818_dmr_burst_at(&fd, false, digital_rx_bw(), synth_hz(rx_hz));
+	fd6818_dmr_burst_at(&fd, false, fd6818_dmr_bw(&fd), synth_hz(rx_hz));
 	lna(rx_hz, true);
 }
 
@@ -438,15 +425,6 @@ static void burst_off(hrc_rfburst_wait_fn wait)
 static const hrc_rfburst_board_t rf_board = { .on = burst_on, .off = burst_off, .off_after_us = DM32_DMR_OFF_AFTER_US };
 
 static void dmr_tx_end(void);
-
-#if CONFIG_AIR
-static void air_rf(bool raw)
-{
-	raw_tap = raw;
-	if (mode == RADIO_MODE_DMR)
-		fd6818_set_bandwidth(&fd, digital_rx_bw());
-}
-#endif
 
 // burst_off() puts the FD6818 back on the RX frequency: the slots between our bursts hear a repeater's outbound
 #if CONFIG_AIR && !defined(BOARD_EXTERNAL_DESCRIPTOR)
@@ -469,8 +447,8 @@ static void rx_profile(const air_profile_t *p)
 	air_rx = p == NULL ? FD6818_AIR_OFF : p->shape == AIR_SHAPE_C4FM ? FD6818_AIR_C4FM : FD6818_AIR_OTHER;
 	if (mode == RADIO_MODE_DMR) {
 		fd6818_set_air(&fd, air_rx);
-		if (have_rx && !transmitting && fd.bw_reg != digital_rx_bw()) {
-			fd6818_set_bandwidth(&fd, digital_rx_bw());
+		if (have_rx && !transmitting && fd.bw_reg != fd6818_dmr_bw(&fd)) {
+			fd6818_set_bandwidth(&fd, fd6818_dmr_bw(&fd));
 		}
 	}
 }
@@ -502,7 +480,7 @@ static const hal_baseband_t *tx_path(const air_profile_t *p)
 
 // air_verified: P25 (conventional and trunked) and NXDN at both rates checked both ways (hardware-dm32.md 17.3)
 #if CONFIG_AIR
-#define DMR_BOARD_RX_PROFILE	.rx_profile = rx_profile, .air_rf = air_rf,
+#define DMR_BOARD_RX_PROFILE	.rx_profile = rx_profile,
 #else
 #define DMR_BOARD_RX_PROFILE
 #endif
@@ -698,13 +676,13 @@ static bool rx_tune(uint32_t hz, radio_bw_t bw, const subtone_t *tone, bool am, 
 	lna(hz, true);
 	if (back) {
 		// Receiving already, on the transmission's filter: set-up B's burst switch doesn't write 0x43
-		if (fd.bw_reg != digital_rx_bw()) {
-			fd6818_set_bandwidth(&fd, digital_rx_bw());
+		if (fd.bw_reg != fd6818_dmr_bw(&fd)) {
+			fd6818_set_bandwidth(&fd, fd6818_dmr_bw(&fd));
 		}
 	} else if (mode == RADIO_MODE_DMR) {
 		DAC_DATA_C = dm32_dac_c(true, rf_b, hz >= UHF_FROM_HZ);
 		fd6818_set_freq(&fd, synth_hz(hz));
-		fd6818_set_bandwidth(&fd, digital_rx_bw());
+		fd6818_set_bandwidth(&fd, fd6818_dmr_bw(&fd));
 		fd6818_set_state(&fd, FD6818_STATE_RX);
 	} else {
 		fd6818_set_freq(&fd, synth_hz(hz));
@@ -832,7 +810,7 @@ static bool tx(uint32_t hz, radio_bw_t bw, uint8_t power, const subtone_t *tone)
 			hrc_pin_write(PIN_MIC_PATH, false);
 		}
 		lna(have_rx ? rx_hz : hz, true);
-		fd6818_set_bandwidth(&fd, digital_rx_bw());
+		fd6818_set_bandwidth(&fd, fd.variant->bw_dmr);
 		fd6818_set_state(&fd, FD6818_STATE_RX);
 		dmr_keyed = true;
 #if CONFIG_DMR

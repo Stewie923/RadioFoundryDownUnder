@@ -81,12 +81,6 @@ typedef struct {
 	uint16_t dc_air, dc_dmr;
 } fd6818_variant_t;
 
-static inline uint16_t fd6818_digital_bandwidth(const fd6818_variant_t *variant, bool raw)
-{
-	return raw && variant->bw_air ? variant->bw_air : variant->bw_dmr;
-}
-
-
 extern const fd6818_variant_t fd6818_variant_default;
 // Set-up B (fd6818_setup_b.c), for the parts whose synthesizer doesn't lock on the default, with two sets of DMR
 // receive words
