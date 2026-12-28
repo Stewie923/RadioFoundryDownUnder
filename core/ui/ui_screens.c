@@ -457,7 +457,7 @@ static int draw_top_as(const radio_view_t *v, radio_state_t st, const ui_state_t
 	}
 #if CONFIG_POCSAG || CONFIG_ACARS
 	if (receive_tag == NULL && s->inbox_active) {
-		receive_tag = s->inbox_acars ? "ACARS" :
+		receive_tag = s->inbox_acars ? "ACARS" : CONFIG_FLEX && s->inbox_baud == 1600 ? "FLEX" :
 			gfx_width() >= 220 && gfx_height() >= 200 ? "POCSAG" : TR(PAGER_TITLE, "Pager");
 	}
 #endif
@@ -3190,7 +3190,7 @@ static void __attribute__((noinline)) inbox_home_small(const radio_view_t *v, co
 	sb_init(&b, buf, sizeof buf);
 	sb_freq(&b, s->inbox_hz);
 	sb_init(&b, baud, sizeof baud);
-	sb_str(&b, s->inbox_acars ? "ACARS " : "POCSAG ");
+	sb_str(&b, s->inbox_acars ? "ACARS " : CONFIG_FLEX && s->inbox_baud == 1600 ? "FLEX " : "POCSAG ");
 	sb_u32(&b, s->inbox_baud, 1);
 	int bw = gfx_text_width(f, baud);
 	gfx_text_fit(f, buf, w - bw - 2, fit, sizeof fit);
@@ -4141,7 +4141,7 @@ int ui_draw_pager_detail(const radio_view_t *v, const ui_state_t *s, const pager
 	sb_init(&b, ric, sizeof ric);
 	sb_str(&b, "RIC ");
 	sb_u32(&b, m->page.ric, 7);
-	const char *name = ui_svc_pager_alias(m->page.ric, alias) ? alias : "POCSAG";
+	const char *name = ui_svc_pager_alias(m->page.ric, alias) ? alias : m->page.flex ? "FLEX" : "POCSAG";
 	return draw_inbox_detail(v, s, NULL, name, ric, m->page.text, m->page.truncated, first);
 }
 #endif

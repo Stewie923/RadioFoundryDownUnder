@@ -1660,6 +1660,21 @@ void ui_svc_boot_text(char line1[17], char line2[17])
 
 #if CONFIG_POCSAG
 #include "pocsag/pager_alias_bank.h"
+
+uint8_t ui_svc_pager_speed_get(void)
+{
+	settings_t *s = settings_begin();
+	uint8_t code = s->pager_speed;
+	settings_end(hal_millis());
+	return code;
+}
+
+void ui_svc_pager_speed_save(uint8_t code)
+{
+	settings_t *s = settings_begin();
+	s->pager_speed = code;
+	settings_end(hal_millis());
+}
 // The UI caches only displayed RICs. No complete database occupies RAM.
 bool ui_svc_pager_alias(uint32_t ric, char out[PAGER_ALIAS_LABEL])
 {

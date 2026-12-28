@@ -610,6 +610,8 @@ enum { UI_NAME_RADIO, UI_NAME_BOOT1, UI_NAME_BOOT2, UI_NAME_YSF_CALL, UI_NAME_CO
 #if CONFIG_POCSAG
 #include "pocsag/pager_alias.h"
 bool ui_svc_pager_alias(uint32_t ric, char out[PAGER_ALIAS_LABEL]);
+uint8_t ui_svc_pager_speed_get(void);	// settings_t.pager_speed
+void ui_svc_pager_speed_save(uint8_t code);
 #endif
 #if CONFIG_PAGER_TRIGGER
 typedef struct {

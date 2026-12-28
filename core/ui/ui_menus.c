@@ -861,7 +861,7 @@ static void pager_row(uint16_t index, ui_item_t *it)
 	else { sb_str(&b, "RIC "); sb_u32(&b, m.page.ric, 7); }
 	sb_str(&b, ": ");
 	sb_str(&b, m.page.text);
-	str_copy(it->value, sizeof it->value, "POCSAG");
+	str_copy(it->value, sizeof it->value, m.page.flex ? "FLEX" : "POCSAG");
 	it->flags |= UI_ITEM_PREVIEW;
 	if (m.unread)
 		it->flags |= UI_ITEM_WARN;
@@ -7812,6 +7812,7 @@ static void pager_select(uint16_t i, bool hold)
 	} else if (i == PG_BAUD) {
 		pager_baud = pager_baud == 512 ? 1200 : pager_baud == 1200 ? 2400 :
 			CONFIG_FLEX && pager_baud == 2400 ? 1600 : 512;
+		ui_svc_pager_speed_save(pager_speed_code(pager_baud));
 		if (st.active)
 			radio_req_pager(pager_hz, pager_baud);
 	} else if (i >= PG_SYNC && i < PG_SYNC + st.count) {
@@ -7843,10 +7844,11 @@ static bool pager_key(const input_event_t *ev)
 	}
 	return true;
 }
+static void pager_ui_enter(void) { pager_baud = pager_speed_baud(ui_svc_pager_speed_get(), CONFIG_FLEX); }
 static void pager_ui_leave(void) { pager_edit = false; }
 static const ui_scr_def_t pager_screen = {
 	.name = "pager", .flags = SF_LIST | SF_FIELD | SF_NO_STRIP, .prefix = TRN(PAGER_TITLE, "Pager"),
-	.count = pager_rows, .item = pager_item, .select = pager_select, .key = pager_key, .leave = pager_ui_leave,
+	.count = pager_rows, .item = pager_item, .select = pager_select, .key = pager_key, .enter = pager_ui_enter, .leave = pager_ui_leave,
 };
 
 static void pager_message_enter(void) { pager_first = 0; }

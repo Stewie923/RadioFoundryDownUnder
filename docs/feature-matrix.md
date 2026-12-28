@@ -331,6 +331,7 @@ clock`; ? = not known yet). No driver reads the clock yet ([radio-features.md](s
 | `AIR_RX_ADAPT` | ● | ● | ● | ● | … | ● | ● | ● | ● | ● | ● |
 | `P25_HOME_LAYOUTS` | ● | ✕ | ✕ | ✕ | ✕ | ✕ | ✕ | ● | ✕ | ✕ | ● |
 | `POCSAG` | ○ | ○ | ○ | ○ | ○ | ○ | ○ | ○ | ○ | ○ | ○ |
+| `FLEX` | ○ | ○ | ○ | ○ | ○ | ○ | ○ | ○ | ○ | ○ | ○ |
 | `PAGER_TRIGGER` | ○ | ○ | ○ | ○ | ○ | ○ | ○ | ○ | ○ | ○ | ○ |
 | `PAGER_TX` | ○ | ○ | ○ | ○ | ○ | ○ | ○ | ○ | ○ | ○ | ○ |
 | `P25_DISCOVERY` | ○ | ○ | ○ | ○ | ○ | ○ | ○ | ○ | ○ | ○ | ○ |

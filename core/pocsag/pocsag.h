@@ -13,6 +13,7 @@ typedef struct {
 	uint32_t ric;
 	uint8_t function;
 	bool truncated;
+	bool flex;	// received as FLEX, else POCSAG
 	char text[POCSAG_TEXT_MAX + 1];
 } pocsag_page_t;
 

@@ -22,6 +22,11 @@ WEAK bool ui_svc_pager_alias(uint32_t ric, char out[PAGER_ALIAS_LABEL])
 	return false;
 }
 #endif
+#if CONFIG_POCSAG
+static uint8_t saved_pager_speed;
+WEAK uint8_t ui_svc_pager_speed_get(void) { return saved_pager_speed; }
+WEAK void ui_svc_pager_speed_save(uint8_t code) { saved_pager_speed = code; }
+#endif
 #if CONFIG_PAGER_TRIGGER
 static ui_pager_trigger_t saved_trigger;
 WEAK void ui_svc_pager_trigger_get(ui_pager_trigger_t *out) { *out = saved_trigger; }

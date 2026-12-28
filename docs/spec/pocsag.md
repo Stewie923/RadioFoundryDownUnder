@@ -45,8 +45,8 @@ bounded read every radio tick processes samples and uses the tap clock to identi
 and previous channel are restored on explicit stop after the local alert's PCM has drained. No paging transmit path exists.
 
 Custom Tools > Pager RX (OK, 8, 1) provides a start/stop row, receive frequency (default 148.5875 MHz), and baud (default 512). The numeric
-frequency editor reuses the VFO frequency parser. Frequency and baud are retained for the running firmware session;
-there is no persistent paging settings record yet. The pager plays the existing local rising three-note message chime at the configured tone volume.
+frequency editor reuses the VFO frequency parser. The speed is saved in the settings record (`pager_speed`,
+[settings store](settings-store.md)). The frequency is retained for the running firmware session only. The pager plays the existing local rising three-note message chime at the configured tone volume.
 The screen shows sync/lock state, sample and bit counts, valid, corrected and invalid words, rejected pages, gaps, losses and unread pages replaced by newer arrivals. Hardware sync is unavailable for the generic sample tap. Leaving the Pager screen does not stop reception.
 With `CONFIG_PAGER_TRIGGER=y`, Pager RX can match a 21-bit capcode on a complete, valid page. The configured
 capcode can also trigger on an address-only page. The menu retains leading zeros while matching its numeric value. Pager RX stores the page before handing the receiver to the saved
@@ -70,6 +70,28 @@ Reception continues while navigating or acknowledging. No reply or call action i
 
 The decoder and radio ownership have host coverage; the integrated receiver, alert isolation and resource budget
 still need a physical-radio test.
+
+## FLEX 1600
+
+With `CONFIG_FLEX=y`, Pager RX has a fourth speed, `1600 FLEX`, that decodes 1600 bit/s two-level FLEX
+(`core/pocsag/flex.c`). It is receive only. Messages share the POCSAG inbox, capcode aliases and trigger.
+
+The layout was derived from captured frames and public descriptions, without reference to another decoder:
+
+| Item | Layout |
+|---|---|
+| Code | BCH(31,21) as POCSAG, even parity last; 11 blocks of 8 words, sent one bit column at a time |
+| Data start | 136 bits after the start of the 28-bit sync run; either polarity |
+| Block information word | bits 0-3 checksum, bits 8-9 extra information words, bits 10-15 vector field start |
+| Short address | capcode + 32768; vectors follow in address order |
+| Vector | bits 0-3 checksum, 4-6 type (101 alphanumeric), 7-13 first message word, 14-20 length in words |
+| Alphanumeric header | bits 0-9 message checksum, 10 continued, 11-12 fragment (3 = first), 13-18 message number |
+| Text | 7-bit characters, three to a word, ETX fill; the first of a message's first fragment is a signature |
+
+Not implemented: long addresses, numeric and other vector types, group address assignment, and the 3200 and
+6400 bit/s modes. Fragment reassembly is covered by synthetic tests only. Text is limited to 160 characters.
+
+`tests/host/flexTest` covers the decoder with synthetic frames.
 
 ## Alias storage
 

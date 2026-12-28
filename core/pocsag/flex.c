@@ -100,7 +100,7 @@ static void alpha(flex_t *f, uint32_t address, unsigned start, unsigned length)
 	// K is the complemented sum of the message words, taken as 8+8+5 bit groups,
 	// with the K field itself cleared.
 	uint32_t sum = 0;
-	pocsag_page_t page = first ? (pocsag_page_t){ .ric = address - CAPCODE_OFFSET } : f->page;
+	pocsag_page_t page = first ? (pocsag_page_t){ .ric = address - CAPCODE_OFFSET, .flex = true } : f->page;
 	for (unsigned i = 0; i < length; ++i) {
 		int32_t v = i ? word_value(f, start + i) : (int32_t)(header & ~1023);
 		if (v < 0) {

@@ -93,7 +93,7 @@ static unsigned tape_len, tape_at;
 static void to_tape(void *ctx, bool bit)
 {
 	(void)ctx;
-	for (unsigned i = 0; i < 5; ++i)	// 8 kHz, as the DM-32UV tap
+	for (unsigned i = 0; i < 5; ++i)	// 8 kHz tap, 5 samples a bit
 		tape[tape_len++] = bit ? 3000 : -3000;
 }
 static bool tap_start(void) { return true; }
@@ -177,7 +177,15 @@ int main(void)
 		pager_poll();
 	assert(pager_view()->status.count == 1 && pager_view()->status.stats.pages == 1);
 	assert(!strcmp(pager_view()->messages[0].page.text, "SAMPLED PATH"));
+	assert(pager_view()->messages[0].page.flex);	// the inbox labels it FLEX
 	pager_stop();
+
+	// The saved speed: 0 is what an older settings record reads, and FLEX needs a FLEX build.
+	static const uint32_t speeds[] = { 512, 1200, 2400, FLEX_BAUD };
+	for (unsigned i = 0; i < 4; ++i)
+		assert(pager_speed_baud(pager_speed_code(speeds[i]), true) == speeds[i]);
+	assert(pager_speed_baud(0, true) == 512 && pager_speed_baud(255, true) == 512);
+	assert(pager_speed_baud(pager_speed_code(FLEX_BAUD), false) == 512);
 	puts("flexTest OK");
 	return 0;
 }

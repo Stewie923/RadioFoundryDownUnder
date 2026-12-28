@@ -51,7 +51,8 @@ The radio keeps DMR and APRS messages in memory. They are lost when the radio tu
 ## POCSAG pager (experimental)
 
 On a build with POCSAG enabled, open **Custom Tools > Pager RX** (OK, 8, 1). Set the receive frequency and cycle through 512, 1200 and
-2400 baud, then select **Receive only** to begin. The radio listens exclusively to pages even when navigating other
+2400 baud, then select **Receive only** to begin. A build with FLEX also offers **1600 FLEX**, which receives 1600 bit/s
+two-level FLEX pages into the same inbox. The radio listens exclusively to pages even when navigating other
 screens. Home shows the paging frequency and baud instead of the suspended channel or VFO. A Pager status indicator
 shows that normal reception and transmission are suspended. To restore the normal channel, return to Custom Tools > Pager RX and switch
 Receive only off. The default is 148.5875 MHz at 512 baud.
@@ -61,8 +62,8 @@ A new page wakes the display and appears at the top of the Home inbox without in
 In the message view, press **OK** to acknowledge locally and return to the inbox, or **Back** to leave it unread.
 Select **Read all** (or **Acknowledge all** on compact screens) to mark every stored page as read. Select **Delete all**, then **Yes**, to clear the pager inbox (including unread pages) without stopping reception. Select **Menu** to access the other radio menus.
 All stored pages are also listed under **Messages**. Acknowledgment does not transmit or stop reception. Ten RAM slots are available; when full, a new page replaces the oldest stored page, even if unread. The existing
-rising three-note message chime plays locally when a page is stored. Known RICs show their agency and alias; unknown RICs show their number. RICs are shown as seven digits, including leading zeros. No replies or RF transmissions are supported. Frequency
-and baud changes are retained until power-off. The alpha decoder rejects empty or malformed pages and addresses requiring two-bit repair. The Rejected pages
+rising three-note message chime plays locally when a page is stored. Known RICs show their agency and alias; unknown RICs show their number. RICs are shown as seven digits, including leading zeros. No replies or RF transmissions are supported. The radio remembers
+the baud rate. A frequency change is retained until power-off. The alpha decoder rejects empty or malformed pages and addresses requiring two-bit repair. The Rejected pages
 count helps distinguish these from successfully stored pages. See the [pager specification](../spec/pocsag.md) for diagnostic counts.
 
 <img src="../ux/screens/240x320i10x5/pager_home.png" width="200" alt="Home while paging is active">

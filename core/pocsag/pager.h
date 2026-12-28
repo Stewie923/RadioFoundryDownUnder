@@ -8,6 +8,16 @@
 #define PAGER_DEFAULT_BAUD 512u
 #define PAGER_INBOX 10
 
+// The receive speed as settings_t.pager_speed stores it: 0 = the default, so an older record reads as 512
+static inline uint8_t pager_speed_code(uint32_t baud)
+{
+	return baud == 1200 ? 1 : baud == 2400 ? 2 : baud == 1600 ? 3 : 0;
+}
+static inline uint32_t pager_speed_baud(uint8_t code, bool flex)
+{
+	return code == 1 ? 1200 : code == 2 ? 2400 : code == 3 && flex ? 1600 : PAGER_DEFAULT_BAUD;
+}
+
 typedef struct {
 	pocsag_page_t page;
 	uint16_t id;
