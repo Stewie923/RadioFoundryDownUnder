@@ -116,7 +116,6 @@ void vApplicationTickHook(void)
 #if CONFIG_SYSTEM_STATS
 	system_stats_tick();
 #endif
-	stm32_irq_stack_check();
 	// The interrupt handlers' stack (../cortexm/msp_stack.h): from the tick, which runs on it with room to spare
 	if (!msp_stack_canary_ok()) {
 		vApplicationStackOverflowHook(NULL, (char *)"irq");
