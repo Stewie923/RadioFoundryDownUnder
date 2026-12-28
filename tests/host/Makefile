@@ -222,6 +222,11 @@ TESTS   += fxpTest
 fxpTest: fxpTest.c $(CORE)/dsp/fxp.h
 	$(CC) $(CFLAGS) -Wshadow -o $@ fxpTest.c
 
+# FLEX 1600 framing, correction and reassembly on synthetic frames
+TESTS   += flexTest
+flexTest: flexTest.c $(CORE)/pocsag/flex.c $(CORE)/pocsag/flex.h $(CORE)/pocsag/pocsag.c $(CORE)/pocsag/pager.c $(CORE)/pocsag/pager.h
+	$(CC) $(CFLAGS) -I$(ROOT)/hal -DCONFIG_FLEX=1 -o $@ flexTest.c $(CORE)/pocsag/flex.c $(CORE)/pocsag/pocsag.c $(CORE)/pocsag/pager.c
+
 # POCSAG framing and sampled bit recovery
 TESTS   += pocsagTest
 pocsagTest: pocsagTest.c $(CORE)/pocsag/pocsag.c $(CORE)/pocsag/pocsag.h $(CORE)/pocsag/pager.c $(CORE)/pocsag/pager.h $(CORE)/pocsag/pager_alias.h $(CORE)/pocsag/pager_alias_bank.h
@@ -314,6 +319,7 @@ run: $(TESTS)
 	./imbeEncTest > imbeEncTest.out || { cat imbeEncTest.out; exit 1; }; tail -1 imbeEncTest.out
 	./mbe2400Test > mbe2400Test.out || { cat mbe2400Test.out; exit 1; }; tail -1 mbe2400Test.out
 	for v in $(VOICE_SETS); do ./imbeVoiceGen --check $(VOICE)/$$v.pcm $(VOICE)/$$v.imbe || exit 1; done
+	./flexTest
 	./pocsagTest
 	./airSoftmodemTest > airSoftmodemTest.out || { cat airSoftmodemTest.out; exit 1; }; tail -1 airSoftmodemTest.out
 	./airSoftmodemTxTest > airSoftmodemTxTest.out || { cat airSoftmodemTxTest.out; exit 1; }; tail -1 airSoftmodemTxTest.out

@@ -1,10 +1,17 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 The RadioFoundry Authors
 #include "pager.h"
+#if CONFIG_FLEX
+#include "flex.h"
+#endif
 #include <string.h>
 
 static pager_view_t view = { .status = { .hz = PAGER_DEFAULT_HZ, .baud = PAGER_DEFAULT_BAUD } };
 static pocsag_t decoder;
+#if CONFIG_FLEX
+static flex_t flex;
+static bool flex_mode;	// Pager RX speed 1600 selects FLEX
+#endif
 static const hal_baseband_t *source;
 static uint16_t next_id;
 static uint32_t expected_us;
@@ -40,10 +47,45 @@ static void ready(void *ctx, const pocsag_page_t *page)
 	arrived = true;
 }
 
+static bool decoder_init(uint32_t rate, uint32_t baud)
+{
+#if CONFIG_FLEX
+	flex_mode = baud == FLEX_BAUD;
+	if (flex_mode)
+		return flex_init(&flex, rate, ready, NULL);
+#endif
+	return pocsag_init(&decoder, rate, baud, ready, NULL);
+}
+
+static void decoder_gap(void)
+{
+#if CONFIG_FLEX
+	if (flex_mode) {
+		flex_gap(&flex);
+		return;
+	}
+#endif
+	pocsag_gap(&decoder);
+}
+
+static void update_stats(void)
+{
+#if CONFIG_FLEX
+	if (flex_mode) {
+		const flex_stats_t *s = &flex.stats;
+		view.status.stats = (pocsag_stats_t){ .samples = s->samples, .bits = s->bits, .syncs = s->syncs,
+			.valid = s->frames * FLEX_WORDS - s->invalid, .corrected = s->corrected, .invalid = s->invalid,
+			.pages = s->pages, .rejected = s->rejected, .inverted = s->inverted };
+		return;
+	}
+#endif
+	view.status.stats = decoder.stats;
+}
+
 bool pager_start(const hal_baseband_t *tap, uint32_t hz, uint32_t baud)
 {
 	if (view.status.active || !tap || !tap->rx_start || !tap->rx_read || !tap->rx_stop || tap->rx_channels != 1 ||
-	    !pocsag_init(&decoder, tap->rx_rate_hz, baud, ready, NULL) || !tap->rx_start()) {
+	    !decoder_init(tap->rx_rate_hz, baud) || !tap->rx_start()) {
 		view.status.failed = true;
 		return false;
 	}
@@ -52,7 +94,7 @@ bool pager_start(const hal_baseband_t *tap, uint32_t hz, uint32_t baud)
 	view.status.failed = false;
 	view.status.hz = hz;
 	view.status.baud = baud;
-	view.status.stats = decoder.stats;
+	update_stats();
 	view.status.gaps = 0;
 	timed = false;
 	return true;
@@ -62,8 +104,8 @@ void pager_stop(void)
 {
 	if (view.status.active) {
 		source->rx_stop();
-		pocsag_gap(&decoder);
-		view.status.stats = decoder.stats;
+		decoder_gap();
+		update_stats();
 		view.status.active = false;
 	}
 }
@@ -89,15 +131,22 @@ bool pager_poll(void)
 			int32_t delta = (int32_t)(start - expected_us);
 			if (timed && (delta > 2000 || delta < -2000)) {
 				++view.status.gaps;
-				pocsag_gap(&decoder);
+				decoder_gap();
 			}
 			expected_us = start + (uint32_t)n * 1000000u / source->rx_rate_hz;
 			timed = true;
 		}
+#if CONFIG_FLEX
+		if (flex_mode) {
+			for (unsigned i = 0; i < n; ++i)
+				flex_sample(&flex, buf[i]);
+			continue;
+		}
+#endif
 		for (unsigned i = 0; i < n; ++i)
 			pocsag_sample(&decoder, buf[i]);
 	}
-	view.status.stats = decoder.stats;
+	update_stats();
 	return arrived;
 }
 

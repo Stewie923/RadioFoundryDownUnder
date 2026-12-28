@@ -1,0 +1,40 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 The RadioFoundry Authors
+#
+# Test build of the DM-32UV image with FLEX 1600 receive.
+name: FLEX DM-32UV build
+
+on:
+  push:
+    branches: [flex1600-rx]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1   # v7.0.1
+        with:
+          submodules: true
+
+      - name: Host tests
+        run: make -C tests/host flexTest pocsagTest && cd tests/host && ./flexTest && ./pocsagTest
+
+      - name: Build
+        run: >-
+          tools/docker/csky-toolchain/run.sh make -j4 BOARD=dm32 CONFIG_YSF=n CONFIG_POCSAG=y CONFIG_FLEX=y
+          CONFIG_P25_DISCOVERY=y CONFIG_BENCH_DIAG=y CONFIG_PAGER_TX=y CONFIG_WATERFALL=y CONFIG_ACARS=y
+          CONFIG_SYSTEM_STATS=y CONFIG_SMARTSCAN=y
+
+      - name: Sizes and hashes
+        run: find build/dm32 -maxdepth 1 -type f -print0 | xargs -0 sha256sum | tee SHA256SUMS && ls -l build/dm32
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dm32-flex
+          path: |
+            build/dm32/*
+            SHA256SUMS
+          if-no-files-found: error

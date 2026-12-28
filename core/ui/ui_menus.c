@@ -7765,7 +7765,11 @@ static void pager_item(uint16_t i, ui_item_t *it)
 	switch (i) {
 	case PG_RUN: sb_str(&b, st.active ? TR(VALUE_ON, "On") : st.failed ? TR(PAGER_FAILED, "Failed") : TR(VALUE_OFF, "Off")); break;
 	case PG_FREQ: if (pager_edit) sb_str(&b, pager_digits); else sb_freq(&b, pager_hz); break;
-	case PG_BAUD: sb_u32(&b, pager_baud, 1); break;
+	case PG_BAUD:
+		sb_u32(&b, pager_baud, 1);
+		if (CONFIG_FLEX && pager_baud == 1600)
+			sb_str(&b, " FLEX");
+		break;
 	case PG_SYNC:
 		sb_u32(&b, st.stats.syncs, 1);
 		sb_str(&b, st.stats.locked ? TR(PAGER_LOCKED, " locked") : TR(PAGER_SEARCH, " search")); break;
@@ -7806,7 +7810,8 @@ static void pager_select(uint16_t i, bool hold)
 		pager_digits_len = 0;
 		pager_digits[0] = 0;
 	} else if (i == PG_BAUD) {
-		pager_baud = pager_baud == 512 ? 1200 : pager_baud == 1200 ? 2400 : 512;
+		pager_baud = pager_baud == 512 ? 1200 : pager_baud == 1200 ? 2400 :
+			CONFIG_FLEX && pager_baud == 2400 ? 1600 : 512;
 		if (st.active)
 			radio_req_pager(pager_hz, pager_baud);
 	} else if (i >= PG_SYNC && i < PG_SYNC + st.count) {

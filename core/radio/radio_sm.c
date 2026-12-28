@@ -11056,7 +11056,7 @@ static void pager_enter(radio_sm_t *sm, uint32_t hz, uint32_t baud, uint32_t now
 	    sm->satellite_session || sm->satellite_pending ||
 #endif
 	    !board.baseband || !board_in_band(hz, false) || radio_listen_band(hz) ||
-	    (baud != 512 && baud != 1200 && baud != 2400)) {
+	    (baud != 512 && baud != 1200 && baud != 2400 && !(CONFIG_FLEX && baud == 1600))) {
 		pager_fail();
 		changed(sm);
 		return;
