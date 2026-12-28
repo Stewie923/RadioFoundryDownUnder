@@ -15640,6 +15640,38 @@ static void test_pager_trigger(void)
 	CHECK(sm.view.pager_trigger_channel == 4 && !fake_tap_active);
 	req(RREQ_PAGER_RESUME, 0);
 
+	// Page beep: every page, matches only (armed or not) or none.
+	radio_req_t idle = { .type = RREQ_PAGER_TRIGGER, .arg = 1234567, .arg2 = 0 };
+	radio_sm_request(&sm, &idle, now);
+	static const struct { uint8_t mode; uint32_t capcode; const char *text; bool sounds; } beeps[] = {
+		{ PAGER_BEEP_ALL, 123456, "PLAIN", true },
+		{ PAGER_BEEP_MATCH, 123456, "PLAIN AGAIN", false },
+		{ PAGER_BEEP_MATCH, 1234567, "BY CAPCODE", true },
+		{ PAGER_BEEP_MATCH, 123456, "BY KEYWORD SMOKE", true },
+		{ PAGER_BEEP_OFF, 1234567, "QUIET SMOKE", false },
+	};
+	beep_stats_t heard;
+	for (unsigned i = 0; i < sizeof beeps / sizeof beeps[0]; ++i) {
+		pager_beep_set(beeps[i].mode);
+		beep_reset_stats();
+		CHECK(pocsag_tx_encode(&tap_page, beeps[i].capcode, beeps[i].text));
+		tap_sample = 0;
+		run(400);
+		beep_get_stats(&heard);
+		CHECK((heard.last == BEEP_MESSAGE) == beeps[i].sounds && fake_tap_active);
+	}
+	// A match that switches channel sounds too.
+	pager_beep_set(PAGER_BEEP_MATCH);
+	radio_sm_request(&sm, &setup, now);
+	beep_reset_stats();
+	CHECK(pocsag_tx_encode(&tap_page, 123456, "SMOKE AGAIN"));
+	tap_sample = 0;
+	run(400);
+	beep_get_stats(&heard);
+	CHECK(heard.last == BEEP_MESSAGE && sm.view.pager_trigger_id);
+	req(RREQ_PAGER_RESUME, 0);
+	pager_beep_set(PAGER_BEEP_ALL);
+
 #if CONFIG_FLEX
 	// FLEX pages fire by capcode and by keyword.
 	radio_req_t flex_rx = { .type = RREQ_PAGER, .arg = PAGER_DEFAULT_HZ, .arg2 = FLEX_BAUD };

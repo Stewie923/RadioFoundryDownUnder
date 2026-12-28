@@ -1529,6 +1529,7 @@ void radio_req_pager_trigger(uint32_t ric, uint16_t channel)
 	++serial;
 }
 void radio_req_pager_keywords(const char *list) { (void)list; }
+void radio_req_pager_beep(uint8_t mode) { (void)mode; }
 void radio_req_pager_resume(void)
 {
 	pager_sim.active = true;

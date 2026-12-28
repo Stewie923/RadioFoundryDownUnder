@@ -4298,6 +4298,21 @@ msgid "Keywords"
 msgstr "Mots-clés"
 
 #: core/ui/ui_menus.c
+msgctxt "PAGER_TRIGGER_BEEP"
+msgid "Page beep"
+msgstr "Bip d'appel"
+
+#: core/ui/ui_menus.c
+msgctxt "PAGER_BEEP_ON_MATCH"
+msgid "Matches only"
+msgstr "Correspondances"
+
+#: core/ui/ui_menus.c
+msgctxt "PAGER_BEEP_ON_ALL"
+msgid "All pages"
+msgstr "Tous"
+
+#: core/ui/ui_menus.c
 msgctxt "PAGER_TRIGGER_NEEDS_MATCH"
 msgid "Set a capcode or keyword, and a channel"
 msgstr "Définissez un code ou un mot-clé et un canal"

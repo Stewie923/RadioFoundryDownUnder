@@ -83,6 +83,10 @@ To set keywords, open **Keywords**, type up to 31 characters with commas between
 case match each other, and a keyword also matches inside a longer word, so `FIRE` matches `BUSHFIRE`. Only the first 160
 characters of a page are searched.
 
+**Page beep** on the same screen chooses which new pages sound the message tone. Select the row to change between
+**All pages** (the default), **Matches only** (your capcode or a keyword, whether or not the trigger is armed) and
+**Off**. The choice is saved. The tone also follows the radio's sound settings.
+
 When a valid page matches, the radio shows the finished page and **Paging paused**. It listens on the saved
 channel using its mode and receive settings. The trigger is receive-only on every mode, including DMR Tier III
 and P25 trunking. It skips encrypted P25 trunked calls.

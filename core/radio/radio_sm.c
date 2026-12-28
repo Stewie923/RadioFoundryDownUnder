@@ -11125,10 +11125,9 @@ static bool pager_target_start(radio_sm_t *sm)
 	return tune_receive(sm, true);
 }
 
-static bool pager_trigger(radio_sm_t *sm, uint16_t previous, uint32_t now_ms)
+// The oldest page since `previous` with the trigger capcode or a keyword, armed or not
+static const pager_message_t *pager_match(const radio_sm_t *sm, uint16_t previous)
 {
-	if (!sm->view.pager_trigger_target)
-		return false;
 	const pager_view_t *v = pager_view();
 	const pager_message_t *match = NULL;
 	for (unsigned i = v->status.count; i > 0; --i) {
@@ -11138,7 +11137,12 @@ static bool pager_trigger(radio_sm_t *sm, uint16_t previous, uint32_t now_ms)
 		if (m->page.ric == sm->pager_trigger_ric || pager_keywords_match(m->page.text))
 			match = m;
 	}
-	if (!match)
+	return match;
+}
+
+static bool pager_trigger(radio_sm_t *sm, const pager_message_t *match, uint32_t now_ms)
+{
+	if (!sm->view.pager_trigger_target || !match)
 		return false;
 
 	uint16_t target = sm->view.pager_trigger_target;
@@ -12703,11 +12707,18 @@ void radio_sm_tick(radio_sm_t *sm, uint32_t now_ms)
 #if CONFIG_PAGER_TRIGGER
 			pager_allow_empty(sm->view.pager_trigger_target ? sm->pager_trigger_ric + 1u : 0);
 			uint16_t previous = pager_view()->status.last_id;
-			if (pager_poll() && !pager_trigger(sm, previous, now_ms))
+			if (pager_poll()) {
+				const pager_message_t *match = pager_match(sm, previous);
+				uint8_t mode = pager_beep_get();
+				bool sound = mode == PAGER_BEEP_ALL || (mode == PAGER_BEEP_MATCH && match);
+				pager_trigger(sm, match, now_ms);
+				if (sound)
+					beep(sm, BEEP_MESSAGE);
+			}
 #else
 			if (pager_poll())
-#endif
 				beep(sm, BEEP_MESSAGE);
+#endif
 		}
 		changed(sm);
 		return;

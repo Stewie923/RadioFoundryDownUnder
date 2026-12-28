@@ -621,6 +621,7 @@ typedef struct {
 	uint16_t channel;
 	uint8_t digits;
 	char keywords[32];	// comma separated
+	uint8_t beep;		// PAGER_BEEP_*
 } ui_pager_trigger_t;
 void ui_svc_pager_trigger_get(ui_pager_trigger_t *out);
 void ui_svc_pager_trigger_save(const ui_pager_trigger_t *config);

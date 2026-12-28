@@ -729,6 +729,7 @@ void radio_req_pager(uint32_t hz, uint32_t baud);
 #if CONFIG_PAGER_TRIGGER
 void radio_req_pager_trigger(uint32_t ric, uint16_t channel);
 void radio_req_pager_keywords(const char *list);	// set before arming (pager.h)
+void radio_req_pager_beep(uint8_t mode);		// PAGER_BEEP_* (pager.h)
 void radio_req_pager_resume(void);
 bool radio_pager_trigger_page(pager_message_t *out);
 #endif

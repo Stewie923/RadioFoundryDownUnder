@@ -4300,6 +4300,21 @@ msgid "Keywords"
 msgstr "关键字"
 
 #: core/ui/ui_menus.c
+msgctxt "PAGER_TRIGGER_BEEP"
+msgid "Page beep"
+msgstr "消息提示音"
+
+#: core/ui/ui_menus.c
+msgctxt "PAGER_BEEP_ON_MATCH"
+msgid "Matches only"
+msgstr "仅匹配"
+
+#: core/ui/ui_menus.c
+msgctxt "PAGER_BEEP_ON_ALL"
+msgid "All pages"
+msgstr "全部"
+
+#: core/ui/ui_menus.c
 msgctxt "PAGER_TRIGGER_NEEDS_MATCH"
 msgid "Set a capcode or keyword, and a channel"
 msgstr "请设置 RIC 地址或关键字和信道"

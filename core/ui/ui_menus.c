@@ -7553,7 +7553,7 @@ static uint16_t pager_first, pager_max;
 enum { PG_RUN, PG_FREQ, PG_BAUD, PG_SYNC, PG_DATA, PG_VALID, PG_CORRECTED, PG_INVALID, PG_REJECTED, PG_BITS, PG_LOSSES, PG_HWSYNC, PG_GAPS, PG_REPLACED, PG_ROWS };
 
 #if CONFIG_PAGER_TRIGGER
-enum { TRIGGER_ARM, TRIGGER_RIC, TRIGGER_CHANNEL, TRIGGER_KEYWORDS, TRIGGER_ROWS };
+enum { TRIGGER_ARM, TRIGGER_RIC, TRIGGER_CHANNEL, TRIGGER_KEYWORDS, TRIGGER_BEEP, TRIGGER_ROWS };
 #define TRIGGER_CAPCODE_DIGITS 12u
 static char pt_entry[TRIGGER_CAPCODE_DIGITS + 1u];
 static char pt_capcode[sizeof pt_entry];
@@ -7564,6 +7564,7 @@ static bool pt_has_match(void) { return pt_config.digits || pt_config.keywords[0
 static void pt_publish(bool armed)
 {
 	radio_req_pager_keywords(pt_config.keywords);
+	radio_req_pager_beep(pt_config.beep);
 	radio_req_pager_trigger(pt_config.digits ? pt_config.ric : PAGER_TRIGGER_NO_RIC,
 		armed && pt_has_match() ? pt_config.channel : 0);
 }
@@ -7594,6 +7595,8 @@ static void pt_enter(void)
 		pt_config.digits = 0;
 		pt_config.ric = 0;
 	}
+	if (pt_config.beep >= PAGER_BEEP_MODES)
+		pt_config.beep = PAGER_BEEP_ALL;
 	sbuf_t b;
 	sb_init(&b, pt_capcode, sizeof pt_capcode);
 	pt_capcode[0] = 0;
@@ -7631,6 +7634,11 @@ static void pt_item(uint16_t row, ui_item_t *it)
 		str_copy(it->label, sizeof it->label, TR(PAGER_TRIGGER_KEYWORDS, "Keywords"));
 		sb_str(&b, pt_config.keywords);
 		break;
+	case TRIGGER_BEEP:
+		str_copy(it->label, sizeof it->label, TR(PAGER_TRIGGER_BEEP, "Page beep"));
+		sb_str(&b, pt_config.beep == PAGER_BEEP_MATCH ? TR(PAGER_BEEP_ON_MATCH, "Matches only") :
+			pt_config.beep == PAGER_BEEP_OFF ? TR(VALUE_OFF, "Off") : TR(PAGER_BEEP_ON_ALL, "All pages"));
+		break;
 	}
 }
 
@@ -7650,6 +7658,10 @@ static void pt_select(uint16_t row, bool hold)
 			return;
 		}
 		pt_publish(!armed);
+	} else if (row == TRIGGER_BEEP) {
+		pt_config.beep = (uint8_t)((pt_config.beep + 1u) % PAGER_BEEP_MODES);
+		ui_svc_pager_trigger_save(&pt_config);
+		pt_publish(ui_view()->pager_trigger_target != 0);
 	} else if (row == TRIGGER_KEYWORDS) {
 #if CONFIG_CHANNEL_EDIT
 		pt_keywords_open();
@@ -7894,6 +7906,11 @@ static void pager_ui_enter(void)
 	pager_baud = pager_speed_baud(ui_svc_pager_speed_get(), CONFIG_FLEX);
 	uint32_t hz = ui_svc_pager_hz_get();
 	pager_hz = hz ? hz : PAGER_DEFAULT_HZ;
+#if CONFIG_PAGER_TRIGGER
+	// The radio needs the capcode, keywords and beep choice to pick out matches before the trigger is opened
+	pt_enter();
+	pt_publish(ui_view()->pager_trigger_target != 0);
+#endif
 }
 static void pager_ui_leave(void) { pager_edit = false; }
 static const ui_scr_def_t pager_screen = {

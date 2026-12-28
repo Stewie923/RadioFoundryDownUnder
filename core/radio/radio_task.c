@@ -1112,6 +1112,15 @@ void radio_req_pager_keywords(const char *list)
 	xSemaphoreGive(pager_lock);
 }
 
+void radio_req_pager_beep(uint8_t mode)
+{
+	if (pager_lock == NULL)
+		return;
+	xSemaphoreTake(pager_lock, portMAX_DELAY);
+	pager_beep_set(mode);
+	xSemaphoreGive(pager_lock);
+}
+
 bool radio_pager_trigger_page(pager_message_t *out)
 {
 	if (pager_lock == NULL)

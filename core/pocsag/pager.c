@@ -115,6 +115,10 @@ void pager_fail(void) { view.status.failed = true; }
 void pager_allow_empty(uint32_t ric_plus_one) { decoder.empty_ric_plus_one = ric_plus_one; }
 
 static char keywords[PAGER_KEYWORDS_MAX + 1];
+static uint8_t beep_mode;
+
+void pager_beep_set(uint8_t mode) { beep_mode = mode < PAGER_BEEP_MODES ? mode : PAGER_BEEP_ALL; }
+uint8_t pager_beep_get(void) { return beep_mode; }
 
 void pager_keywords_set(const char *list)
 {

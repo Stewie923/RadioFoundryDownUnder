@@ -122,6 +122,9 @@ A page matches when its capcode is the configured one, or its text holds one of 
 Either condition is optional. It applies to POCSAG and FLEX pages. Address-only pages can match by capcode in POCSAG
 only.
 
+`pager_beep` chooses the pages that sound the message tone: every page (0, the default), matches only (1, armed or
+not) or none (2). A match that switches channel also sounds.
+
 After a matching page finishes, the pager releases the receiver and listens on the configured saved channel.
 The channel must use a mode supported by the radio. The radio keeps the completed page visible and inhibits
 transmission throughout the handoff. Trunked targets follow calls without registration or affiliation.
