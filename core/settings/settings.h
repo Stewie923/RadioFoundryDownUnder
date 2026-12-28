@@ -268,6 +268,8 @@ typedef struct {
 	uint8_t bt_flags;		// BT_FLAG_* headset levels and options, 0 = defaults
 	uint8_t pager_speed;		// Pager RX speed (pager.h pager_speed_code), 0 = 512 baud
 	uint8_t pager_reserved[3];	// 0
+	uint32_t pager_hz;		// Pager RX frequency, 0 = the default
+	char pager_keywords[32];	// pager trigger keywords, comma separated, NUL terminated (pager.h)
 } settings_t;
 
 // Pages: settings_t is stored as records of SETTINGS_PAGE_BYTES each (settings-store.md 2.1). Only the pages its size

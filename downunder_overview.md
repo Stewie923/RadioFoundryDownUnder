@@ -35,17 +35,19 @@ and reading pages without a computer.
 3. Select a page on Home or in **Messages** and press **OK** to read it. The inbox keeps the latest ten
    pages in RAM. Turn off **Receive only** to restore the selected channel.
 
-#### POCSAG Trigger
+#### Pager Trigger
 
-Use one capcode to switch the radio to a saved channel. For example, a page can put the radio into
+Use a capcode or keywords to switch the radio to a saved channel. For example, a page can put the radio into
 receive-only listening on a P25T channel so you can hear follow-up traffic.
 
-1. In **Pager RX → POCSAG Trigger**, enter the capcode and the destination’s **saved channel number**.
-   The capcode field accepts leading zeros. The destination can be FM, DMR, P25T, or another supported mode.
-2. Select **Arm trigger**, then start Pager RX. Other pages continue to arrive. On a match, the radio
-   receives the full page, displays it with **Paging paused**, and listens on the destination channel.
-3. Choose **Resume paging**, or press **OK** on the trigger page, to return to paging. The capcode and channel
-   survive a reboot. Arm the trigger again after rebooting.
+1. In **Pager RX → Pager Trigger**, enter the destination’s **saved channel number**, then a capcode, keywords,
+   or both. The capcode field accepts leading zeros. Separate keywords with commas. The destination can be FM, DMR,
+   P25T, or another supported mode.
+2. Select **Arm trigger**, then start Pager RX. Other pages continue to arrive. A page matches when its capcode
+   is yours **or** its text holds a keyword. The radio then displays it with **Paging paused** and listens on the
+   destination channel.
+3. Choose **Resume paging**, or press **OK** on the trigger page, to return to paging. The capcode, keywords and
+   channel survive a reboot. Arm the trigger again after rebooting.
 
 The destination is receive-only while the trigger holds it. Trunked listening sends no affiliation or
 registration, and encrypted P25 trunked calls are skipped.
@@ -252,7 +254,7 @@ Stable version tags on `downunder` trigger two DM-32UV builds and a 5 W Retevis 
 | --- | --- |
 | `rfoundry_dm32.bin` | Regular firmware with all eight Custom Tools, including experimental ACARS RX. |
 | `rfoundry_dm32_ysf.bin` | YSF (System Fusion/C4FM) firmware with ACARS RX and the Spanish display language disabled. Waterfall, TFTP, SNMP, and live web control are enabled. |
-| `rfoundry_rt3s.bin` | 5 W Retevis RT3S firmware with Pager RX, P25T, and YSF. Pager TX and POCSAG Trigger are disabled. |
+| `rfoundry_rt3s.bin` | 5 W Retevis RT3S firmware with Pager RX, P25T, and YSF. Pager TX and Pager Trigger are disabled. |
 
 The Web Flasher's **Target firmware version** picker uses the regular image. To install the YSF image, download
 `rfoundry_dm32_ysf.bin` from GitHub Releases and select the local firmware file in the flasher.

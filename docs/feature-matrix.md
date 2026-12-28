@@ -364,7 +364,7 @@ clock`; ? = not known yet). No driver reads the clock yet ([radio-features.md](s
 | YSF (C4FM) voice, DN and VW, direct and through repeaters, with callsign, radio ID and DG-ID, positions in calls, V/D mode 1 receive and the Rooms page's node commands, on the air interface and shared FEC | `YSF` | 26,100 | — | Needs `DMR` (DN's voice is the DMR vocoder's) and a board with an air interface provider (`board.air`). Off on the MD-380 until its receive is written ([hardware-md380.md](spec/hardware-md380.md) 4.11). The figure includes `AIR_RX_ADAPT`, which follows it. Receive and transmit of DN, VW and DN with a position, and V/D mode 1 receive, checked on air against the SDR bench on the DM-32UV and the DB25-D PRO, and DN and Rooms through a hotspot; DN checked by a tester on the DM-1701 and the MD-UV380. What it leaves out is in [ysf.md](spec/ysf.md) 8. RAM: 968 B on the DM-1701 |
 | P25T Home layouts | `P25_HOME_LAYOUTS` | — | — | Adds Call Focus and Site Focus to Display settings on supported screens |
 | POCSAG receive | `POCSAG` | — | — | Decodes pages from a discriminator PCM input |
-| POCSAG Trigger | `PAGER_TRIGGER` | — | — | Switches to a configured channel after a matching page |
+| Pager Trigger | `PAGER_TRIGGER` | — | — | Switches to a configured channel after a matching capcode or keyword |
 | POCSAG transmit | `PAGER_TX` | — | — | Sends a page through the raw air interface |
 | P25 Site Finder and Roam | `P25_DISCOVERY` | — | — | Finds control channels and follows sites in receive-only mode |
 | RF waterfall | `WATERFALL` | — | — | Sweeps a frequency range and plots received signal strength |

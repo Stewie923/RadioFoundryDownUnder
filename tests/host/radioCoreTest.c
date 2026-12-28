@@ -622,10 +622,39 @@ static void fake_tap_stop(void) { fake_tap_active = false; }
 #if CONFIG_PAGER_TRIGGER
 static pocsag_tx_page_t tap_page;
 static uint32_t tap_sample;
+#if CONFIG_FLEX
+#include "flex_gen.h"
+static uint8_t flex_bits[6000];	// one synthetic FLEX frame, one bit per byte
+static unsigned flex_count;	// nonzero: the tap plays it in place of tap_page
+static void flex_push(void *ctx, bool bit)
+{
+	(void)ctx;
+	if (flex_count < sizeof flex_bits)
+		flex_bits[flex_count++] = bit;
+}
+static void flex_page(uint32_t capcode, const char *text)
+{
+	uint32_t v[FLEX_WORDS] = { 0 };
+	v[0] = nibbled(2u << 10);	// one address, its vector at word 2
+	message(v, 2, 1, 3, capcode, text, true, false, 3);
+	flex_count = 0;
+	send(v, false, 0, flex_push, NULL);
+	tap_sample = 0;
+}
+#endif
 static uint16_t fake_tap_read(int16_t *buf, uint16_t max)
 {
 	uint16_t n = 0;
 	for (; n < max; ++n, ++tap_sample) {
+#if CONFIG_FLEX
+		if (flex_count) {
+			uint32_t at = tap_sample * 1600u / 8000u;
+			if (at >= flex_count)
+				break;
+			buf[n] = flex_bits[at] ? 15000 : -15000;
+			continue;
+		}
+#endif
 		uint32_t bit = tap_sample * 1200u / 8000u;
 		if (bit >= tap_page.count * 32u)
 			break;
@@ -15589,6 +15618,53 @@ static void test_pager_trigger(void)
 	tap_sample = 0;
 	run(400);
 	CHECK(sm.view.pager_trigger_failed && !sm.view.pager_trigger_id && fake_tap_active);
+
+	// A keyword fires as the capcode does, with or without a capcode set.
+	setup.arg2 = 4;
+	radio_sm_request(&sm, &setup, now);
+	pager_keywords_set("rescue, smoke");
+	CHECK(pocsag_tx_encode(&tap_page, 123456, "NOTHING HERE"));
+	tap_sample = 0;
+	run(400);
+	CHECK(!sm.view.pager_trigger_id && fake_tap_active);
+	CHECK(pocsag_tx_encode(&tap_page, 123456, "SMOKE SIGHTED"));
+	tap_sample = 0;
+	run(400);
+	CHECK(sm.view.pager_trigger_channel == 4 && !fake_tap_active);
+	req(RREQ_PAGER_RESUME, 0);
+	setup.arg = (int32_t)PAGER_TRIGGER_NO_RIC;
+	radio_sm_request(&sm, &setup, now);
+	CHECK(pocsag_tx_encode(&tap_page, 123456, "ROAD RESCUE"));
+	tap_sample = 0;
+	run(400);
+	CHECK(sm.view.pager_trigger_channel == 4 && !fake_tap_active);
+	req(RREQ_PAGER_RESUME, 0);
+
+#if CONFIG_FLEX
+	// FLEX pages fire by capcode and by keyword.
+	radio_req_t flex_rx = { .type = RREQ_PAGER, .arg = PAGER_DEFAULT_HZ, .arg2 = FLEX_BAUD };
+	radio_sm_request(&sm, &flex_rx, now);
+	setup.arg = 1234567;
+	radio_sm_request(&sm, &setup, now);
+	pager_keywords_set("");
+	flex_page(123456, "OTHER FLEX PAGE");
+	run(3500);
+	CHECK(!sm.view.pager_trigger_id && fake_tap_active);
+	flex_page(1234567, "CAPCODE FLEX PAGE");
+	run(3500);
+	CHECK(sm.view.pager_trigger_id && sm.pager_trigger_page.page.flex && !fake_tap_active);
+	CHECK(strcmp(sm.pager_trigger_page.page.text, "CAPCODE FLEX PAGE") == 0);
+	req(RREQ_PAGER_RESUME, 0);
+	setup.arg = (int32_t)PAGER_TRIGGER_NO_RIC;
+	radio_sm_request(&sm, &setup, now);
+	pager_keywords_set("alarm");
+	flex_page(123456, "STRUCTURE ALARM TEST");
+	run(3500);
+	CHECK(sm.view.pager_trigger_id && sm.pager_trigger_page.page.flex && !fake_tap_active);
+	req(RREQ_PAGER_RESUME, 0);
+	flex_count = 0;
+#endif
+	pager_keywords_set("");
 	req(RREQ_PAGER, 0);
 	trunk_loads = old_loads;
 	tap_page.count = 0;

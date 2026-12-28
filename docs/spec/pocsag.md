@@ -45,8 +45,8 @@ bounded read every radio tick processes samples and uses the tap clock to identi
 and previous channel are restored on explicit stop after the local alert's PCM has drained. No paging transmit path exists.
 
 Custom Tools > Pager RX (OK, 8, 1) provides a start/stop row, receive frequency (default 148.5875 MHz), and baud (default 512). The numeric
-frequency editor reuses the VFO frequency parser. The speed is saved in the settings record (`pager_speed`,
-[settings store](settings-store.md)). The frequency is retained for the running firmware session only. The pager plays the existing local rising three-note message chime at the configured tone volume.
+frequency editor reuses the VFO frequency parser. The frequency and speed are saved in the settings record
+(`pager_hz`, `pager_speed`, [settings store](settings-store.md)). The pager plays the existing local rising three-note message chime at the configured tone volume.
 The screen shows sync/lock state, sample and bit counts, valid, corrected and invalid words, rejected pages, gaps, losses and unread pages replaced by newer arrivals. Hardware sync is unavailable for the generic sample tap. Leaving the Pager screen does not stop reception.
 With `CONFIG_PAGER_TRIGGER=y`, Pager RX can match a 21-bit capcode on a complete, valid page. The configured
 capcode can also trigger on an address-only page. The menu retains leading zeros while matching its numeric value. Pager RX stores the page before handing the receiver to the saved
@@ -115,7 +115,12 @@ The editor's Capcodes tab also lets users add, edit, and delete alias records be
 The decoder receives all RICs regardless of the list. Ordinary codeplug writes do not replace the dedicated
 alias banks; export aliases separately.
 
-## POCSAG Trigger
+## Pager Trigger
+
+A page matches when its capcode is the configured one, or its text holds one of the configured keywords
+(`pager_keywords`: up to 31 characters, comma separated, matched as substrings without regard to ASCII case).
+Either condition is optional. It applies to POCSAG and FLEX pages. Address-only pages can match by capcode in POCSAG
+only.
 
 After a matching page finishes, the pager releases the receiver and listens on the configured saved channel.
 The channel must use a mode supported by the radio. The radio keeps the completed page visible and inhibits

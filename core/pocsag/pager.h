@@ -7,6 +7,8 @@
 #define PAGER_DEFAULT_HZ 148587500u
 #define PAGER_DEFAULT_BAUD 512u
 #define PAGER_INBOX 10
+#define PAGER_KEYWORDS_MAX 31		// trigger keywords, comma separated
+#define PAGER_TRIGGER_NO_RIC UINT32_MAX	// trigger on keywords alone
 
 // The receive speed as settings_t.pager_speed stores it: 0 = the default, so an older record reads as 512
 static inline uint8_t pager_speed_code(uint32_t baud)
@@ -43,6 +45,8 @@ void pager_stop(void);
 void pager_fail(void);
 #if CONFIG_PAGER_TRIGGER
 void pager_allow_empty(uint32_t ric_plus_one); // zero keeps the ordinary text-only policy
+void pager_keywords_set(const char *list);	// trigger keywords; empty or NULL for none
+bool pager_keywords_match(const char *text);	// true when text holds any of them, in either case
 #endif
 bool pager_poll(void); // true when at least one new page has arrived
 void pager_delete_all(void); // clear stored pages without resetting reception

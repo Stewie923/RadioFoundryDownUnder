@@ -11135,7 +11135,7 @@ static bool pager_trigger(radio_sm_t *sm, uint16_t previous, uint32_t now_ms)
 		const pager_message_t *m = &v->messages[i - 1u];
 		if (m->id == previous)
 			break;
-		if (m->page.ric == sm->pager_trigger_ric)
+		if (m->page.ric == sm->pager_trigger_ric || pager_keywords_match(m->page.text))
 			match = m;
 	}
 	if (!match)
@@ -11415,7 +11415,8 @@ void radio_sm_request(radio_sm_t *sm, const radio_req_t *req, uint32_t now_ms)
 #endif
 #if CONFIG_PAGER_TRIGGER
 	if (req->type == RREQ_PAGER_TRIGGER) {
-		if ((uint32_t)req->arg <= 0x1FFFFFu && req->arg2 <= UINT16_MAX) {
+		if (((uint32_t)req->arg <= 0x1FFFFFu || (uint32_t)req->arg == PAGER_TRIGGER_NO_RIC) &&
+		    req->arg2 <= UINT16_MAX) {
 			sm->pager_trigger_ric = (uint32_t)req->arg;
 			sm->view.pager_trigger_target = (uint16_t)req->arg2;
 			sm->view.pager_trigger_failed = false;

@@ -612,12 +612,15 @@ enum { UI_NAME_RADIO, UI_NAME_BOOT1, UI_NAME_BOOT2, UI_NAME_YSF_CALL, UI_NAME_CO
 bool ui_svc_pager_alias(uint32_t ric, char out[PAGER_ALIAS_LABEL]);
 uint8_t ui_svc_pager_speed_get(void);	// settings_t.pager_speed
 void ui_svc_pager_speed_save(uint8_t code);
+uint32_t ui_svc_pager_hz_get(void);	// settings_t.pager_hz, 0 = never set
+void ui_svc_pager_hz_save(uint32_t hz);
 #endif
 #if CONFIG_PAGER_TRIGGER
 typedef struct {
 	uint32_t ric;
 	uint16_t channel;
 	uint8_t digits;
+	char keywords[32];	// comma separated
 } ui_pager_trigger_t;
 void ui_svc_pager_trigger_get(ui_pager_trigger_t *out);
 void ui_svc_pager_trigger_save(const ui_pager_trigger_t *config);

@@ -36,9 +36,9 @@ enables every Custom Tools entry below. The optional RT3S build script uses a se
 | **7 SmartScan** | Select **Zones**, then toggle **Scanning**. Recently active channels stay hot for five minutes by default and get an extra check after every four normal stops. | `CONFIG_SMARTSCAN=y` |
 | **8 P25T Roam** | Choose **Manual range** or **NSW Preset** and optionally select an **RX group list**. Turn on **Receive only** to follow unencrypted group calls across sites on the same system. Open **Neighbors** or **Site history** to see learned sites and recent visits. | `CONFIG_P25_DISCOVERY=y` |
 
-**POCSAG Trigger:** In **Pager RX → POCSAG Trigger**, enter a capcode and a saved channel number, then select
-**Arm trigger**. A matching page displays in full and pauses paging while the radio listens on the saved channel.
-Select **Resume paging** to switch back. The capcode and channel are saved across reboots.
+**Pager Trigger:** In **Pager RX → Pager Trigger**, enter a capcode, keywords, or both, and a saved channel number,
+then select **Arm trigger**. A matching page displays in full and pauses paging while the radio listens on the saved channel.
+Select **Resume paging** to switch back. The capcode, keywords and channel are saved across reboots.
 
 **ACARS RX is experimental and may miss or fail to decode live traffic.** Tests with synthetic audio pass,
 but radio testing has produced audio samples without any detected frames. Open **ACARS RX → Diagnostics**
@@ -114,7 +114,7 @@ The radio displays the build commit at startup.
 
 For the **5 W Retevis RT3S**, [build_radiofoundry_rt3s.sh](build_radiofoundry_rt3s.sh) defaults to a
 P25-focused profile with P25, P25 trunking, and diagnostics enabled. The script disables P25 discovery
-(Site Finder and Roam), Pager RX, POCSAG Trigger, Pager TX, Waterfall, System Stats, SmartScan, and USB networking.
+(Site Finder and Roam), Pager RX, Pager Trigger, Pager TX, Waterfall, System Stats, SmartScan, and USB networking.
 These defaults apply only to the RT3S script. The DM-32UV release includes all Custom Tools.
 
 ## About the base firmware

@@ -4293,9 +4293,14 @@ msgid "Channel number"
 msgstr "Número de canal"
 
 #: core/ui/ui_menus.c
-msgctxt "PAGER_TRIGGER_NEEDS_SETUP"
-msgid "Set a capcode and channel first"
-msgstr "Configura el código y el canal primero"
+msgctxt "PAGER_TRIGGER_KEYWORDS"
+msgid "Keywords"
+msgstr "Palabras clave"
+
+#: core/ui/ui_menus.c
+msgctxt "PAGER_TRIGGER_NEEDS_MATCH"
+msgid "Set a capcode or keyword, and a channel"
+msgstr "Pon un código o palabra clave y un canal"
 
 #: core/ui/ui_menus.c
 msgctxt "PAGER_TRIGGER_BAD_CHANNEL"
@@ -4309,8 +4314,8 @@ msgstr "Introduce un código entre 0 y 2097151"
 
 #: core/ui/ui_menus.c
 msgctxt "PAGER_TRIGGER_TITLE"
-msgid "POCSAG Trigger"
-msgstr "Activador POCSAG"
+msgid "Pager Trigger"
+msgstr "Activador de avisos"
 
 #: core/ui/ui_menus.c
 msgctxt "PAGER_TRIGGER_PAUSED"

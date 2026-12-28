@@ -63,26 +63,34 @@ In the message view, press **OK** to acknowledge locally and return to the inbox
 Select **Read all** (or **Acknowledge all** on compact screens) to mark every stored page as read. Select **Delete all**, then **Yes**, to clear the pager inbox (including unread pages) without stopping reception. Select **Menu** to access the other radio menus.
 All stored pages are also listed under **Messages**. Acknowledgment does not transmit or stop reception. Ten RAM slots are available; when full, a new page replaces the oldest stored page, even if unread. The existing
 rising three-note message chime plays locally when a page is stored. Known RICs show their agency and alias; unknown RICs show their number. RICs are shown as seven digits, including leading zeros. No replies or RF transmissions are supported. The radio remembers
-the baud rate. A frequency change is retained until power-off. The alpha decoder rejects empty or malformed pages and addresses requiring two-bit repair. The Rejected pages
+the frequency and baud rate after a restart. The alpha decoder rejects empty or malformed pages and addresses requiring two-bit repair. The Rejected pages
 count helps distinguish these from successfully stored pages. See the [pager specification](../spec/pocsag.md) for diagnostic counts.
 
 <img src="../ux/screens/240x320i10x5/pager_home.png" width="200" alt="Home while paging is active">
 <img src="../ux/screens/240x320i10x5/pager.png" width="200" alt="Pager settings and diagnostics">
 <img src="../ux/screens/240x320i10x5/pager_message.png" width="200" alt="A test paging message">
 
-### POCSAG Trigger
+### Pager Trigger
 
-Open **POCSAG Trigger** inside **Pager RX**. Enter the capcode and a saved channel number, then select
-**Arm trigger**. You can enter up to 12 digits for the capcode, including leading zeros. Start Pager RX as usual. The pager still receives other pages while the trigger is armed.
+Open **Pager Trigger** inside **Pager RX**. Enter a saved channel number, and a capcode, keywords or both, then select
+**Arm trigger**. A page matches when its capcode is yours **or** its text holds one of the keywords. Start Pager RX as
+usual. The pager still receives other pages while the trigger is armed. The trigger works with POCSAG and FLEX.
+
+You can enter up to 12 digits for the capcode, including leading zeros. To remove the capcode, open **Capcode** and
+press **OK** with nothing entered.
+
+To set keywords, open **Keywords**, type up to 31 characters with commas between words, and press **OK**. Upper and lower
+case match each other, and a keyword also matches inside a longer word, so `FIRE` matches `BUSHFIRE`. Only the first 160
+characters of a page are searched.
 
 When a valid page matches, the radio shows the finished page and **Paging paused**. It listens on the saved
 channel using its mode and receive settings. The trigger is receive-only on every mode, including DMR Tier III
 and P25 trunking. It skips encrypted P25 trunked calls.
 
 Press **OK** on the page or choose **Resume paging** in Pager RX to start receiving pages again. The radio saves
-the capcode and channel when you confirm each entry. After a restart, select **Arm trigger** again.
+the capcode, keywords and channel when you confirm each entry. After a restart, select **Arm trigger** again.
 
-<img src="../ux/screens/240x320i10x5/pager_trigger.png" width="200" alt="POCSAG Trigger showing the matching page and paused paging status">
+<img src="../ux/screens/240x320i10x5/pager_trigger.png" width="200" alt="Pager Trigger showing the matching page and paused paging status">
 
 ### Pager aliases
 

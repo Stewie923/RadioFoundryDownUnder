@@ -113,6 +113,43 @@ void pager_fail(void) { view.status.failed = true; }
 
 #if CONFIG_PAGER_TRIGGER
 void pager_allow_empty(uint32_t ric_plus_one) { decoder.empty_ric_plus_one = ric_plus_one; }
+
+static char keywords[PAGER_KEYWORDS_MAX + 1];
+
+void pager_keywords_set(const char *list)
+{
+	unsigned i = 0;
+	while (list && i < PAGER_KEYWORDS_MAX && list[i]) {
+		keywords[i] = list[i];
+		++i;
+	}
+	keywords[i] = 0;
+}
+
+static char upper(char c) { return c >= 'a' && c <= 'z' ? (char)(c - 'a' + 'A') : c; }
+
+bool pager_keywords_match(const char *text)
+{
+	for (const char *k = keywords; *k; ) {
+		while (*k == ' ' || *k == ',')
+			++k;
+		const char *end = k;
+		while (*end && *end != ',')
+			++end;
+		unsigned n = (unsigned)(end - k);
+		while (n && k[n - 1] == ' ')
+			--n;
+		for (const char *t = text; n && *t; ++t) {
+			unsigned i = 0;
+			while (i < n && upper(t[i]) == upper(k[i]))
+				++i;
+			if (i == n)
+				return true;
+		}
+		k = end;
+	}
+	return false;
+}
 #endif
 
 bool pager_poll(void)

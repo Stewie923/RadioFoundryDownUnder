@@ -26,6 +26,9 @@ WEAK bool ui_svc_pager_alias(uint32_t ric, char out[PAGER_ALIAS_LABEL])
 static uint8_t saved_pager_speed;
 WEAK uint8_t ui_svc_pager_speed_get(void) { return saved_pager_speed; }
 WEAK void ui_svc_pager_speed_save(uint8_t code) { saved_pager_speed = code; }
+static uint32_t saved_pager_hz;
+WEAK uint32_t ui_svc_pager_hz_get(void) { return saved_pager_hz; }
+WEAK void ui_svc_pager_hz_save(uint32_t hz) { saved_pager_hz = hz; }
 #endif
 #if CONFIG_PAGER_TRIGGER
 static ui_pager_trigger_t saved_trigger;
