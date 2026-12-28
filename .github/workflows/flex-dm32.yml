@@ -28,6 +28,13 @@ jobs:
           CONFIG_P25_DISCOVERY=y CONFIG_BENCH_DIAG=y CONFIG_PAGER_TX=y CONFIG_WATERFALL=y CONFIG_ACARS=y
           CONFIG_SYSTEM_STATS=y CONFIG_SMARTSCAN=y
 
+      - name: Check that FLEX is in the image
+        run: |
+          grep -q -- '-DCONFIG_FLEX=1' build/dm32/flags
+          tools/docker/csky-toolchain/run.sh /opt/toolchain/bin/csky-elf-nm build/dm32/rfoundry_dm32.elf > nm.txt
+          grep -q -w flex_sample nm.txt
+          grep -a -q ' FLEX' build/dm32/rfoundry_dm32.bin
+
       - name: Sizes and hashes
         run: find build/dm32 -maxdepth 1 -type f -print0 | xargs -0 sha256sum | tee SHA256SUMS && ls -l build/dm32
 
