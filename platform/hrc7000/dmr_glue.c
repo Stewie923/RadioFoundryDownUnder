@@ -561,6 +561,8 @@ HRC_FLASHFUNC static bool air_take(void)
 		return false;	// not in DMR, a DMR transmission, or FM receive audio (APRS) holds the copy interrupt
 	}
 	hrc7000_dmr_halt(&eng);
+	if (brd != NULL && brd->air_rf != NULL)
+		brd->air_rf(true);
 	lock(NULL);
 	eng.evq_tail = eng.evq_head;	// what the engine left is dropped
 	air_lost.seen = 0;		// the session's stats start at 0
@@ -578,6 +580,8 @@ HRC_FLASHFUNC static void air_give(void)
 	eng.evq_head = eng.evq_tail = 0;
 	eng.txq_head = eng.txq_tail = 0;
 	unlock(NULL);
+	if (brd != NULL && brd->air_rf != NULL)
+		brd->air_rf(false);
 	if (active) {
 		hrc7000_dmr_run(&eng);
 	}

@@ -1231,8 +1231,8 @@ RadioFoundry test radio. A second radio with the newer section (below) confirms 
 **A second radio.** A DM-32UV bought new, factory firmware `DM32.NRFB.01.050`, program flash GD (C8 40 14),
 data flash Boya (68 40 18; section 10), factory calibration page at data flash 0xB1000 (inside the scan of section 11).
 The synthesizer lock probe identifies the RF set-up. Set-up A uses `0x4048` for digital receive. On set-up B,
-DMR and raw taps without a protocol profile use `0x3048`. An active P25 receive session selects `0x3028` using
-the set-up B profile described below.
+DMR uses `0x3048`. The comparison build also selects `0x3028` for a raw receive tap without a protocol
+profile. An active P25 receive session uses `0x3028`.
 
 Firmware: RadioFoundry 5519a66 with changes outside the set-up B paths (`fd6818_setup_b.c`, `fd6818.c`, `rf_detect` in
 `radio_dm32.c`). The codec was taken from the radio's own program flash. What was checked, on a dummy load or with a second radio
@@ -1314,9 +1314,12 @@ RadioFoundry test radio. The 0x7E word is for transmit, and set-up A takes it to
 0x43 = 0x3048, and the session's word returns with receive.
 
 **Receive copy, set-up B.** The response of set-up B's receive copy ([modem-hrc7000.md](modem-hrc7000.md) 10.1), which P25
-and NXDN receive from, isn't measured. RadioFoundry takes it as flat: the inverse it applies on set-up A was measured
+and NXDN receive from, isn't measured. Upstream RadioFoundry takes it as flat: the inverse it applies on set-up A was measured
 there. `make BOARD=dm32 DM32_RF_B_COPY_EQ=1` applies that inverse to set-up B too, for comparing the two. One comparison
 on P25 voice (user, one radio, signal level not controlled): the flat copy did better on a weak signal.
+
+This comparison build enables the classic receive-copy equalizer on set-up B by default. It keeps the Model B
+P25 RF gain, AFC, and discriminator levels described above.
 
 | Signal | Clean frames, flat | Clean frames, inverse |
 |---|---:|---:|

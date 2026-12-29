@@ -42,6 +42,8 @@ typedef struct {
 #if CONFIG_AIR
 	// The board's receive copy (HRC_BASEBAND: its measured band and rx_eq), board.baseband too; NULL: hrc_baseband
 	const hal_baseband_t *copy;
+	// Optional RF setup for a raw session or tap. Called with the DMR engine halted at both transitions.
+	void (*air_rf)(bool raw);
 	// Optional RF receive filter selection at session open and close (NULL). The raw tap uses the DMR filter.
 	void (*rx_profile)(const air_profile_t *profile);
 	// The transmit sample path for a profile on the channel being keyed (hrc7000_air_t.tx_path); BOARD_AIR_PCM_TX
