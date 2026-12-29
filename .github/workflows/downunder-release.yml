@@ -29,8 +29,13 @@ jobs:
           [[ "$GITHUB_REF_NAME" =~ $version_tag || "$GITHUB_REF_NAME" =~ $test_tag ]]
           main=refs/remotes/origin/downunder
           if ! git merge-base --is-ancestor HEAD "$main"; then
-            # A development tag may test a branch that builds on Down Under.
-            [[ "$GITHUB_REF_NAME" == *-dev* || "$GITHUB_REF_NAME" =~ $test_tag ]]
+            if [[ "$GITHUB_REF_NAME" == v0.6 && "$GITHUB_REPOSITORY" == penguinzephyr/RadioFoundryDownUnder ]]; then
+              # v0.6 was approved for release from integration before merging into downunder.
+              git merge-base --is-ancestor HEAD refs/remotes/origin/integration || exit 1
+            elif [[ "$GITHUB_REF_NAME" != *-dev* && ! "$GITHUB_REF_NAME" =~ $test_tag ]]; then
+              echo "Stable release tags must point to commits on downunder." >&2
+              exit 1
+            fi
             git merge-base --is-ancestor "$main" HEAD
           fi
       - name: Check out submodules
@@ -140,6 +145,21 @@ jobs:
             fi
             if [[ "$GITHUB_REF_NAME" == dm32_b_testfix_* ]]; then
               notes="**Experimental DM-32UV Model B receive test. Firmware may be unstable.** This build enables the Model B receive-copy equalizer and restores the older raw-tap filter selection. Use the regular DM-32UV image for comparison with integration."
+            elif [[ "$GITHUB_REF_NAME" == v0.6 ]]; then
+              notes='## Changes
+
+          - DM-32UV Model B now enables the receive-copy equalizer and uses the older raw-tap filter selection. P25 and P25T use `0x3028`, including Phase 2 receive, and DMR and Tier III use `0x3048`.
+          - P25T Roam uses the selected P25T Home layout. Last Heard lists the last three transmissions, including repeat calls from the same talkgroup, in regular P25T and Roam.
+          - Firmware defaults to English and restores the regular kangaroo boot logo.
+          - Includes upstream RadioFoundry changes through `eca1b7216`, including DMR trunking, P25 control-channel handling, and NXDN receive updates.
+
+          ## Downloads
+
+          - `rfoundry_dm32.bin` for the regular Baofeng DM-32UV build with ACARS RX.
+          - `rfoundry_dm32_ysf.bin` for the DM-32UV build with YSF. ACARS RX is disabled in this image.
+          - `rfoundry_rt3s.bin` for the 5 W Retevis RT3S with Pager RX, P25T, and YSF.
+
+          Each image has a CLI manifest and is listed in `SHA256SUMS`. Firmware ships without the codec.'
             fi
             gh release create "$GITHUB_REF_NAME" "${assets[@]}" \
               --verify-tag "${release_flags[@]}" --title "RadioFoundry Down Under $GITHUB_REF_NAME" \
