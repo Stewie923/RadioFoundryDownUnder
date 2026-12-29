@@ -448,6 +448,11 @@ msgid "Default: "
 msgstr "Padrão: "
 
 #: core/ui/ui_app.c
+msgctxt "P25_HOLD_NO_GROUP"
+msgid "No talkgroup heard yet"
+msgstr "Ainda sem grupo ouvido"
+
+#: core/ui/ui_app.c
 msgctxt "DIAL_TOAST_SPEED_DIAL"
 msgid "Speed dial "
 msgstr "Discagem rápida "
@@ -1933,6 +1938,16 @@ msgid "Up Down page  Back"
 msgstr "Sob Des página  Voltar"
 
 #: core/ui/ui_menus.c
+msgctxt "HINT_1_8_OPEN_BACK"
+msgid "1-8 open  Back"
+msgstr "1-8 abrir  Voltar"
+
+#: core/ui/ui_menus.c
+msgctxt "HINT_1_7_OPEN_BACK"
+msgid "1-7 open  Back"
+msgstr "1-7 abrir  Voltar"
+
+#: core/ui/ui_menus.c
 msgctxt "HUB_ROW_LAST_CALLER"
 msgid "Last caller"
 msgstr "Último a chamar"
@@ -1943,6 +1958,11 @@ msgid "Zones"
 msgstr "Zonas"
 
 #: core/ui/ui_menus.c
+msgctxt "CUSTOM_TOOLS_TITLE"
+msgid "Custom Tools"
+msgstr "Ferramentas personalizadas"
+
+#: core/ui/ui_menus.c core/ui/ui_screens.c
 msgctxt "HUB_VALUE_NEW"
 msgid " new"
 msgstr " novas"
@@ -1956,11 +1976,6 @@ msgstr "Varrendo"
 msgctxt "WHY_CHANNELS_NOT_IN_BUILD"
 msgid "Channels: not in this build"
 msgstr "Canais: não incluso"
-
-#: core/ui/ui_menus.c
-msgctxt "HINT_1_7_OPEN_BACK"
-msgid "1-7 open  Back"
-msgstr "1-7 abrir  Voltar"
 
 #: core/ui/ui_menus.c
 msgctxt "ACT_ROW_TALK_TO"
@@ -3153,6 +3168,11 @@ msgid "Delete Zone"
 msgstr "Apagar zona"
 
 #: core/ui/ui_menus.c
+msgctxt "ROAM_GROUP_ALL"
+msgid "All talkgroups"
+msgstr "Todos os grupos"
+
+#: core/ui/ui_menus.c
 msgctxt "CHAN_TITLE_TX_CONTACT"
 msgid "TX Contact"
 msgstr "Contato TX"
@@ -3982,6 +4002,16 @@ msgctxt "WX_TITLE"
 msgid "Rooms"
 msgstr "Salas"
 
+#: core/ui/ui_menus.c core/ui/ui_screens.c
+msgctxt "PAGER_TITLE"
+msgid "Pager"
+msgstr "Pager"
+
+#: core/ui/ui_menus.c
+msgctxt "DISC_TITLE"
+msgid "P25 Site Finder"
+msgstr "Busca de sítios P25"
+
 #: core/ui/ui_menus.c
 msgctxt "WORD_DUAL_WATCH"
 msgid "Dual watch"
@@ -3996,6 +4026,766 @@ msgstr "Rede"
 msgctxt "TOOLS_VALUE_USB_SERIAL"
 msgid "Serial"
 msgstr "Serial"
+
+#: core/ui/ui_menus.c
+msgctxt "CUSTOM_PAGER_RX_LABEL"
+msgid "Pager RX"
+msgstr "Receção de pager"
+
+#: core/ui/ui_menus.c core/ui/ui_screens.c
+msgctxt "ROAM_TITLE"
+msgid "P25T Roam"
+msgstr "Roaming P25T"
+
+#: core/ui/ui_menus.c
+msgctxt "CUSTOM_P25_LABEL"
+msgid "P25 Site Finder"
+msgstr "Busca de sítios P25"
+
+#: core/ui/ui_menus.c
+msgctxt "WATERFALL_TITLE"
+msgid "Waterfall"
+msgstr "Cascata espectral"
+
+#: core/ui/ui_menus.c
+msgctxt "PAGER_TX_TITLE"
+msgid "Pager TX"
+msgstr "Envio de pager"
+
+#: core/ui/ui_menus.c
+msgctxt "TOOLS_TOAST_RECEIVER_BUSY"
+msgid "Receiver in use: "
+msgstr "Recetor em uso: "
+
+#: core/ui/ui_menus.c
+msgctxt "ROAM_SOURCE_NSW"
+msgid "NSW Preset"
+msgstr "Predefinição NSW"
+
+#: core/ui/ui_menus.c
+msgctxt "ROAM_SOURCE_VIC"
+msgid "VIC Preset"
+msgstr "Predefinição VIC"
+
+#: core/ui/ui_menus.c
+msgctxt "ROAM_SOURCE_MANUAL"
+msgid "Manual range"
+msgstr "Intervalo manual"
+
+#: core/ui/ui_menus.c
+msgctxt "ROAM_ACTIVE"
+msgid "Receive only"
+msgstr "Só receção"
+
+#: core/ui/ui_menus.c
+msgctxt "ROAM_SOURCE_LABEL"
+msgid "Scan source"
+msgstr "Fonte da busca"
+
+#: core/ui/ui_menus.c
+msgctxt "DISC_START_LABEL"
+msgid "Start frequency"
+msgstr "Frequência inicial"
+
+#: core/ui/ui_menus.c
+msgctxt "DISC_END_LABEL"
+msgid "End frequency"
+msgstr "Frequência final"
+
+#: core/ui/ui_menus.c
+msgctxt "ROAM_CURRENT_SITE"
+msgid "Current site"
+msgstr "Sítio atual"
+
+#: core/ui/ui_menus.c core/ui/ui_screens.c
+msgctxt "HOME_STATE_P25T_CONTROL"
+msgid "Control channel"
+msgstr "Canal de controle"
+
+#: core/ui/ui_menus.c
+msgctxt "ROAM_NEIGHBORS_TITLE"
+msgid "Neighbors"
+msgstr "Vizinhos"
+
+#: core/ui/ui_menus.c
+msgctxt "ROAM_HISTORY_TITLE"
+msgid "Site history"
+msgstr "Histórico de sítios"
+
+#: core/ui/ui_menus.c core/ui/ui_screens.c
+msgctxt "P25_HOLD_LABEL"
+msgid "HOLD"
+msgstr "RETIDO"
+
+#: core/ui/ui_menus.c
+msgctxt "DISC_FAILED"
+msgid "Failed"
+msgstr "Falha"
+
+#: core/ui/ui_menus.c core/ui/ui_screens.c
+msgctxt "DISC_SCANNING"
+msgid "Scanning"
+msgstr "A procurar"
+
+#: core/ui/ui_menus.c
+msgctxt "ROAM_HISTORY_EMPTY"
+msgid "No sites visited"
+msgstr "Sem sítios visitados"
+
+#: core/ui/ui_menus.c
+msgctxt "ROAM_NEIGHBORS_EMPTY"
+msgid "No neighbors learned"
+msgstr "Sem vizinhos conhecidos"
+
+#: core/ui/ui_menus.c
+msgctxt "DISC_RUN_LABEL"
+msgid "RX-only scan"
+msgstr "Busca só em RX"
+
+#: core/ui/ui_menus.c
+msgctxt "DISC_STEP_LABEL"
+msgid "Step"
+msgstr "Passo"
+
+#: core/ui/ui_menus.c
+msgctxt "DISC_FREQ_LABEL"
+msgid "Scanning frequency"
+msgstr "Frequência da busca"
+
+#: core/ui/ui_menus.c
+msgctxt "DISC_CHECKED_LABEL"
+msgid "Frequencies checked"
+msgstr "Frequências verificadas"
+
+#: core/ui/ui_menus.c
+msgctxt "DISC_FOUND_LABEL"
+msgid "Sites found"
+msgstr "Sítios encontrados"
+
+#: core/ui/ui_menus.c
+msgctxt "DISC_PARTIAL_LABEL"
+msgid "Partial detections"
+msgstr "Deteções parciais"
+
+#: core/ui/ui_menus.c
+msgctxt "DISC_DROPPED_LABEL"
+msgid "Results dropped"
+msgstr "Resultados descartados"
+
+#: core/ui/ui_menus.c
+msgctxt "DISC_DONE"
+msgid "Done - RX only"
+msgstr "Concluído - só RX"
+
+#: core/ui/ui_menus.c
+msgctxt "DISC_LISTEN_LABEL"
+msgid "Listen"
+msgstr "Escutar"
+
+#: core/ui/ui_menus.c
+msgctxt "DISC_SITE_NAME"
+msgid "Site name"
+msgstr "Nome do sítio"
+
+#: core/ui/ui_menus.c
+msgctxt "DISC_OBS_FREQ"
+msgid "Observed frequency"
+msgstr "Frequência observada"
+
+#: core/ui/ui_menus.c
+msgctxt "DISC_NAC"
+msgid "NAC"
+msgstr "NAC"
+
+#: core/ui/ui_menus.c
+msgctxt "DISC_WACN"
+msgid "WACN"
+msgstr "WACN"
+
+#: core/ui/ui_menus.c
+msgctxt "DISC_SYS"
+msgid "System ID"
+msgstr "ID do sistema"
+
+#: core/ui/ui_menus.c
+msgctxt "DISC_RFSS"
+msgid "RFSS"
+msgstr "RFSS"
+
+#: core/ui/ui_menus.c
+msgctxt "DISC_SITE"
+msgid "Site ID"
+msgstr "ID do sítio"
+
+#: core/ui/ui_menus.c
+msgctxt "DISC_LRA"
+msgid "LRA"
+msgstr "LRA"
+
+#: core/ui/ui_menus.c
+msgctxt "DISC_SSC"
+msgid "Service class"
+msgstr "Classe de serviço"
+
+#: core/ui/ui_menus.c
+msgctxt "DISC_CHANNEL"
+msgid "Control channel"
+msgstr "Canal de controlo"
+
+#: core/ui/ui_menus.c
+msgctxt "DISC_ADVERTISED"
+msgid "Advertised frequency"
+msgstr "Frequência anunciada"
+
+#: core/ui/ui_menus.c
+msgctxt "DISC_RSSI"
+msgid "RSSI"
+msgstr "RSSI"
+
+#: core/ui/ui_menus.c
+msgctxt "DISC_VALID"
+msgid "Valid blocks"
+msgstr "Blocos válidos"
+
+#: core/ui/ui_menus.c
+msgctxt "DISC_INVALID"
+msgid "CRC failures"
+msgstr "Falhas de CRC"
+
+#: core/ui/ui_menus.c
+msgctxt "DISC_SITE_UNKNOWN"
+msgid "Unknown"
+msgstr "Desconhecido"
+
+#: core/ui/ui_menus.c
+msgctxt "DISC_PLAN"
+msgid "Plan"
+msgstr "Plano"
+
+#: core/ui/ui_menus.c
+msgctxt "DISC_SPACING"
+msgid "Spacing (Hz)"
+msgstr "Espaçamento (Hz)"
+
+#: core/ui/ui_menus.c
+msgctxt "DISC_PLAN_PARAMS"
+msgid "Offset raw / slots"
+msgstr "Desvio bruto / intervalos"
+
+#: core/ui/ui_menus.c
+msgctxt "DISC_NEIGHBOR"
+msgid "Advertised neighbor"
+msgstr "Vizinho anunciado"
+
+#: core/ui/ui_menus.c
+msgctxt "DISC_SECONDARY"
+msgid "Secondary CC"
+msgstr "CC secundário"
+
+#: core/ui/ui_menus.c
+msgctxt "PAGER_TRIGGER_ARM"
+msgid "Arm trigger"
+msgstr "Ativar disparo"
+
+#: core/ui/ui_menus.c
+msgctxt "PAGER_TRIGGER_CAPCODE"
+msgid "Capcode"
+msgstr "Capcode"
+
+#: core/ui/ui_menus.c
+msgctxt "PAGER_TRIGGER_CHANNEL"
+msgid "Channel number"
+msgstr "Número do canal"
+
+#: core/ui/ui_menus.c
+msgctxt "PAGER_TRIGGER_NEEDS_SETUP"
+msgid "Set a capcode and channel first"
+msgstr "Defina primeiro um capcode e um canal"
+
+#: core/ui/ui_menus.c
+msgctxt "PAGER_TRIGGER_BAD_CHANNEL"
+msgid "Enter a saved channel number"
+msgstr "Introduza o número de um canal guardado"
+
+#: core/ui/ui_menus.c
+msgctxt "PAGER_TRIGGER_BAD_CAPCODE"
+msgid "Enter a capcode from 0 to 2097151"
+msgstr "Introduza um capcode de 0 a 2097151"
+
+#: core/ui/ui_menus.c
+msgctxt "PAGER_TRIGGER_TITLE"
+msgid "POCSAG Trigger"
+msgstr "Disparo POCSAG"
+
+#: core/ui/ui_menus.c
+msgctxt "PAGER_TRIGGER_PAUSED"
+msgid "Paging paused"
+msgstr "Receção de pager em pausa"
+
+#: core/ui/ui_menus.c
+msgctxt "PAGER_TRIGGER_NO_TEXT"
+msgid "This page has no text"
+msgstr "Esta mensagem não tem texto"
+
+#: core/ui/ui_menus.c
+msgctxt "PAGER_TRIGGER_OK_RESUME"
+msgid "Press OK to resume paging"
+msgstr "Prima OK para retomar a receção"
+
+#: core/ui/ui_menus.c
+msgctxt "PAGER_TRIGGER_RESUMING"
+msgid "Returning to Pager RX"
+msgstr "A voltar à receção de pager"
+
+#: core/ui/ui_menus.c
+msgctxt "PAGER_FAILED"
+msgid "Failed"
+msgstr "Falha"
+
+#: core/ui/ui_menus.c
+msgctxt "PAGER_RUN"
+msgid "Receive only"
+msgstr "Só receção"
+
+#: core/ui/ui_menus.c
+msgctxt "PAGER_FREQ"
+msgid "Frequency"
+msgstr "Frequência"
+
+#: core/ui/ui_menus.c
+msgctxt "PAGER_BAUD"
+msgid "Baud rate"
+msgstr "Taxa de símbolos"
+
+#: core/ui/ui_menus.c
+msgctxt "PAGER_SYNC"
+msgid "Software syncs"
+msgstr "Sincronismos por software"
+
+#: core/ui/ui_menus.c
+msgctxt "PAGER_DATA"
+msgid "Samples"
+msgstr "Amostras"
+
+#: core/ui/ui_menus.c
+msgctxt "PAGER_VALID"
+msgid "Valid words"
+msgstr "Palavras válidas"
+
+#: core/ui/ui_menus.c
+msgctxt "PAGER_CORRECTED"
+msgid "Corrected words"
+msgstr "Palavras corrigidas"
+
+#: core/ui/ui_menus.c
+msgctxt "PAGER_INVALID"
+msgid "Invalid words"
+msgstr "Palavras inválidas"
+
+#: core/ui/ui_menus.c
+msgctxt "PAGER_REJECTED"
+msgid "Rejected pages"
+msgstr "Mensagens rejeitadas"
+
+#: core/ui/ui_menus.c
+msgctxt "PAGER_BITS"
+msgid "Recovered bits"
+msgstr "Bits recuperados"
+
+#: core/ui/ui_menus.c
+msgctxt "PAGER_LOSSES"
+msgid "Lost locks"
+msgstr "Perdas de sincronismo"
+
+#: core/ui/ui_menus.c
+msgctxt "PAGER_HWSYNC"
+msgid "Hardware sync"
+msgstr "Sincronismo por hardware"
+
+#: core/ui/ui_menus.c
+msgctxt "PAGER_GAPS"
+msgid "Sample gaps"
+msgstr "Lacunas nas amostras"
+
+#: core/ui/ui_menus.c
+msgctxt "PAGER_REPLACED"
+msgid "Unread replaced"
+msgstr "Não lidas substituídas"
+
+#: core/ui/ui_menus.c
+msgctxt "PAGER_TRIGGER_RESUME"
+msgid "Resume paging"
+msgstr "Retomar receção"
+
+#: core/ui/ui_menus.c
+msgctxt "PAGER_LOCKED"
+msgid " locked"
+msgstr " sincronizado"
+
+#: core/ui/ui_menus.c
+msgctxt "PAGER_SEARCH"
+msgid " search"
+msgstr " à procura"
+
+#: core/ui/ui_menus.c
+msgctxt "PAGER_UNAVAILABLE"
+msgid "Unavailable"
+msgstr "Indisponível"
+
+#: core/ui/ui_menus.c core/ui/ui_screens.c
+msgctxt "PAGER_ACK"
+msgid "OK acknowledge"
+msgstr "OK confirmar"
+
+#: core/ui/ui_menus.c
+msgctxt "ACARS_DELETE_ASK"
+msgid "Delete all ACARS messages?"
+msgstr "Apagar todas as mensagens ACARS?"
+
+#: core/ui/ui_menus.c
+msgctxt "PAGER_DELETE_ASK"
+msgid "Delete all pager messages?"
+msgstr "Apagar todas as mensagens de pager?"
+
+#: core/ui/ui_menus.c core/ui/ui_screens.c
+msgctxt "PAGER_DELETE_ALL"
+msgid "Delete all"
+msgstr "Apagar tudo"
+
+#: core/ui/ui_menus.c
+msgctxt "PAGER_TX_ROW_RIC"
+msgid "Recipient RIC"
+msgstr "RIC do destinatário"
+
+#: core/ui/ui_menus.c
+msgctxt "PAGER_TX_ROW_TEXT"
+msgid "Page text"
+msgstr "Texto da mensagem"
+
+#: core/ui/ui_menus.c
+msgctxt "PAGER_TX_ROW_SEND"
+msgid "Send page"
+msgstr "Enviar mensagem"
+
+#: core/ui/ui_menus.c
+msgctxt "PAGER_TX_ROW_STATUS"
+msgid "Send status"
+msgstr "Estado do envio"
+
+#: core/ui/ui_menus.c
+msgctxt "PAGER_TX_STATUS_IDLE"
+msgid "Ready"
+msgstr "Pronto"
+
+#: core/ui/ui_menus.c
+msgctxt "PAGER_TX_STATUS_SENDING"
+msgid "Sending"
+msgstr "A enviar"
+
+#: core/ui/ui_menus.c
+msgctxt "PAGER_TX_STATUS_SENT"
+msgid "Transmitted"
+msgstr "Transmitida"
+
+#: core/ui/ui_menus.c
+msgctxt "PAGER_TX_STATUS_FAILED"
+msgid "Not sent"
+msgstr "Não enviada"
+
+#: core/ui/ui_menus.c
+msgctxt "PAGER_TX_TOAST_DENIED_FREQ"
+msgid "Pager TX blocked here"
+msgstr "Envio de pager bloqueado aqui"
+
+#: core/ui/ui_menus.c
+msgctxt "PAGER_TX_TOAST_INCOMPLETE"
+msgid "Enter a valid RIC and page text"
+msgstr "Introduza um RIC válido e o texto"
+
+#: core/ui/ui_menus.c
+msgctxt "PAGER_TX_TOAST_BAND"
+msgid "Frequency outside the TX band"
+msgstr "Frequência fora da banda de TX"
+
+#: core/ui/ui_menus.c
+msgctxt "PAGER_TX_ROW_CANCEL"
+msgid "Cancel"
+msgstr "Cancelar"
+
+#: core/ui/ui_menus.c
+msgctxt "PAGER_TX_ROW_CONFIRM"
+msgid "Transmit"
+msgstr "Transmitir"
+
+#: core/ui/ui_menus.c
+msgctxt "PAGER_TX_TOAST_BUSY"
+msgid "Page invalid or transmitter busy"
+msgstr "Mensagem inválida ou transmissor ocupado"
+
+#: core/ui/ui_menus.c
+msgctxt "WATERFALL_ROW_CENTER"
+msgid "Center frequency"
+msgstr "Frequência central"
+
+#: core/ui/ui_menus.c
+msgctxt "WATERFALL_ROW_SPAN"
+msgid "Span"
+msgstr "Largura"
+
+#: core/ui/ui_menus.c
+msgctxt "WATERFALL_ROW_START"
+msgid "Start sweep"
+msgstr "Iniciar varrimento"
+
+#: core/ui/ui_menus.c
+msgctxt "WATERFALL_HINT_BACK"
+msgid "Back"
+msgstr "Voltar"
+
+#: core/ui/ui_menus.c
+msgctxt "WATERFALL_HINT_PAUSE"
+msgid "OK pause  Back"
+msgstr "OK pausar  Voltar"
+
+#: core/ui/ui_menus.c
+msgctxt "WATERFALL_HINT_RESUME"
+msgid "OK resume  Back"
+msgstr "OK retomar  Voltar"
+
+#: core/ui/ui_menus.c
+msgctxt "WATERFALL_ERROR_START"
+msgid "Sweep unavailable"
+msgstr "Varrimento indisponível"
+
+#: core/ui/ui_menus.c
+msgctxt "ACARS_FREQ_AU"
+msgid "Australia"
+msgstr "Austrália"
+
+#: core/ui/ui_menus.c
+msgctxt "ACARS_FREQ_AU_JP"
+msgid "Australia / Japan"
+msgstr "Austrália / Japão"
+
+#: core/ui/ui_menus.c
+msgctxt "ACARS_FREQ_NA"
+msgid "North America"
+msgstr "América do Norte"
+
+#: core/ui/ui_menus.c
+msgctxt "ACARS_FREQ_NA_ALT"
+msgid "North America alt."
+msgstr "América do Norte alt."
+
+#: core/ui/ui_menus.c
+msgctxt "ACARS_FREQ_EU"
+msgid "Europe"
+msgstr "Europa"
+
+#: core/ui/ui_menus.c
+msgctxt "ACARS_FREQ_EU_ALT"
+msgid "Europe alt."
+msgstr "Europa alt."
+
+#: core/ui/ui_menus.c
+msgctxt "ACARS_DIAG_PCM_PEAK"
+msgid "PCM peak"
+msgstr "Pico PCM"
+
+#: core/ui/ui_menus.c
+msgctxt "ACARS_DIAG_PCM_DROPS"
+msgid "Dropped PCM blocks"
+msgstr "Blocos PCM perdidos"
+
+#: core/ui/ui_menus.c
+msgctxt "ACARS_DIAG_SYNCS"
+msgid "Frame syncs"
+msgstr "Sincronismos de trama"
+
+#: core/ui/ui_menus.c
+msgctxt "ACARS_DIAG_PARITY"
+msgid "Parity errors"
+msgstr "Erros de paridade"
+
+#: core/ui/ui_menus.c
+msgctxt "ACARS_DIAG_FORMAT"
+msgid "Format errors"
+msgstr "Erros de formato"
+
+#: core/ui/ui_menus.c
+msgctxt "ACARS_DIAG_DECODED"
+msgid "Decoded blocks"
+msgstr "Blocos descodificados"
+
+#: core/ui/ui_menus.c
+msgctxt "SYSTEM_STATS_CPU"
+msgid "CPU load"
+msgstr "Carga do CPU"
+
+#: core/ui/ui_menus.c
+msgctxt "SYSTEM_STATS_HEAP"
+msgid "RAM heap used"
+msgstr "Heap de RAM usado"
+
+#: core/ui/ui_menus.c
+msgctxt "SYSTEM_STATS_CHANNELS"
+msgid "Channel slots used"
+msgstr "Canais usados"
+
+#: core/ui/ui_menus.c
+msgctxt "SYSTEM_STATS_UPTIME"
+msgid "Uptime"
+msgstr "Tempo ligado"
+
+#: core/ui/ui_menus.c
+msgctxt "SYSTEM_STATS_RESET"
+msgid "Last reset"
+msgstr "Último reinício"
+
+#: core/ui/ui_menus.c
+msgctxt "SYSTEM_STATS_BATTERY"
+msgid "Battery"
+msgstr "Bateria"
+
+#: core/ui/ui_menus.c
+msgctxt "SYSTEM_STATS_DETAILS"
+msgid "Details"
+msgstr "Detalhes"
+
+#: core/ui/ui_menus.c
+msgctxt "SYSTEM_RESET_POWER"
+msgid "Power on"
+msgstr "Ligação"
+
+#: core/ui/ui_menus.c
+msgctxt "SYSTEM_RESET_SOFTWARE"
+msgid "Software"
+msgstr "Software"
+
+#: core/ui/ui_menus.c
+msgctxt "SYSTEM_RESET_WATCHDOG"
+msgid "Watchdog"
+msgstr "Vigia"
+
+#: core/ui/ui_menus.c
+msgctxt "SYSTEM_RESET_BROWNOUT"
+msgid "Low voltage"
+msgstr "Tensão baixa"
+
+#: core/ui/ui_menus.c
+msgctxt "SYSTEM_RESET_PIN"
+msgid "Reset pin"
+msgstr "Pino de reinício"
+
+#: core/ui/ui_menus.c
+msgctxt "SYSTEM_RESET_WARM"
+msgid "Warm restart"
+msgstr "Reinício a quente"
+
+#: core/ui/ui_menus.c
+msgctxt "SYSTEM_DETAILS_HEAP_FREE"
+msgid "Free heap"
+msgstr "Heap livre"
+
+#: core/ui/ui_menus.c
+msgctxt "SYSTEM_DETAILS_HEAP_MAX"
+msgid "Largest free block"
+msgstr "Maior bloco livre"
+
+#: core/ui/ui_menus.c
+msgctxt "SYSTEM_STATS_HEAP_MIN"
+msgid "Min. free heap"
+msgstr "Mín. de heap livre"
+
+#: core/ui/ui_menus.c
+msgctxt "SYSTEM_DETAILS_TASK"
+msgid "Tightest task"
+msgstr "Tarefa com menos margem"
+
+#: core/ui/ui_menus.c
+msgctxt "SYSTEM_DETAILS_STACK"
+msgid "Min. free stack"
+msgstr "Mín. de pilha livre"
+
+#: core/ui/ui_menus.c
+msgctxt "SYSTEM_DETAILS_ZONES"
+msgid "Zone slots used"
+msgstr "Zonas usadas"
+
+#: core/ui/ui_menus.c
+msgctxt "SYSTEM_DETAILS_CONTACTS"
+msgid "Contact slots used"
+msgstr "Contactos usados"
+
+#: core/ui/ui_menus.c
+msgctxt "SYSTEM_DETAILS_IDDB"
+msgid "ID database used"
+msgstr "Base de IDs usada"
+
+#: core/ui/ui_menus.c
+msgctxt "SYSTEM_DETAILS_IDS"
+msgid "DMR ID records"
+msgstr "Registos de IDs DMR"
+
+#: core/ui/ui_menus.c
+msgctxt "SYSTEM_DETAILS_STALLS"
+msgid "Modem TX stalls"
+msgstr "Bloqueios de TX do modem"
+
+#: core/ui/ui_menus.c
+msgctxt "SYSTEM_DETAILS_PENDING"
+msgid "Lost IRQ requests"
+msgstr "Pedidos IRQ perdidos"
+
+#: core/ui/ui_menus.c
+msgctxt "SYSTEM_DETAILS_TX"
+msgid "Voice TX underruns"
+msgstr "Falhas de dados de voz TX"
+
+#: core/ui/ui_menus.c
+msgctxt "SYSTEM_DETAILS_RX"
+msgid "Voice RX underruns"
+msgstr "Falhas de dados de voz RX"
+
+#: core/ui/ui_menus.c
+msgctxt "SYSTEM_STATS_TITLE"
+msgid "System Stats"
+msgstr "Estatísticas do sistema"
+
+#: core/ui/ui_menus.c
+msgctxt "SMARTSCAN_ROW_RUN"
+msgid "Scanning"
+msgstr "A procurar"
+
+#: core/ui/ui_menus.c
+msgctxt "SMARTSCAN_ROW_TIMEOUT"
+msgid "Hot timeout (min)"
+msgstr "Tempo de prioridade (min)"
+
+#: core/ui/ui_menus.c
+msgctxt "SMARTSCAN_ROW_INTERVAL"
+msgid "Hot check interval"
+msgstr "Intervalo de prioridade"
+
+#: core/ui/ui_menus.c
+msgctxt "SMARTSCAN_NO_CHANNELS"
+msgid "No scannable channels"
+msgstr "Sem canais para procurar"
+
+#: core/ui/ui_menus.c
+msgctxt "SMARTSCAN_TOAST_BUSY"
+msgid "Radio busy"
+msgstr "Rádio ocupado"
+
+#: core/ui/ui_menus.c
+msgctxt "SMARTSCAN_TOAST_ZONES"
+msgid "Select at least one zone"
+msgstr "Selecione pelo menos uma zona"
+
+#: core/ui/ui_menus.c
+msgctxt "CUSTOM_TOOLS_HINT"
+msgid "OK open  Back"
+msgstr "OK abrir  Voltar"
 
 #: core/ui/ui_menus.c
 msgctxt "SET_VALUE_BACKLIGHT_10S_DIM"
@@ -4232,11 +5022,6 @@ msgctxt "SIG_VALUE_SPEAKER"
 msgid "Speaker"
 msgstr "Alto-falante"
 
-#: core/ui/ui_screens.c
-msgctxt "HOME_P25_ON_AIR"
-msgid "On air"
-msgstr "No ar"
-
 #: core/ui/ui_menus.c
 msgctxt "SIG_VALUE_ON_AIR"
 msgid "On air"
@@ -4363,6 +5148,21 @@ msgid "Idle steps"
 msgstr "Passos livre"
 
 #: core/ui/ui_menus.c
+msgctxt "SET_P25_HOME_CLASSIC"
+msgid "Classic"
+msgstr "Clássico"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_P25_HOME_CALL"
+msgid "{Call focus|Call}"
+msgstr "{Foco na chamada|Chamada}"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_P25_HOME_SITE"
+msgid "{Site focus|Site}"
+msgstr "{Foco no sítio|Sítio}"
+
+#: core/ui/ui_menus.c
 msgctxt "SET_LABEL_BRIGHTNESS"
 msgid "Brightness"
 msgstr "Brilho"
@@ -4396,6 +5196,11 @@ msgstr "Texto grande"
 msgctxt "SET_LABEL_HINT_ROW"
 msgid "Hint row"
 msgstr "Linha de ajuda"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_LABEL_P25_HOME_LAYOUT"
+msgid "P25T Home layout"
+msgstr "Ecrã inicial P25T"
 
 #: core/ui/ui_menus.c
 msgctxt "SET_LABEL_LANGUAGE"
@@ -4628,6 +5433,11 @@ msgid "Up/Down on Home"
 msgstr "Sob/Des no início"
 
 #: core/ui/ui_menus.c
+msgctxt "SET_LABEL_TOP_KNOB"
+msgid "Top knob"
+msgstr "Seletor superior"
+
+#: core/ui/ui_menus.c
 msgctxt "SET_ROW_DMR_ID_AND_NAME"
 msgid "DMR ID and name"
 msgstr "ID DMR e nome"
@@ -4816,6 +5626,11 @@ msgstr "Rádio com uma só potência"
 msgctxt "SET_WHY_NO_VIBRATION_MOTOR"
 msgid "This radio has no vibration motor"
 msgstr "Este rádio não tem vibracall"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_WHY_P25_HOME_PORTRAIT"
+msgid "Requires a large portrait display"
+msgstr "Requer um ecrã vertical grande"
 
 #: core/ui/ui_menus.c
 msgctxt "SET_WHY_COLOR_SCREENS_ONLY"
@@ -5318,6 +6133,11 @@ msgid "Tracking stopped"
 msgstr "Rastreio parado"
 
 #: core/ui/ui_screens.c
+msgctxt "HOME_STATE_P25T_HUNT"
+msgid "Finding system"
+msgstr "Buscando sistema"
+
+#: core/ui/ui_screens.c
 msgctxt "TOP_CHIP_REPEAT"
 msgid "RPT"
 msgstr "RPT"
@@ -5348,6 +6168,11 @@ msgid "NO TX"
 msgstr "NO TX"
 
 #: core/ui/ui_screens.c
+msgctxt "HOME_CHIP_ROAM"
+msgid "Roam"
+msgstr "Roam"
+
+#: core/ui/ui_screens.c
 msgctxt "TOP_CHIP_DUAL"
 msgid "DUAL"
 msgstr "DUAL"
@@ -5361,11 +6186,6 @@ msgstr "VARR"
 msgctxt "TOP_CHIP_ROAM"
 msgid "ROAM"
 msgstr "ROAM"
-
-#: core/ui/ui_screens.c
-msgctxt "HOME_STATE_P25T_HUNT"
-msgid "Finding system"
-msgstr "Buscando sistema"
 
 #: core/ui/ui_screens.c
 msgctxt "HOME_STATE_P25T_WAIT"
@@ -5403,11 +6223,6 @@ msgid "{Phase 2 call skipped|Phase 2 skipped}"
 msgstr "{Chamada Fase 2 pulada|Fase 2 pulada}"
 
 #: core/ui/ui_screens.c
-msgctxt "HOME_STATE_P25T_CONTROL"
-msgid "Control channel"
-msgstr "Canal de controle"
-
-#: core/ui/ui_screens.c
 msgctxt "HOME_STATE_P25T_FOLLOW"
 msgid "Following"
 msgstr "Seguindo"
@@ -5426,6 +6241,11 @@ msgstr "Sem indicativo"
 msgctxt "HOME_CHIP_BROADCAST_FM"
 msgid "Broadcast FM"
 msgstr "FM comercial"
+
+#: core/ui/ui_screens.c
+msgctxt "DUAL_BODY_HEARD"
+msgid "Heard "
+msgstr "Ouvido "
 
 #: core/ui/ui_screens.c
 msgctxt "HW_BODY_RESTART_TO_APPLY"
@@ -5828,11 +6648,6 @@ msgid "Roam?"
 msgstr "Roam?"
 
 #: core/ui/ui_screens.c
-msgctxt "HOME_CHIP_ROAM"
-msgid "Roam"
-msgstr "Roam"
-
-#: core/ui/ui_screens.c
 msgctxt "HOME_CHIP_DMON"
 msgid "DMon"
 msgstr "DMon"
@@ -6073,9 +6888,54 @@ msgid "0-9 freq  * Quick  Up/Dn"
 msgstr "0-9 freq  * Rápido  Sob/Des"
 
 #: core/ui/ui_screens.c
-msgctxt "DUAL_BODY_HEARD"
-msgid "Heard "
-msgstr "Ouvido "
+msgctxt "PAGER_STORED"
+msgid " stored"
+msgstr " guardadas"
+
+#: core/ui/ui_screens.c
+msgctxt "PAGER_HOME_MENU"
+msgid "Menu"
+msgstr "Menu"
+
+#: core/ui/ui_screens.c
+msgctxt "PAGER_READ_ALL"
+msgid "Read all"
+msgstr "Ler tudo"
+
+#: core/ui/ui_screens.c
+msgctxt "HOME_P25_DETECTED_SITE"
+msgid "Detected site"
+msgstr "Sítio detetado"
+
+#: core/ui/ui_screens.c
+msgctxt "HOME_P25_SITE_ID"
+msgid "Site ID"
+msgstr "ID do sítio"
+
+#: core/ui/ui_screens.c
+msgctxt "HOME_P25_ON_AIR"
+msgid "On air"
+msgstr "No ar"
+
+#: core/ui/ui_screens.c
+msgctxt "HOME_P25_LAST_HEARD"
+msgid "Last heard"
+msgstr "Últimas chamadas"
+
+#: core/ui/ui_screens.c
+msgctxt "HOME_P25_VOICE_CHANNEL"
+msgid "Voice channel"
+msgstr "Canal de voz"
+
+#: core/ui/ui_screens.c
+msgctxt "PAGER_ACK_ALL"
+msgid "Acknowledge all"
+msgstr "Confirmar tudo"
+
+#: core/ui/ui_screens.c
+msgctxt "PAGER_HOME_HINT"
+msgid "Up/Dn select  OK open"
+msgstr "Cima/baixo escolher  OK abrir"
 
 #: core/ui/ui_screens.c
 msgctxt "DUAL_STATE_BUSY"
