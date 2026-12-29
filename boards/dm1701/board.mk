@@ -3,8 +3,6 @@
 # Baofeng DM-1701 / Retevis RT84: STM32F405VG + HR_C6000 + AT1846S, the UV380 board family (boards/uv380_family has the
 # code; this directory the radio's own data)
 PLATFORM   := stm32f4
-# The receiver-tools startup chain needs 2248 bytes plus 336 bytes of port overhead and margin.
-MCU_DEFS += -DSTART_TASK_STACK=648
 MCU        := stm32f405
 # The 8 MHz crystal; the image starts at sector 3, where the bootloader starts it (hardware-dm1701.md 1.4)
 HSE_VALUE  := 8000000U
