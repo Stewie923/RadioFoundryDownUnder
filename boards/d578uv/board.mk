@@ -20,8 +20,8 @@ MCU_DEFS   += $(D578UV_DEFS)
 # Receiver tools need 2376 bytes on radio, 1648 on UI and 532 on USB, plus 336 bytes of overhead and margin.
 MCU_DEFS   += -DRADIO_TASK_STACK=680 -DHOSTLINK_TASK_STACK=612 -DUI_TASK_STACK_WORDS=498 -DSTART_TASK_STACK=660
 MCU_DEFS   += -DINPUT_TASK_STACK=202 -DUSB_TASK_STACK=218
-# The debug log ring (core/debuglink/dlog.h): 576 B, about 8 lines, so Bluetooth and DMR privacy both fit the RAM
-MCU_DEFS   += -DDLOG_RING_BYTES=576
+# The debug log ring (core/debuglink/dlog.h): 512 B, about 7 lines, so Bluetooth, DMR privacy and pager preferences fit in RAM
+MCU_DEFS   += -DDLOG_RING_BYTES=512
 # NXDN's receive filter in the soft modem (core/air/air_softmodem.h), on here first
 MCU_DEFS   += -DAIR_SOFTMODEM_NXDN_RX=1
 BOARD_DIRS := boards/d578uv drivers/display/st7735 drivers/flash/spi_nand drivers/flash/nand_store drivers/input/quadrature drivers/modem/sct drivers/audio/sample_tap \

@@ -430,7 +430,7 @@ static void apply_tot(radio_sm_t *sm)
 }
 
 static uint8_t master_power = SETTINGS_UNSET8;	// the settings' power for "default" channels
-// The radio task's copy of the settings for the few places that read more than one field (data_init, cw_begin,
+// The startup and radio tasks' copy of the settings for the few places that read more than one field (data_init, cw_begin,
 // reload). Static: off the radio task's stack; one copy, since none of them calls another (RAM is tight on some radios)
 static settings_t st_copy;
 
@@ -9789,16 +9789,16 @@ static bool imbe_mic_gate(bool tx_start)
 
 void radio_sm_init(radio_sm_t *sm, uint32_t now_ms)
 {
-	settings_t st;
-	settings_read(&st);	// a zone add or delete a power cut interrupted is settled first (radio_core_start)
+	settings_t *st = &st_copy;	// the radio task is created after initialization
+	settings_read(st);	// a zone add or delete a power cut interrupted is settled first (radio_core_start)
 #if CONFIG_POSITION
 	position_init();
-	position_load(&st);
+	position_load(st);
 #endif
 
 	memset(sm, 0, sizeof(*sm));
 #if CONFIG_DMR_AES
-	radio_aes_start(st.aes_mi_res);
+	radio_aes_start(st->aes_mi_res);
 #endif
 #if CONFIG_SFR
 	direct_sm = sm;
@@ -9834,9 +9834,9 @@ void radio_sm_init(radio_sm_t *sm, uint32_t now_ms)
 	sm->view.volume_step = RADIO_VOLUME_DEFAULT;
 	sm->base_squelch = RADIO_SQUELCH_DEFAULT;
 	sm->view.squelch = RADIO_SQUELCH_DEFAULT;
-	settings_to_radio(&st, &sm->set);	// as saved (docs/spec/settings-store.md 3)
+	settings_to_radio(st, &sm->set);	// as saved (docs/spec/settings-store.md 3)
 #if CONFIG_DMR
-	sm->dmr_killed = (st.t3_kill & SETTINGS_T3_KILLED) != 0;	// a kill holds in a build without trunking too
+	sm->dmr_killed = (st->t3_kill & SETTINGS_T3_KILLED) != 0;	// a kill holds in a build without trunking too
 	sm->view.dmr.killed = sm->dmr_killed;
 #endif
 #if CONFIG_DMR_TRUNK
@@ -9846,7 +9846,7 @@ void radio_sm_init(radio_sm_t *sm, uint32_t now_ms)
 	roam_cfg_t rc;
 	roam_cfg_of(&sm->set, &rc);
 	roam_init(&sm->roam, &rc);
-	memcpy(sm->roam_zones, st.roam_zones, sizeof(sm->roam_zones));
+	memcpy(sm->roam_zones, st->roam_zones, sizeof(sm->roam_zones));
 	sm->roam_dirty = true;
 #endif
 	sm->view.tot_s = sm->set.tot_s;
@@ -9866,16 +9866,16 @@ void radio_sm_init(radio_sm_t *sm, uint32_t now_ms)
 
 #if CONFIG_DUAL_WATCH
 	vfo_defaults(&sm->vfo_ch);	// the second VFO first, then moved to vfo_other
-	restore_vfo(sm, &st, 1);
+	restore_vfo(sm, st, 1);
 	sm->vfo_other = (radio_vfo_t){ sm->vfo_ch, sm->vfo_seeded, sm->vfo_talk_id, sm->vfo_talk_private };
 	sm->vfo_seeded = false;
 	sm->vfo_talk_id = 0;
 	sm->vfo_talk_private = false;
 #endif
 	vfo_defaults(&sm->vfo_ch);
-	restore_vfo(sm, &st, 0);
+	restore_vfo(sm, st, 0);
 #if CONFIG_DUAL_WATCH
-	vfo_use(sm, st.vfo_index);
+	vfo_use(sm, st->vfo_index);
 #endif
 
 	sm->board_mode = RADIO_MODE_FM;
@@ -9926,13 +9926,14 @@ void radio_sm_init(radio_sm_t *sm, uint32_t now_ms)
 
 	// The saved zone and channel; else zone 0 and its first channel; if zone 0 has none, the first zone that has one
 	load_own_id(sm);
-	select_position(sm, st.zone_index, st.channel, st.zone_pos);
-	apply_prefs(sm, &st);
+	settings_read(st);	// data_init can reuse the scratch settings copy
+	select_position(sm, st->zone_index, st->channel, st->zone_pos);
+	apply_prefs(sm, st);
 #if CONFIG_DMR
 	sm->hs_power = sm->view.hs_power = default_power();
 	sm->hs_rf_level = RADIO_HS_RF_OWN;
 #endif
-	if (!sm->have_channels || (st.vfo && VFO_AVAILABLE)) {
+	if (!sm->have_channels || (st->vfo && VFO_AVAILABLE)) {
 		if (VFO_AVAILABLE) {
 			enter_vfo(sm, now_ms);
 		} else {

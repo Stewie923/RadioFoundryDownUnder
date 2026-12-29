@@ -634,7 +634,8 @@ void radio_core_locks(void)
 #endif
 }
 
-void radio_core_start(void)
+// Keep radio initialization's frame off the other startup work (stack-check).
+void __attribute__((noinline)) radio_core_start(void)
 {
 	view_lock = xSemaphoreCreateMutex();
 #if CONFIG_ACARS
