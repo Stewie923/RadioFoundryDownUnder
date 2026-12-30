@@ -188,6 +188,7 @@ is `tools/bringup.py list --radio <id>`.
 | `fota_unsigned` | not written | not written | not written | not written | not written | not written | not written | not written | off | not written | not written |
 | `audio_probe` | off | off | off | off | off | off | off | off | off | off | off |
 | `pocsag` | off | off | off | off | off | off | off | off | off | off | off |
+| `flex` | off | off | off | off | off | off | off | off | off | off | off |
 | `pager_trigger` | off | off | off | off | off | off | off | off | off | off | off |
 | `p25_discovery` | off | off | off | off | off | off | off | off | off | off | off |
 | `pager_tx` | off | off | off | off | off | off | off | off | off | off | off |
@@ -335,6 +336,7 @@ clock`; ? = not known yet). No driver reads the clock yet ([radio-features.md](s
 | `P25_HOME_LAYOUTS` | ● | ✕ | ✕ | ✕ | ✕ | ✕ | ✕ | ● | ✕ | ✕ | ● |
 | `POCSAG` | ○ | ○ | ○ | ○ | ○ | ○ | ○ | ○ | ○ | ○ | ○ |
 | `FLEX` | ○ | ○ | ○ | ○ | ○ | ○ | ○ | ○ | ○ | ○ | ○ |
+| `FLEX` | ○ | ○ | ○ | ○ | ○ | ○ | ○ | ○ | ○ | ○ | ○ |
 | `PAGER_TRIGGER` | ○ | ○ | ○ | ○ | ○ | ○ | ○ | ○ | ○ | ○ | ○ |
 | `PAGER_TX` | ○ | ○ | ○ | ○ | ○ | ○ | ○ | ○ | ○ | ○ | ○ |
 | `P25_DISCOVERY` | ○ | ○ | ○ | ○ | ○ | ○ | ○ | ○ | ○ | ○ | ○ |
@@ -367,6 +369,7 @@ clock`; ? = not known yet). No driver reads the clock yet ([radio-features.md](s
 | YSF (C4FM) voice, DN and VW, direct and through repeaters, with callsign, radio ID and DG-ID, positions in calls, V/D mode 1 receive and the Rooms page's node commands, on the air interface and shared FEC | `YSF` | 26,100 | 27,260 | Needs `DMR` (DN's voice is the DMR vocoder's) and a board with an air interface provider (`board.air`). The figure includes `AIR_RX_ADAPT`, which follows it. Receive and transmit of DN, VW and DN with a position, and V/D mode 1 receive, checked on air against the SDR bench on the DM-32UV and the DB25-D PRO, DN and VW both ways on the MD-380, and DN and Rooms through a hotspot; DN checked by a tester on the DM-1701 and the MD-UV380. What it leaves out is in [ysf.md](spec/ysf.md) 8. RAM: 968 B on the DM-1701, 912 B on the MD-380 |
 | P25T Home layouts | `P25_HOME_LAYOUTS` | — | — | Adds Call Focus and Site Focus to Display settings on supported screens |
 | POCSAG receive | `POCSAG` | — | — | Decodes pages from a discriminator PCM input |
+| FLEX 1600 receive | `FLEX` | — | — | Decodes FLEX 1600 pages from a discriminator PCM input |
 | Pager Trigger | `PAGER_TRIGGER` | — | — | Switches to a configured channel after a matching capcode or keyword |
 | POCSAG transmit | `PAGER_TX` | — | — | Sends a page through the raw air interface |
 | P25 Site Finder and Roam | `P25_DISCOVERY` | — | — | Finds control channels and follows sites in receive-only mode |
