@@ -523,6 +523,11 @@ msgid "VOX: not on this radio yet"
 msgstr "VOX: non ancora su questa radio"
 
 #: core/ui/ui_app.c
+msgctxt "QUICK_WHY_SYSTEM_SETS_IT"
+msgid "The trunked system sets it"
+msgstr "Lo imposta il sistema trunking"
+
+#: core/ui/ui_app.c
 msgctxt "HOME_TOAST_KEY_NOT_USED"
 msgid "Not used here"
 msgstr "Non usato qui"
@@ -842,7 +847,7 @@ msgctxt "APRS_VALUE_BOTH"
 msgid "Both"
 msgstr "Entrambi"
 
-#: core/ui/ui_aprs.c core/ui/ui_menus.c
+#: core/ui/ui_aprs.c core/ui/ui_menus.c core/ui/ui_screens.c
 msgctxt "VALUE_AUTO"
 msgid "Auto"
 msgstr "Auto"
@@ -1487,7 +1492,7 @@ msgctxt "DUAL_TOAST_B_IS_CURRENT"
 msgid "B is the channel you are on: pick another"
 msgstr "B è il canale attuale: scegline un altro"
 
-#: core/ui/ui_dual.c
+#: core/ui/ui_dual.c core/ui/ui_satellite.c
 msgctxt "DUAL_TOAST_ON"
 msgid "Dual watch on"
 msgstr "Doppio ascolto on"
@@ -1538,11 +1543,6 @@ msgid "That is B: pick another"
 msgstr "Quello è B: scegline un altro"
 
 #: core/ui/ui_dual.c
-msgctxt "DUAL_TOAST_ONE_CHANNEL_IN_ZONE"
-msgid "{Only one channel in this zone|One channel in zone}"
-msgstr "{Un solo canale in questa zona|Un canale in zona}"
-
-#: core/ui/ui_dual.c
 msgctxt "DUAL_TOAST_A_HAS_OTHER_CHANNEL"
 msgid "{No other channel here: A has it|A has the other channel}"
 msgstr "{Nessun altro canale: A lo ha|A ha l'altro canale}"
@@ -1551,6 +1551,11 @@ msgstr "{Nessun altro canale: A lo ha|A ha l'altro canale}"
 msgctxt "DUAL_TOAST_B_HAS_OTHER_CHANNEL"
 msgid "{No other channel here: B has it|B has the other channel}"
 msgstr "{Nessun altro canale: B lo ha|B ha l'altro canale}"
+
+#: core/ui/ui_dual.c
+msgctxt "DUAL_TOAST_ONE_CHANNEL_IN_ZONE"
+msgid "{Only one channel in this zone|One channel in zone}"
+msgstr "{Un solo canale in questa zona|Un canale in zona}"
 
 #: core/ui/ui_dual.c
 msgctxt "DUAL_TOAST_TURN_ON_FIRST"
@@ -1571,6 +1576,11 @@ msgstr "Zona A: "
 msgctxt "DUAL_TOAST_NO_OTHER_ZONE"
 msgid "No other zone"
 msgstr "Nessun'altra zona"
+
+#: core/ui/ui_dual.c core/ui/ui_menus.c
+msgctxt "ZONE_EMPTY_NO_CHANNELS"
+msgid "Empty zone"
+msgstr "Zona vuota"
 
 #: core/ui/ui_dual.c
 msgctxt "DUAL_TOAST_NO_OTHER_CHANNEL"
@@ -2516,11 +2526,6 @@ msgstr "{OK vai  # invia  0-9 cerca|OK vai  # invia}"
 msgctxt "ZONE_HINT_CHANNELS"
 msgid "OK go  0-9 find  Back"
 msgstr "OK vai  0-9 cerca  Indietro"
-
-#: core/ui/ui_menus.c
-msgctxt "ZONE_EMPTY_NO_CHANNELS"
-msgid "Empty zone"
-msgstr "Zona vuota"
 
 #: core/ui/ui_menus.c
 msgctxt "TEXT_TOAST_FULL"
@@ -4027,7 +4032,7 @@ msgctxt "CUSTOM_PAGER_RX_LABEL"
 msgid "Pager RX"
 msgstr "Pager RX"
 
-#: core/ui/ui_menus.c
+#: core/ui/ui_menus.c core/ui/ui_screens.c
 msgctxt "ROAM_TITLE"
 msgid "P25T Roam"
 msgstr "Roaming P25T"
@@ -4117,7 +4122,7 @@ msgctxt "DISC_FAILED"
 msgid "Failed"
 msgstr "Errore"
 
-#: core/ui/ui_menus.c
+#: core/ui/ui_menus.c core/ui/ui_screens.c
 msgctxt "DISC_SCANNING"
 msgid "Scanning"
 msgstr "Scansione"
@@ -4896,6 +4901,11 @@ msgstr "3 min"
 msgctxt "SET_VALUE_POSFMT_DEGREES"
 msgid "Degrees"
 msgstr "Gradi"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_VALUE_POSFMT_DEG_MIN"
+msgid "Deg min"
+msgstr "Gr min"
 
 #: core/ui/ui_menus.c
 msgctxt "SET_VALUE_POSFMT_DEG_MIN_SEC"
@@ -5739,8 +5749,8 @@ msgstr "Ripristino: non in questa build"
 
 #: core/ui/ui_menus.c
 msgctxt "RESET_ASK"
-msgid "Reset all settings to factory defaults? Channels stay. This can't be undone."
-msgstr "Ripristinare tutte le impostazioni di fabbrica? I canali restano. Non si annulla."
+msgid "Restore factory defaults? Channels stay. This can't be undone."
+msgstr "Impostazioni di fabbrica? I canali restano. Non si annulla."
 
 #: core/ui/ui_menus.c
 msgctxt "RESET_TITLE"
@@ -5844,8 +5854,8 @@ msgstr "Codeplug precedente in uso: rifai la modifica"
 
 #: core/ui/ui_menus.c
 msgctxt "CPLUG_ASK_OTHER_FIRMWARE"
-msgid "Another firmware's codeplug? Start new erases contacts, callsign and DMR ID. Back up first."
-msgstr "Codeplug di un altro firmware? Crea nuovo cancella contatti, nominativo e ID DMR. Fai prima una copia."
+msgid "Back up first. Start new erases contacts, callsign and DMR ID."
+msgstr "Copia prima. Crea nuovo cancella contatti, nominativo e ID DMR."
 
 #: core/ui/ui_menus.c
 msgctxt "CPLUG_TITLE_OLD"
@@ -5861,6 +5871,16 @@ msgstr "Latitudine"
 msgctxt "POS_LABEL_LONGITUDE"
 msgid "Longitude"
 msgstr "Longitudine"
+
+#: core/ui/ui_position.c
+msgctxt "POS_LABEL_ALTITUDE"
+msgid "Altitude"
+msgstr "Altitudine"
+
+#: core/ui/ui_position.c
+msgctxt "POS_TOAST_ALT_RANGE"
+msgid "-500 to 9999 m"
+msgstr "Da -500 a 9999 m"
 
 #: core/ui/ui_position.c
 msgctxt "POS_TOAST_RANGE"
@@ -6003,6 +6023,21 @@ msgid "↓ in"
 msgstr "↓ tra"
 
 #: core/ui/ui_satellite.c
+msgctxt "SATELLITE_STATE_NO_FREQUENCIES"
+msgid "No frequencies"
+msgstr "Nessuna frequenza"
+
+#: core/ui/ui_satellite.c
+msgctxt "SATELLITE_STATE_HOTSPOT_ON"
+msgid "Hotspot on"
+msgstr "Hotspot attivo"
+
+#: core/ui/ui_satellite.c
+msgctxt "SATELLITE_STATE_SCAN_ON"
+msgid "Scan on"
+msgstr "Scansione attiva"
+
+#: core/ui/ui_satellite.c
 msgctxt "OTHER_SATELLITE_2"
 msgid "Other satellite"
 msgstr "Altro satellite"
@@ -6118,6 +6153,11 @@ msgid "Tracking stopped"
 msgstr "Tracciamento fermato"
 
 #: core/ui/ui_screens.c
+msgctxt "HOME_STATE_P25T_HUNT"
+msgid "Finding system"
+msgstr "Ricerca sistema"
+
+#: core/ui/ui_screens.c
 msgctxt "TOP_CHIP_REPEAT"
 msgid "RPT"
 msgstr "PON"
@@ -6138,9 +6178,19 @@ msgid "IDLE"
 msgstr "IDLE"
 
 #: core/ui/ui_screens.c
+msgctxt "TOP_STATE_WAIT"
+msgid "WAIT"
+msgstr "ATTESA"
+
+#: core/ui/ui_screens.c
 msgctxt "TOP_STATE_NO_TX"
 msgid "NO TX"
 msgstr "NO TX"
+
+#: core/ui/ui_screens.c
+msgctxt "HOME_CHIP_ROAM"
+msgid "Roam"
+msgstr "Roam"
 
 #: core/ui/ui_screens.c
 msgctxt "TOP_CHIP_DUAL"
@@ -6156,11 +6206,6 @@ msgstr "SCAN"
 msgctxt "TOP_CHIP_ROAM"
 msgid "ROAM"
 msgstr "ROAM"
-
-#: core/ui/ui_screens.c
-msgctxt "HOME_STATE_P25T_HUNT"
-msgid "Finding system"
-msgstr "Ricerca sistema"
 
 #: core/ui/ui_screens.c
 msgctxt "HOME_STATE_P25T_WAIT"
@@ -6296,6 +6341,11 @@ msgstr "Canale occupato"
 msgctxt "DENY_WHY_NO_REPEATER"
 msgid "No repeater answered"
 msgstr "Nessun ripetitore ha risposto"
+
+#: core/ui/ui_screens.c
+msgctxt "DENY_WHY_TRUNKED_SYSTEM"
+msgid "Trunked system heard"
+msgstr "Sentito un sistema trunking"
 
 #: core/ui/ui_screens.c
 msgctxt "DENY_WHY_MODEM_REFUSED"
@@ -6448,6 +6498,11 @@ msgid "Check CC and range"
 msgstr "Controlla CC e portata"
 
 #: core/ui/ui_screens.c
+msgctxt "DENY_FIX_PICK_TRUNKED_CHANNEL"
+msgid "Pick a trunked channel"
+msgstr "Scegli un canale trunking"
+
+#: core/ui/ui_screens.c
 msgctxt "DENY_FIX_RELEASE_AND_RETRY"
 msgid "Release PTT, try again"
 msgstr "Rilascia PTT, riprova"
@@ -6578,6 +6633,11 @@ msgid "Calling"
 msgstr "Chiamata in corso"
 
 #: core/ui/ui_screens.c
+msgctxt "TRUNK_STATE_TX_REQUEST"
+msgid "TX Request"
+msgstr "Richiesta TX"
+
+#: core/ui/ui_screens.c
 msgctxt "TRUNK_STATE_REFUSED"
 msgid "Refused"
 msgstr "Rifiutato"
@@ -6606,11 +6666,6 @@ msgstr "Bloc"
 msgctxt "HOME_CHIP_ROAM_WEAK"
 msgid "Roam?"
 msgstr "Roam?"
-
-#: core/ui/ui_screens.c
-msgctxt "HOME_CHIP_ROAM"
-msgid "Roam"
-msgstr "Roam"
 
 #: core/ui/ui_screens.c
 msgctxt "HOME_CHIP_DMON"
@@ -6878,14 +6933,14 @@ msgid "Site ID"
 msgstr "Sito"
 
 #: core/ui/ui_screens.c
+msgctxt "HOME_P25_ON_AIR"
+msgid "On air"
+msgstr "In onda"
+
+#: core/ui/ui_screens.c
 msgctxt "HOME_P25_LAST_HEARD"
 msgid "Last heard"
 msgstr "Ultima chiamata"
-
-#: core/ui/ui_screens.c
-msgctxt "HOME_P25_IDENTIFYING"
-msgid "Identifying call"
-msgstr "Identificazione in corso"
 
 #: core/ui/ui_screens.c
 msgctxt "HOME_P25_VOICE_CHANNEL"

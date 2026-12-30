@@ -155,7 +155,8 @@ back to the scan. It retains the neighbor list until it confirms a different sit
    turning on **Receive only**.
 2. Check **Current site** and **Control channel** to see where the receiver is listening. **Neighbors**
    shows learned sites, and **Site history** retains the last six site visits. Starting a new session clears both lists.
-3. Turn off **Receive only**, or leave Roam, to restore your previous channel.
+3. Return to Home to see the selected P25T layout with live Roam status. Reopen P25T Roam and turn off
+   **Receive only** to restore your previous channel.
 
 Roam is passive and sends no registration or affiliation. See the [Roam operating guide](docs/user/10-messages-and-signaling.md#p25t-roam).
 
@@ -256,9 +257,11 @@ Stable version tags on `downunder` trigger two DM-32UV builds and a 5 W Retevis 
 | `rfoundry_dm32_ysf.bin` | YSF (System Fusion/C4FM) firmware with ACARS RX and the Spanish display language disabled. Waterfall, TFTP, SNMP, and live web control are enabled. |
 | `rfoundry_rt3s.bin` | 5 W Retevis RT3S firmware with Pager RX, P25T, and YSF. Pager TX and Pager Trigger are disabled. |
 
-The Web Flasher's **Target firmware version** picker uses the regular image. To install the YSF image, download
+The Web Flasher's **Target firmware version** picker offers stable releases of the regular image and defaults
+to the latest stable release. To install the YSF image, download
 `rfoundry_dm32_ysf.bin` from GitHub Releases and select the local firmware file in the flasher.
-All three images are listed in the release's `SHA256SUMS`.
+Each new release image ships with a same-name `.json` manifest. Keep the two files together and run
+`rfoundry flash <image>.bin` to flash from the CLI. The release's `SHA256SUMS` covers the images and manifests.
 Development tags publish prereleases. The fork distributes firmware through GitHub Releases.
 Open the [Down Under Web Flasher](https://penguinzephyr.github.io/RadioFoundryDownUnder/flash/) and choose **Update**
 to update a radio already running RadioFoundry. Connect the radio, then use **Target firmware version** to keep the
